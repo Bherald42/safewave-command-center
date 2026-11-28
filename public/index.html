@@ -521,6 +521,35 @@ input[type=date]{color-scheme:dark}
 .c-msg.editing{width:100%}.c-edit{width:100%;max-width:560px}.c-edit textarea{width:100%;min-height:44px;resize:none;font:inherit;font-size:14px;line-height:1.4}
 .c-edit-bar{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:6px}.c-edit-bar .d{margin-right:auto;font-size:11.5px}
 .c-edit-bar .btn{width:auto;padding:6px 14px}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:8px;font:600 12.5px var(--font-b);color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.cal-scope{margin-bottom:12px}.cal-sched{width:auto;padding:9px 16px}
+.cal-day-h{font:700 12px var(--font-b);text-transform:uppercase;letter-spacing:.05em;color:var(--faint);margin:14px 0 6px;display:flex;align-items:center;gap:8px}
+.cal-day-h .cal-add{margin-left:auto;font-size:16px;color:var(--wave);cursor:pointer;text-decoration:none;padding:0 4px}
+.cal-row{margin-bottom:8px}.cal-row.past{opacity:.75}
+.cal-time,.meet-date{flex:none;width:64px;display:flex;flex-direction:column;gap:2px}
+.cal-time b,.meet-date b{font-size:13px;color:var(--text)}.cal-time span,.meet-date span{font-size:11.5px;color:var(--faint)}
+.cal-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.cal-nav{display:flex;gap:6px}.cal-nav button{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:6px 12px;font:600 13px var(--font-b);color:var(--text);cursor:pointer}
+.cal-title{font-weight:700;font-size:16px;margin:4px 0 8px}
+.cal-month{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.cal-dow{display:grid;grid-template-columns:repeat(7,1fr);background:var(--surface-2)}.cal-dow span{padding:6px;font:700 11px var(--font-b);color:var(--faint);text-transform:uppercase;text-align:center}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-cell{min-height:86px;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;display:flex;flex-direction:column;gap:2px;cursor:pointer;min-width:0}
+.cal-cell:nth-child(7n+1){border-left:0}.cal-cell.out{background:var(--surface-2);opacity:.6}.cal-cell.today .cal-dn{background:var(--wave);color:#fff;border-radius:50%}
+.cal-dn{font:700 12px var(--font-b);width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:var(--text)}
+.cal-ev{display:block;font-size:11px;line-height:1.3;padding:2px 4px;border-radius:5px;background:var(--wave-dim);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cal-ev.past{opacity:.6}
+.cal-more{font-size:10.5px;color:var(--faint)}
+@media (max-width:600px){.cal-cell{min-height:58px}.cal-ev{font-size:0;height:6px;padding:0;margin:1px 0}.cal-dow span{font-size:9.5px;padding:5px 0}}
+.cal-lday.today .cal-day-h{color:var(--wave)}.cal-free{padding:2px 0 6px;color:var(--faint)}
+.mt-checks{display:flex;flex-direction:column;gap:8px;margin:4px 0 10px}.mt-checks label{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.35;cursor:pointer}.mt-checks input{margin-top:2px;flex:none}.mt-checks .d{display:inline;font-size:12px}
+.mv-kv{margin-top:12px}.ai-opt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;margin-bottom:8px;padding:12px 14px}.ai-opt span{font-weight:400;font-size:12.5px;color:var(--muted)}
+.meet-card{margin-bottom:8px}.meet-empty{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#pulse-meet-sec{margin-bottom:6px}
+.ongo-h{display:flex;justify-content:space-between;align-items:center}.ongo-h a{font-size:12px;font-weight:600;color:var(--wave);cursor:pointer;text-transform:none;letter-spacing:0}
+.ongo-collapsed{width:100%;text-align:left;border:1px dashed var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;font:600 13.5px var(--font-b);color:var(--muted);cursor:pointer}
+.pulse-more-link{display:block;text-align:center;padding:8px;font-weight:600;font-size:13px;color:var(--wave);cursor:pointer}
 .sales-tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .sales-tbl{border-collapse:collapse;width:100%;min-width:760px;font-size:13px}
 .sales-tbl th,.sales-tbl td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
@@ -1250,9 +1279,10 @@ h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
     <main class="screen on" id="s-pulse">
       <div id="pulse-hero"></div>
       <div class="quick-grid" id="pulse-quick"></div>
+      <div class="sec" id="pulse-meet-sec"><div class="sec-head"><h2>Upcoming meetings</h2><span class="pill dim" id="pulse-meetcount"></span><span class="spacer"></span><a onclick="goto('s-calendar')" style="font-size:13px;font-weight:600;cursor:pointer">Calendar ›</a></div><div id="pulse-meet"></div></div>
 
       <div class="sec">
-        <div class="sec-head"><h2>Today</h2><span class="pill dim" id="pulse-actcount"></span><span class="spacer"></span><span class="pulse-today-acts"><a onclick="openAddAction()" style="font-size:13px;font-weight:600;cursor:pointer">＋ Add item</a><a onclick="emailMyToday()" style="font-size:13px;margin-left:14px;cursor:pointer;color:var(--muted)">Email me this</a></span></div>
+        <div class="sec-head"><h2>Today</h2><span class="pill dim" id="pulse-actcount"></span><span class="spacer"></span><span class="pulse-today-acts"><a onclick="openAddItem()" style="font-size:13px;font-weight:600;cursor:pointer">＋ Add item</a><a onclick="emailMyToday()" style="font-size:13px;margin-left:14px;cursor:pointer;color:var(--muted)">Email me this</a></span></div>
         <div id="pulse-attn"></div>
       </div>
 
@@ -1332,6 +1362,11 @@ h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
     </main>
 
     <!-- USERS & ACCESS (super admin only) -->
+    <main class="screen" id="s-calendar">
+      <div class="row" style="align-items:flex-start;gap:10px;flex-wrap:wrap"><div class="grow" style="min-width:0"><h1>Calendar</h1><p class="sub" id="cal-sub">Meetings across Safewave</p></div><button class="btn cal-sched" id="cal-sched" onclick="openMeeting(null,null)">＋ Schedule</button></div>
+      <div class="chips" id="cal-tabs" style="margin-bottom:8px"></div>
+      <div id="cal-body"></div>
+    </main>
     <main class="screen" id="s-users">
       <p class="eyebrow">Admin</p>
       <h1>Users &amp; Access</h1>
@@ -2053,16 +2088,36 @@ h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
   <div class="sheet-body">
     <div class="grab"></div>
     <span class="pill wave">MEETING</span>
-    <h1 style="font-size:20px;margin:11px 0 10px" id="mt-h">Add meeting</h1>
-    <label class="flabel" for="mt-title">Meeting</label><input class="field" id="mt-title" placeholder="e.g. Pilot alignment – board input">
-    <div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 140px"><label class="flabel" for="mt-date">Date</label><input class="field" id="mt-date" type="date"></div><div style="flex:1 1 110px"><label class="flabel" for="mt-time">Time</label><input class="field" id="mt-time" type="time"></div><div style="flex:1 1 150px"><label class="flabel" for="mt-tz">Time zone</label><select class="field" id="mt-tz"></select></div></div>
-    <label class="flabel">Who’s on it</label><div class="rolepick" id="mt-att" data-multi style="flex-wrap:wrap"></div>
-    <label class="flabel" for="mt-link" style="margin-top:12px">Meeting link</label><input class="field" id="mt-link" placeholder="Paste the Zoom / Meet / Teams link" inputmode="url">
-    <textarea class="field" id="mt-notes" placeholder="Agenda or notes (optional)" style="min-height:60px;resize:vertical;font-family:var(--font-b)"></textarea>
-    <div class="note" style="margin:4px 0 12px">Saving puts it on the account as Next meeting and on each attendee’s Home. Rescheduling updates it for everyone.</div>
+    <h1 style="font-size:20px;margin:11px 0 10px" id="mt-h">Schedule meeting</h1>
+    <label class="flabel" for="mt-title">Meeting title</label><input class="field" id="mt-title" placeholder="e.g. Safewave x Safety Knights">
+    <div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 150px"><label class="flabel" for="mt-type">Type</label><select class="field" id="mt-type" onchange="mtTypeChanged()"></select></div><div style="flex:2 1 200px"><label class="flabel" for="mt-acct">Linked account <span style="font-weight:400;color:var(--faint)">(optional)</span></label><select class="field" id="mt-acct"></select></div></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 140px"><label class="flabel" for="mt-date">Date</label><input class="field" id="mt-date" type="date"></div><div style="flex:1 1 100px"><label class="flabel" for="mt-time">Starts</label><input class="field" id="mt-time" type="time"></div><div style="flex:1 1 100px"><label class="flabel" for="mt-end">Ends</label><input class="field" id="mt-end" type="time"></div><div style="flex:1 1 150px"><label class="flabel" for="mt-tz">Time zone</label><select class="field" id="mt-tz"></select></div></div>
+    <label class="flabel" for="mt-org">Organizer</label><select class="field" id="mt-org"></select>
+    <label class="flabel">Internal participants</label><div class="rolepick" id="mt-att" data-multi style="flex-wrap:wrap"></div>
+    <label class="flabel" for="mt-guests" style="margin-top:12px">External guests <span style="font-weight:400;color:var(--faint)">(optional, one per line: Name &lt;email&gt;)</span></label><textarea class="field" id="mt-guests" placeholder="Branden Smith &lt;branden@safetyknights.com&gt;" style="min-height:44px;resize:vertical;font-family:var(--font-b)"></textarea>
+    <label class="flabel" for="mt-link">Meeting link</label><input class="field" id="mt-link" placeholder="Paste the Zoom / Meet / Teams link" inputmode="url">
+    <textarea class="field" id="mt-notes" placeholder="Agenda or prep notes (optional)" style="min-height:60px;resize:vertical;font-family:var(--font-b)"></textarea>
+    <div class="mt-checks">
+      <label><input type="checkbox" id="mt-inv-team" checked> Email a calendar invite to the participants</label>
+      <label><input type="checkbox" id="mt-inv-guests"> Email a calendar invite to the external guests <span class="d">— leave off if you already sent them the link</span></label>
+      <label><input type="checkbox" id="mt-private"> Private — only participants and the finance group see the details</label>
+    </div>
+    <div class="note" style="margin:4px 0 12px" id="mt-note">Saving puts it on the Calendar and each participant’s Home (and on the account, if linked). Changes and cancellations update everyone.</div>
     <button class="btn" onclick="saveMeeting()">Save meeting</button>
-    <button class="btn ghost" id="mt-del" style="margin-top:8px" onclick="deleteMeeting()">Remove meeting</button>
-    <button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Cancel</button>
+    <button class="btn ghost" id="mt-del" style="margin-top:8px" onclick="cancelMeeting()">Cancel this meeting</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Close</button>
+  </div>
+</div>
+<div class="sheet" id="sh-meetview" onclick="if(event.target===this)closeSheets()">
+  <div class="sheet-body" id="mv-body"></div>
+</div>
+<div class="sheet" id="sh-additem" onclick="if(event.target===this)closeSheets()">
+  <div class="sheet-body">
+    <div class="grab"></div>
+    <h1 style="font-size:20px;margin:6px 0 12px">Add</h1>
+    <button class="btn ghost ai-opt" onclick="closeSheets();openAddAction()"><b>Create task</b><span>An action item on someone’s Today list</span></button>
+    <button class="btn ghost ai-opt" onclick="closeSheets();openMeeting(null,null)"><b>Schedule meeting</b><span>On the Calendar and everyone’s Home, with invites</span></button>
+    <button class="btn ghost ai-opt" onclick="closeSheets();openAddAction('Follow up: ')"><b>Create follow-up</b><span>A dated follow-up for you or a teammate</span></button>
   </div>
 </div>
 <div class="sheet" id="sh-recap" onclick="if(event.target===this)closeSheets()">
@@ -2076,7 +2131,7 @@ h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
     <p class="d" style="font-weight:600;color:var(--text);margin:12px 0 6px">Set next step</p>
     <input class="field" id="rc-step" placeholder="e.g. Send pilot recap" style="margin:0 0 8px">
     <div class="row" style="gap:8px;flex-wrap:wrap"><select class="field" id="rc-who" style="margin:0;flex:1 1 140px"></select><input class="field" id="rc-due" type="date" style="margin:0;flex:1 1 140px"></div>
-    <div class="note" style="margin:10px 0 12px">The recap goes into the account’s Activity. The next step lands in that person’s My Work. Change the deal stage yourself when it meets the next stage’s criteria.</div>
+    <div class="note" style="margin:10px 0 12px" id="rc-note">The recap is saved on the meeting (and the account’s Activity, if linked). The next step lands in that person’s My Work.</div>
     <button class="btn" onclick="saveRecap()">Save recap</button>
     <button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Cancel</button>
   </div>
@@ -2333,8 +2388,10 @@ const DECISIONS = [
    isn't enabled yet, the app falls back to owner-admin so nobody is locked out. */
 const SUPER_EMAIL = 'brad.herald@safewavetech.com';
 const ROLES = ['member','manager','admin','superadmin'];
+const ICON_CAL='<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>';
 const NAV_ITEMS = [
   {id:'s-pulse',   label:'Pulse',    roles:['admin','manager','member'], svg:'<path d="M3 12h4l3-8 4 16 3-8h4"/>'},
+  {id:'s-calendar',label:'Calendar', roles:['admin','manager','member'], svg:ICON_CAL},
   {id:'s-stock',   label:'Stock',    roles:['admin','manager','member'], svg:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v10"/>'},
   {id:'s-support', label:'Support',  roles:['admin','manager','member'], svg:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4a3.5 3.5 0 0 1 0 7"/>'},
   {id:'s-build',   label:'Build',    roles:['admin','manager'],          svg:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.4-2.4z"/>'},
@@ -5988,7 +6045,10 @@ function renderPulse(user){
   if(!(user.mail&&user.mail.email))ops.push(opsCard('__mail','amber','SET UP','Connect your email','Send from your address + run campaigns'));
   let html='';
   const ups=(typeof myUpcomingMeetings==='function')?myUpcomingMeetings():[];
-  if(ups.length)html+='<div class="pulse-sub-h">Upcoming meetings · '+ups.length+'</div>'+ups.map(meetHomeCard).join('');
+  {const ms=document.getElementById('pulse-meet');const mc=document.getElementById('pulse-meetcount');
+    if(ms)ms.innerHTML=ups.length?ups.slice(0,4).map(meetHomeCard).join('')+(ups.length>4?'<a class="pulse-more-link" onclick="calTab=\'upcoming\';calScope=\'mine\';goto(\'s-calendar\')">View all '+ups.length+' meetings ›</a>':'')
+      :'<div class="card meet-empty"><div class="d">No upcoming meetings.</div>'+((typeof isObserver==='function'&&isObserver())?'':'<a onclick="openMeeting(null,null)" style="font-weight:600;cursor:pointer;color:var(--wave)">＋ Schedule</a>')+'</div>';
+    if(mc)mc.textContent=ups.length?String(ups.length):''}
   html+=taskGroup('Overdue',overdue);
   // needs a next step — my rotting records (invisible risk, surfaced loud)
   if(myRotTasks.length||myDealRot){
@@ -5997,7 +6057,7 @@ function renderPulse(user){
     if(myDealRot)html+='<div class="card tap" tabindex="0" onclick="goto(\'s-crm\')"><div class="row"><div class="grow"><div class="t">'+myDealRot+' of your deals have no next step</div><div class="d">Give each one a next action + date so it can\'t stall</div></div><span class="pill amber">SET NEXT STEP</span></div></div>';
   }
   html+=taskGroup('Due soon',soon);
-  html+=taskGroup('Ongoing',ongoing);
+  html+=ongoingGroup(ongoing);
   if(ops.length)html+='<div class="pulse-sub-h">Ops signals</div>'+ops.join('');
   document.getElementById('pulse-attn').innerHTML=html||'<div class="empty"><div class="ico">✓</div><div class="t">You\'re clear</div><div class="d">Nothing assigned to you is due, nothing is stalling, and ops are healthy. Nice.</div></div>';
   const needYou=overdue.length+soon.length+myRotTasks.length+(myDealRot?1:0);
@@ -6044,6 +6104,18 @@ function fundraiseFinCard(cash,net){const s=raiseStats();if(!s.investors&&!s.tar
     +'</div>'
     +'<div class="note" style="margin-top:10px">'+(extend?'Closing the '+fmtMoney(s.committed)+' committed adds ~'+extend.toFixed(1)+' months of runway at the current burn.':'Wired capital is included in cash on hand; committed &amp; soft are pipeline.')+'</div>'
   +'</div>';}
+/* Ongoing work: collapsed (count + expand), preview (default — the 3 most
+   urgent) or expanded (all). Overdue and due-soon have their own groups above,
+   so nothing urgent is ever hidden by collapsing this one. */
+let ongoingMode=(()=>{try{return localStorage.getItem('sw_ongoing')||'preview'}catch(e){return 'preview'}})();
+function setOngoingMode(m){ongoingMode=m;try{localStorage.setItem('sw_ongoing',m)}catch(e){}refreshPulse()}
+function ongoingGroup(arr){if(!arr.length)return '';const n=arr.length;
+  let h='<div class="pulse-sub-h ongo-h"><span>Ongoing · '+n+'</span>'+(n>3||ongoingMode==='collapsed'?'<a onclick="setOngoingMode(\''+(ongoingMode==='collapsed'?'preview':'collapsed')+'\')">'+(ongoingMode==='collapsed'?'Show':'Hide')+'</a>':'')+'</div>';
+  if(ongoingMode==='collapsed')return h+'<button class="ongo-collapsed" onclick="setOngoingMode(\'preview\')">'+n+' ongoing item'+(n>1?'s':'')+' · tap to expand</button>';
+  const show=ongoingMode==='expanded'?arr:arr.slice(0,3);
+  h+=show.map(taskCard).join('');
+  if(n>3)h+='<a class="pulse-more-link" onclick="setOngoingMode(\''+(ongoingMode==='expanded'?'preview':'expanded')+'\')">'+(ongoingMode==='expanded'?'Show less':'View all '+n+' items')+'</a>';
+  return h}
 function taskGroup(label,arr){if(!arr.length)return '';return '<div class="pulse-sub-h">'+label+' · '+arr.length+'</div>'+arr.map(taskCard).join('')}
 function taskCard(x){const dm=dueMeta(x.dueMs);const act=(x.kind==='Action'&&x.actionId)||(x.kind==='Raise'&&x.raiseTaskId);const to=x.link||(x.kind==='Action'?'':x.screen);
   const bDone=x.buildId&&canSetBuildStatus(BUILDT.find(b=>b.id===x.buildId));
@@ -7096,7 +7168,7 @@ function financeAllowed(u){u=u||CURRENT_USER;if(!u)return false;const em=(u.emai
    and the super admin are unaffected and still see everything. Members with no
    dept (Google sign-ups, legacy accounts) keep the classic member nav. */
 const DEPTS=['ops','sales','tech'];
-const DEPT_COMMON=['s-pulse','s-chat','s-know','s-guides','s-feedback']; // everyone gets these
+const DEPT_COMMON=['s-pulse','s-calendar','s-chat','s-know','s-guides','s-feedback']; // everyone gets these
 const DEPT_TABS={ops:['s-stock','s-support','s-invoices'], sales:['s-crm','s-stock','s-invoices'], tech:['s-support','s-build','s-qc']};
 function deptLabel(d){return {ops:'Ops',sales:'Sales',tech:'Tech'}[d]||''}
 function navAllowedIds(user){
@@ -7113,6 +7185,7 @@ function navAllowedIds(user){
 const ICON_HOME='<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>';
 const NAV_GROUPS=[
   {id:'home',      label:'Home',       pages:['s-pulse'], svg:ICON_HOME},
+  {id:'calendar',  label:'Calendar',   pages:['s-calendar'], svg:ICON_CAL},
   {id:'enterprise',label:'Enterprise', pages:['s-crm','s-invoices'], svg:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
     pills:[{k:'pipeline',l:'Pipeline',page:'s-crm',go:()=>{crmTab='pipeline';acctId=null;crmDrill=null;crmView='hub'},on:()=>!(crmTab==='pipeline'&&!crmDrill&&crmView!=='hub')},
            {k:'accounts',l:'Accounts',page:'s-crm',go:()=>{crmTab='pipeline';acctId=null;crmDrill=null;crmView='list'},on:()=>crmTab==='pipeline'&&!crmDrill&&crmView!=='hub'},
@@ -7134,7 +7207,7 @@ const NAV_GROUPS=[
 ];
 const STOCK_ORDER_TABS=['fulfill','orders','map','returns'];
 const PAGE_LABEL={'s-raise':'Fundraising','s-crm':'Pipeline','s-support':'Support','s-invoices':'Invoices & POs','s-stock':'Orders','s-build':'Priorities','s-qc':'Release Checks','s-field':'Field Testing','s-feedback':'Feedback',
-  's-finance':'Finance','s-guides':'Guides','s-know':'Knowledge','s-users':'Users','s-comply':'Compliance','s-vault':'Vault'};
+  's-finance':'Finance','s-calendar':'Calendar','s-guides':'Guides','s-know':'Knowledge','s-users':'Users','s-comply':'Compliance','s-vault':'Vault'};
 let NAV_ALLOWED=new Set(['s-pulse']), NAV_LAST={};
 function navGroupOf(id){return NAV_GROUPS.find(g=>g.pages.indexOf(id)>=0)||null}
 function navPages(g){return g.pages.filter(p=>NAV_ALLOWED.has(p))}
@@ -7208,6 +7281,7 @@ function goto(id,btn){
   // 's-guides:<id>' opens one guide (notification links and #guide= deep links).
   if(typeof id==='string'&&id.indexOf('s-guides:')===0){if(!guideLeaveOk())return;guideOpenId=id.slice(9);guideMode='read';guideVersionView=null;guideDirty=false;id='s-guides'}
   else if(id==='s-guides'&&btn&&guideMode!=='edit'){guideOpenId=null;guideMode='read'}
+  if(typeof id==='string'&&id.indexOf('s-calendar:meet:')===0){const mid=id.slice(16);goto('s-calendar');setTimeout(()=>openMeetView(mid),80);return}
   if(typeof id==='string'&&id.indexOf('s-support:')===0){const tid=id.slice(10);goto('s-support');setTimeout(()=>openTicket(tid),60);return}
   if(typeof id==='string'&&/^s-(chat|build|crm|raise|stock|feedback|invoices):/.test(id)){deepOpen(id);return}
   const el=document.getElementById(id);if(!el)return;
@@ -7229,6 +7303,7 @@ function goto(id,btn){
   if(id==='s-qc')renderQC();
   if(id==='s-field'){subscribeFieldMonitor();renderField();}
   if(id==='s-users')renderUsers();
+  if(id==='s-calendar')renderCalendar();
   if(id==='s-know')renderAgent();
   if(id==='s-guides')renderGuides();
   if(id==='s-invoices')renderInvoices();
@@ -9007,7 +9082,8 @@ function deleteBuildTask(){if(buildReadOnly()){toast('Read-only — oversight ac
 let ACTIONS=[], actionsUnsub=null;
 function subscribeActions(){if(!hasFirestore())return;try{if(actionsUnsub)actionsUnsub();
   actionsUnsub=firebase.firestore().collection('actions').where('status','==','open').onSnapshot(qs=>{ACTIONS=qs.docs.map(d=>Object.assign({id:d.id},d.data()));if(typeof refreshPulse==='function')refreshPulse()},()=>{})}catch(e){}}
-function openAddAction(){document.getElementById('ax-title').value='';document.getElementById('ax-owner').innerHTML=assigneeOptions((CURRENT_USER&&CURRENT_USER.name)||'');document.getElementById('ax-due').value=new Date().toISOString().slice(0,10);openSheet('sh-action');setTimeout(()=>{const t=document.getElementById('ax-title');if(t)t.focus()},60)}
+function openAddItem(){if(typeof isObserver==='function'&&isObserver()){openAddAction();return}openSheet('sh-additem')}
+function openAddAction(prefill){document.getElementById('ax-title').value=typeof prefill==='string'?prefill:'';document.getElementById('ax-owner').innerHTML=assigneeOptions((CURRENT_USER&&CURRENT_USER.name)||'');document.getElementById('ax-due').value=new Date().toISOString().slice(0,10);openSheet('sh-action');setTimeout(()=>{const t=document.getElementById('ax-title');if(t)t.focus()},60)}
 function saveAction(){const title=document.getElementById('ax-title').value.trim();if(!title){toast('What needs doing?');return}
   const ownerName=document.getElementById('ax-owner').value||((CURRENT_USER&&CURRENT_USER.name)||'');const uid=(typeof uidForName==='function'&&uidForName(ownerName))||'';
   const rec={title:title,ownerName:ownerName,owner:uid||'',due:document.getElementById('ax-due').value||'',status:'open',createdBy:(CURRENT_USER&&CURRENT_USER.name)||'',createdAt:new Date().toISOString()};
@@ -10540,23 +10616,50 @@ function saveOwner(id){const v=document.getElementById('ac-owner').value.trim()|
    One meeting, many attendees: it shows as Next meeting on the account and in
    every attendee's Home → Upcoming meetings, with its Join link. After the call,
    Save recap logs it to the account's Activity and asks for the next step. */
-let MEETINGS=[],meetUnsub=null,mtEditId=null,mtAcct=null;
-function subscribeMeetings(){if(!hasFirestore())return;if(meetUnsub){try{meetUnsub()}catch(e){}}
-  try{meetUnsub=firebase.firestore().collection('meetings').where('start','>=',new Date(Date.now()-120*864e5).toISOString()).onSnapshot(qs=>{
-    MEETINGS=qs.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
-    const a=typeof acctId!=='undefined'&&acctId&&findAcct(acctId);if(a&&document.getElementById('ac-meet')){renderAcctMeeting(a);renderMeetLog(a)}refreshPulse()},()=>{})}catch(e){}}
+let MEETINGS=[],meetUnsub=null,meetUnsub2=null,mtEditId=null,mtAcct=null,MEET_A={},MEET_B={};
+const MEET_TYPES=[['enterprise','Enterprise'],['internal','Internal'],['investor','Investor'],['engineering','Engineering'],['other','Other']];
+const MEET_TYPE_LABEL={enterprise:'Enterprise',internal:'Internal',investor:'Investor',engineering:'Engineering',other:'Other'};
+function meetCanSeeAll(){return typeof financeView==='function'&&financeView()}
+function meetMine(m){const me=(CURRENT_USER&&CURRENT_USER.name)||'',uid=CURRENT_USER&&CURRENT_USER.uid;return (m.attendees||[]).indexOf(me)>=0||(uid&&(m.attendeeUids||[]).indexOf(uid)>=0)||m.organizer===me}
+function meetEndMs(m){return Date.parse(m.start)+(Number(m.durMin)||60)*6e4}
+function meetLive(m){return m.status!=='cancelled'}
+function meetMerge(){const by={};Object.values(MEET_A).concat(Object.values(MEET_B)).forEach(m=>{by[m.id]=m});
+  const cut=Date.now()-400*864e5;
+  MEETINGS=Object.values(by).filter(m=>m.start&&Date.parse(m.start)>=cut).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  meetBackfill();
+  const a=typeof acctId!=='undefined'&&acctId&&findAcct(acctId);if(a&&document.getElementById('ac-meet')){renderAcctMeeting(a);renderMeetLog(a)}
+  refreshPulse();const c=document.getElementById('s-calendar');if(c&&c.classList.contains('on'))renderCalendar();
+  const mv=document.getElementById('sh-meetview');if(mv&&mv.classList.contains('on')&&mvId)renderMeetView()}
+/* Who can read a meeting (firestore.rules): everyone, unless it's private
+   (restricted) — then only its participants (attendeeUids) and the finance
+   group. So the finance group listens to everything; everyone else listens to
+   the open ones plus the ones they're on. */
+function subscribeMeetings(){if(!hasFirestore())return;[meetUnsub,meetUnsub2].forEach(u=>{if(u){try{u()}catch(e){}}});meetUnsub=meetUnsub2=null;MEET_A={};MEET_B={};
+  const fs=firebase.firestore(),snapTo=box=>qs=>{Object.keys(box).forEach(k=>delete box[k]);qs.docs.forEach(d=>{box[d.id]=Object.assign({id:d.id},d.data())});meetMerge()};
+  try{if(meetCanSeeAll())meetUnsub=fs.collection('meetings').onSnapshot(snapTo(MEET_A),()=>{});
+    else{meetUnsub=fs.collection('meetings').where('restricted','==',false).onSnapshot(snapTo(MEET_A),()=>{});
+      if(CURRENT_USER&&CURRENT_USER.uid)meetUnsub2=fs.collection('meetings').where('attendeeUids','array-contains',CURRENT_USER.uid).onSnapshot(snapTo(MEET_B),()=>{})}}catch(e){}}
+// Meetings saved before the Calendar lacked the fields the access rules use; whoever sees them all fills them in once.
+let meetBackfilled={};
+function meetBackfill(){if(!hasFirestore()||!meetCanSeeAll()||(typeof isObserver==='function'&&isObserver()))return;
+  MEETINGS.forEach(m=>{if(meetBackfilled[m.id])return;if(typeof m.restricted==='boolean'&&Array.isArray(m.attendeeUids))return;meetBackfilled[m.id]=1;
+    firebase.firestore().collection('meetings').doc(m.id).set({restricted:!!m.restricted,attendeeUids:meetUidsFor(m.attendees||[],m.organizer),type:m.type||(m.acctId?'enterprise':'other')},{merge:true}).catch(()=>{})})}
+function meetUidsFor(names,org){const out=[];(names||[]).concat(org?[org]:[]).forEach(n=>{const u=uidForName(n);if(u&&out.indexOf(u)<0)out.push(u)});return out}
+function meetTzOf(m){return m.tz||Intl.DateTimeFormat().resolvedOptions().timeZone}
 function meetWhen(m){try{const d=new Date(m.start);return d.toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:m.tz||undefined,timeZoneName:'short'})}catch(e){return m.date||''}}
+function meetTimeRange(m){try{const o={hour:'numeric',minute:'2-digit',timeZone:m.tz||undefined};const a=new Date(m.start).toLocaleTimeString('en-US',o),b=new Date(meetEndMs(m)).toLocaleTimeString('en-US',Object.assign({timeZoneName:'short'},o));return a+' – '+b}catch(e){return ''}}
 function meetPeople(m){return (m.attendees||[]).join(' + ')||'—'}
-function meetOver(m){return Date.parse(m.start)+(Number(m.durMin)||60)*6e4<Date.now()}
-function acctMeetings(id){return MEETINGS.filter(m=>m.acctId===id)}
-function nextAcctMeeting(id){return acctMeetings(id).find(m=>m.status!=='done'&&Date.parse(m.start)+(Number(m.durMin)||60)*6e4>=Date.now()-6*3.6e6)||null}
+function meetOver(m){return meetEndMs(m)<Date.now()}
+function acctMeetings(id){return MEETINGS.filter(m=>m.acctId===id&&meetLive(m))}
+function nextAcctMeeting(id){return acctMeetings(id).find(m=>m.status!=='done'&&meetEndMs(m)>=Date.now()-6*3.6e6)||null}
 function renderAcctMeeting(a){const el=document.getElementById('ac-meet');if(!el)return;const m=nextAcctMeeting(a.id);const ro=isObserver();
-  let h='<div class="sec-head"><h2>Next meeting</h2>'+(ro?'':'<a onclick="openMeeting(null,acctId)">＋ Add meeting</a>')+'</div>';
-  if(!m){h+='<div class="d" style="color:var(--faint)">Nothing scheduled. Add the next call so everyone on it sees it on their Home.</div>';el.innerHTML=h;return}
+  let h='<div class="sec-head"><h2>Next meeting</h2>'+(ro?'':'<a onclick="openMeeting(null,acctId)">＋ Schedule</a>')+'</div>';
+  if(!m){h+='<div class="d" style="color:var(--faint)">Nothing scheduled. Schedule the next call — it lands on the Calendar and everyone’s Home.</div>';el.innerHTML=h;return}
   const over=meetOver(m);
   h+='<div class="t">'+esc(m.title)+'</div><div class="d">'+esc(meetWhen(m))+' · '+esc(meetPeople(m))+'</div>'
     +'<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">'
     +(m.link&&!over?'<a class="btn" href="'+esc(m.link)+'" target="_blank" rel="noopener" style="flex:1 1 140px;text-decoration:none;display:flex;justify-content:center">Join meeting</a>':'')
+    +'<button class="btn ghost" style="flex:1 1 110px" onclick="openMeetView(\''+m.id+'\')">Details</button>'
     +(ro?'':(over?'<button class="btn" style="flex:1 1 140px" onclick="openRecap(\''+m.id+'\')">Save recap &amp; next step</button>':'')+'<button class="btn ghost" style="flex:1 1 110px" onclick="openMeeting(\''+m.id+'\')">'+(over?'Edit':'Reschedule')+'</button>')
     +'</div>';
   el.innerHTML=h;renderMeetLog(a)}
@@ -10566,58 +10669,189 @@ function renderMeetLog(a){const el=document.getElementById('ac-meetlog');if(!el)
     +(m.recap?'<div class="note" style="margin-top:8px;white-space:pre-wrap">'+esc(m.recap)+'</div>':'')
     +(m.decisions?'<div class="note" style="margin-top:8px;white-space:pre-wrap"><b style="color:var(--text)">Decisions:</b> '+esc(m.decisions)+'</div>':'')+'</details>').join('')}
 function teamNames(){return (TEAM||[]).map(t=>t.name).filter(Boolean)}
-function openMeeting(id,forAcct){if(isObserver())return;const m=id?MEETINGS.find(x=>x.id===id):null;mtEditId=m?m.id:null;mtAcct=m?m.acctId:forAcct;const a=findAcct(mtAcct);
-  document.getElementById('mt-h').textContent=(m?'Edit meeting':'Add meeting')+(a?' · '+displayName(a):'');
-  document.getElementById('mt-title').value=m?m.title:'';
+function meetAcctOptions(sel,type){const list=(CRMA||[]).filter(a=>!a.archived&&(a.board!=='Fundraise'||(type==='investor'&&meetCanSeeAll())));
+  list.sort((a,b)=>displayName(a).localeCompare(displayName(b)));
+  return '<option value="">— None —</option>'+list.map(a=>'<option value="'+esc(a.id)+'"'+(a.id===sel?' selected':'')+'>'+esc(displayName(a))+(a.board==='Fundraise'?' (investor)':'')+'</option>').join('')}
+function mtTypeChanged(){const t=document.getElementById('mt-type').value;const sel=document.getElementById('mt-acct').value;document.getElementById('mt-acct').innerHTML=meetAcctOptions(sel,t);
+  if(t==='investor')document.getElementById('mt-private').checked=true}
+function guestsToText(g){return (g||[]).map(x=>x.name&&x.email?x.name+' <'+x.email+'>':(x.email||x.name||'')).join('\n')}
+function parseGuests(txt){return String(txt||'').split(/[\n;]+/).map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)[\s,]*<\s*([^>\s]+@[^>\s]+)\s*>\s*$/);if(m)return {name:m[1].replace(/^["']|["']$/g,'').trim(),email:m[2].toLowerCase()};
+  const e=l.match(/([^\s<>,]+@[^\s<>,]+\.[^\s<>,]+)/);return e?{name:l.replace(e[1],'').replace(/[<>,-]/g,' ').trim(),email:e[1].toLowerCase()}:{name:l,email:''}})}
+function hhmm(ms,tz){try{const f=new Intl.DateTimeFormat('en-CA',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms));const g=k=>(f.find(x=>x.type===k)||{}).value;return g('hour')+':'+g('minute')}catch(e){return ''}}
+function openMeeting(id,forAcct,opts){if(isObserver())return;opts=opts||{};const m=id?MEETINGS.find(x=>x.id===id):null;mtEditId=m?m.id:null;mtAcct=m?(m.acctId||null):(forAcct||null);const a=mtAcct?findAcct(mtAcct):null;
+  document.getElementById('mt-h').textContent=m?'Edit meeting':'Schedule meeting';
+  document.getElementById('mt-title').value=m?m.title:(opts.title||(a?'Safewave x '+displayName(a):''));
+  const type=m?(m.type||(m.acctId?'enterprise':'other')):(a?(a.board==='Fundraise'?'investor':'enterprise'):'internal');
+  document.getElementById('mt-type').innerHTML=MEET_TYPES.filter(t=>t[0]!=='investor'||meetCanSeeAll()||type==='investor').map(t=>'<option value="'+t[0]+'"'+(t[0]===type?' selected':'')+'>'+t[1]+'</option>').join('');
+  document.getElementById('mt-acct').innerHTML=meetAcctOptions(mtAcct,type);
   const tz=m&&m.tz||Intl.DateTimeFormat().resolvedOptions().timeZone||'America/New_York';
-  let dt='',tm='';if(m&&m.start){try{const d=new Date(m.start);const f=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);const g=k=>(f.find(x=>x.type===k)||{}).value;dt=g('year')+'-'+g('month')+'-'+g('day');tm=g('hour')+':'+g('minute')}catch(e){}}
-  document.getElementById('mt-date').value=dt;document.getElementById('mt-time').value=tm||'10:00';
+  let dt=opts.date||'',tm='10:00',en='11:00';
+  if(m&&m.start){try{const d=new Date(m.start);const f=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);const g=k=>(f.find(x=>x.type===k)||{}).value;dt=g('year')+'-'+g('month')+'-'+g('day');tm=hhmm(d.getTime(),tz);en=hhmm(meetEndMs(m),tz)}catch(e){}}
+  document.getElementById('mt-date').value=dt;document.getElementById('mt-time').value=tm;document.getElementById('mt-end').value=en;
   const zs=['America/New_York','America/Chicago','America/Denver','America/Los_Angeles','America/Phoenix','Pacific/Honolulu','Europe/London'];if(zs.indexOf(tz)<0)zs.unshift(tz);
   document.getElementById('mt-tz').innerHTML=zs.map(z=>'<option value="'+z+'"'+(z===tz?' selected':'')+'>'+z.replace('America/','').replace('_',' ')+'</option>').join('');
-  const me=(CURRENT_USER&&CURRENT_USER.name)||'';const att=m?(m.attendees||[]):[me].filter(Boolean);
+  const me=(CURRENT_USER&&CURRENT_USER.name)||'';const org=m?(m.organizer||m.createdBy||me):me;
+  document.getElementById('mt-org').innerHTML=teamNames().concat(teamNames().indexOf(org)<0&&org?[org]:[]).map(n=>'<option'+(n===org?' selected':'')+'>'+esc(n)+'</option>').join('');
+  const att=m?(m.attendees||[]):[me].filter(Boolean);
   document.getElementById('mt-att').innerHTML=teamNames().map(n=>'<button type="button" data-v="'+esc(n)+'" class="'+(att.indexOf(n)>=0?'on':'')+'" onclick="this.classList.toggle(\'on\')">'+esc(n)+'</button>').join('');
+  document.getElementById('mt-guests').value=m?guestsToText(m.guests):'';
   document.getElementById('mt-link').value=m?(m.link||''):'';document.getElementById('mt-notes').value=m?(m.notes||''):'';
+  document.getElementById('mt-inv-team').checked=m?m.inviteTeam!==false:true;
+  document.getElementById('mt-inv-guests').checked=m?!!m.inviteGuests:false;
+  document.getElementById('mt-private').checked=m?!!m.restricted:type==='investor';
   document.getElementById('mt-del').style.display=m?'':'none';
-  closeSheets();openSheet('sh-meeting')}
+  closeSheets();openSheet('sh-meeting');setTimeout(()=>{if(!m)document.getElementById('mt-title').focus()},80)}
 // Wall-clock time in a time zone → an exact instant.
 function zonedToIso(date,time,tz){const guess=new Date(date+'T'+time+':00Z');try{const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(guess);const g=k=>+((f.find(x=>x.type===k)||{}).value);
   const asTz=Date.UTC(g('year'),g('month')-1,g('day'),g('hour'),g('minute'));return new Date(guess.getTime()-(asTz-guess.getTime())).toISOString()}catch(e){return new Date(date+'T'+time).toISOString()}}
-function saveMeeting(){const a=findAcct(mtAcct);if(!a)return;const title=document.getElementById('mt-title').value.trim();const date=document.getElementById('mt-date').value;const time=document.getElementById('mt-time').value||'10:00';const tz=document.getElementById('mt-tz').value;
-  if(!title||!date){toast('Give the meeting a name and a date');return}
-  const att=Array.from(document.querySelectorAll('#mt-att button.on')).map(b=>b.dataset.v);if(!att.length){toast('Pick who’s on the call');return}
+// Email the calendar invite (.ics) — participants and/or guests. Sent by the backend from sales@ (or your own connected mailbox).
+function meetSendInvites(id,action,who,quiet){if(!(typeof firebase!=='undefined'&&firebase.functions))return Promise.resolve(null);
+  return firebase.functions().httpsCallable('sendMeetingInvite')({id:id,action:action||'request',who:who||'auto'}).then(r=>{const d=r.data||{};if(!quiet)toast(d.sent?'✉️ Invite emailed to '+d.sent+' '+(d.sent===1?'person':'people')+(d.via?' from '+d.via:''):'No one to email (no addresses on file)');return d})
+    .catch(e=>{if(!quiet)toast('Invite email didn’t send — '+((e&&e.message)||'try again'));return null})}
+function saveMeeting(){const title=document.getElementById('mt-title').value.trim();const date=document.getElementById('mt-date').value;const time=document.getElementById('mt-time').value||'10:00';let end=document.getElementById('mt-end').value;const tz=document.getElementById('mt-tz').value;
+  if(!title||!date){toast('Give the meeting a title and a date');return}
+  const att=Array.from(document.querySelectorAll('#mt-att button.on')).map(b=>b.dataset.v);if(!att.length){toast('Pick who’s on it');return}
+  const start=zonedToIso(date,time,tz);let endIso=end?zonedToIso(date,end,tz):null;let durMin=endIso?Math.round((Date.parse(endIso)-Date.parse(start))/6e4):60;
+  if(!(durMin>0)){toast('The end time is before the start');return}
   let link=document.getElementById('mt-link').value.trim();if(link&&!/^https?:\/\//i.test(link))link='https://'+link;
-  const prev=mtEditId&&MEETINGS.find(x=>x.id===mtEditId);const rec={acctId:a.id,acctName:displayName(a),title:title,start:zonedToIso(date,time,tz),tz:tz,durMin:60,attendees:att,link:link,notes:document.getElementById('mt-notes').value.trim(),status:prev?(prev.status||'scheduled'):'scheduled',updatedAt:new Date().toISOString(),updatedBy:(CURRENT_USER&&CURRENT_USER.name)||''};
+  if(link&&!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(link)){toast('That meeting link doesn’t look like a web address');return}
+  const guests=parseGuests(document.getElementById('mt-guests').value);
+  const badGuest=guests.find(g=>g.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g.email));if(badGuest){toast('Check the guest email: '+badGuest.email);return}
+  const acctSel=document.getElementById('mt-acct').value||'';const a=acctSel?findAcct(acctSel):null;
+  const type=document.getElementById('mt-type').value||'other';const org=document.getElementById('mt-org').value||((CURRENT_USER&&CURRENT_USER.name)||'');
+  const prev=mtEditId&&MEETINGS.find(x=>x.id===mtEditId);
+  const inviteTeam=document.getElementById('mt-inv-team').checked,inviteGuests=document.getElementById('mt-inv-guests').checked&&guests.some(g=>g.email);
+  const rec={acctId:a?a.id:'',acctName:a?displayName(a):'',title:title,type:type,start:start,tz:tz,durMin:durMin,organizer:org,attendees:att,attendeeUids:meetUidsFor(att,org),guests:guests,link:link,notes:document.getElementById('mt-notes').value.trim(),
+    restricted:document.getElementById('mt-private').checked,inviteTeam:inviteTeam,inviteGuests:inviteGuests,status:prev?((prev.status==='cancelled')?'scheduled':(prev.status||'scheduled')):'scheduled',updatedAt:new Date().toISOString(),updatedBy:(CURRENT_USER&&CURRENT_USER.name)||''};
   if(!prev){rec.createdAt=rec.updatedAt;rec.createdBy=rec.updatedBy}
-  const id=mtEditId||('mt'+Date.now().toString(36));const m=Object.assign({id:id},prev||{},rec);MEETINGS=MEETINGS.filter(x=>x.id!==id).concat([m]).sort((x,y)=>(x.start||'').localeCompare(y.start||''));
-  if(hasFirestore())firebase.firestore().collection('meetings').doc(id).set(rec,{merge:true}).catch(e=>toast('Save failed — '+((e&&e.code)||'')));
-  const me=(CURRENT_USER&&CURRENT_USER.name)||'';const moved=prev&&prev.start!==rec.start;
-  att.filter(n=>n!==me&&(!prev||moved||(prev.attendees||[]).indexOf(n)<0)).forEach(n=>notifyAssignee(n,(moved?'Meeting moved: ':'Meeting: ')+title,displayName(a)+' · '+meetWhen(rec),'s-crm:'+a.id));
-  closeSheets();renderAcctMeeting(a);refreshPulse();toast(prev?'✓ Meeting updated for everyone on it':'✓ Meeting added — it’s on each attendee’s Home')}
-function deleteMeeting(){if(!mtEditId||!confirm('Remove this meeting?'))return;const id=mtEditId;MEETINGS=MEETINGS.filter(x=>x.id!==id);if(hasFirestore())firebase.firestore().collection('meetings').doc(id).delete().catch(()=>{});closeSheets();const a=findAcct(mtAcct);if(a)renderAcctMeeting(a);refreshPulse()}
+  const id=mtEditId||('mt'+Date.now().toString(36));const m=Object.assign({id:id},prev||{},rec);
+  MEET_A[id]=m;meetMerge();
+  const me=(CURRENT_USER&&CURRENT_USER.name)||'';const moved=prev&&(prev.start!==rec.start||prev.durMin!==rec.durMin);const relinked=prev&&prev.link!==rec.link;
+  const done=()=>{const where=(a?displayName(a)+' · ':'')+meetWhen(rec);
+    att.filter(n=>n!==me).forEach(n=>{const isNew=!prev||(prev.attendees||[]).indexOf(n)<0;if(isNew||moved||relinked)notifyAssignee(n,(isNew?'Meeting: ':moved?'Meeting moved: ':'Meeting link updated: ')+title,where,'s-calendar:meet:'+id,'task')});
+    if(prev)(prev.attendees||[]).filter(n=>n!==me&&att.indexOf(n)<0).forEach(n=>notifyAssignee(n,'Removed from meeting: '+title,meetWhen(rec),'s-calendar','task'));
+    const changed=!prev||moved||relinked||JSON.stringify(prev.attendees||[])!==JSON.stringify(att)||JSON.stringify(prev.guests||[])!==JSON.stringify(guests)||prev.title!==title;
+    if((inviteTeam||inviteGuests)&&changed)meetSendInvites(id,'request','auto');};
+  if(hasFirestore())firebase.firestore().collection('meetings').doc(id).set(rec,{merge:true}).then(done).catch(e=>toast('Save failed — '+((e&&e.code)||'')));else done();
+  closeSheets();if(a&&typeof acctId!=='undefined'&&acctId===a.id)renderAcctMeeting(a);refreshPulse();
+  toast(prev?'✓ Meeting updated for everyone on it':'✓ Meeting scheduled — it’s on the Calendar and each participant’s Home')}
+// Cancel keeps the record (history) and tells everyone; the invite is withdrawn by email if one went out.
+function cancelMeeting(){if(!mtEditId)return;const m=MEETINGS.find(x=>x.id===mtEditId);if(!m)return;if(!confirm('Cancel “'+m.title+'” for everyone on it?'))return;
+  const id=m.id;const patch={status:'cancelled',cancelledAt:new Date().toISOString(),cancelledBy:(CURRENT_USER&&CURRENT_USER.name)||''};Object.assign(m,patch);meetMerge();
+  const me=(CURRENT_USER&&CURRENT_USER.name)||'';
+  const after=()=>{(m.attendees||[]).filter(n=>n!==me).forEach(n=>notifyAssignee(n,'Meeting cancelled: '+m.title,meetWhen(m),'s-calendar:meet:'+id,'task'));if(m.invitedAt)meetSendInvites(id,'cancel','auto')};
+  if(hasFirestore())firebase.firestore().collection('meetings').doc(id).set(patch,{merge:true}).then(after).catch(e=>toast('Cancel failed — '+((e&&e.code)||'')));else after();
+  closeSheets();toast('Meeting cancelled — everyone on it was told')}
+function deleteMeeting(){cancelMeeting()}
+/* ---- one meeting, its details ---- */
+let mvId=null;
+function openMeetView(id){mvId=id;renderMeetView();closeSheets();openSheet('sh-meetview')}
+function renderMeetView(){const el=document.getElementById('mv-body');const m=MEETINGS.find(x=>x.id===mvId);if(!el)return;
+  if(!m){el.innerHTML='<div class="grab"></div><div class="empty"><div class="t">This meeting isn’t available</div><div class="d">It may be private, or it was removed.</div></div>';return}
+  const ro=isObserver(),over=meetOver(m),canc=m.status==='cancelled',a=m.acctId?findAcct(m.acctId):null;
+  let h='<div class="grab"></div><div class="row" style="gap:6px;flex-wrap:wrap"><span class="pill wave">'+esc((MEET_TYPE_LABEL[m.type]||'Meeting').toUpperCase())+'</span>'+(m.restricted?'<span class="pill dim">🔒 PRIVATE</span>':'')+(canc?'<span class="pill amber">CANCELLED</span>':m.status==='done'?'<span class="pill good">DONE</span>':over?'<span class="pill amber">NEEDS RECAP</span>':'')+'</div>'
+    +'<h1 style="font-size:20px;margin:10px 0 4px">'+esc(m.title)+'</h1>'
+    +'<div class="d" style="color:var(--text);font-weight:600">'+esc(new Date(m.start).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:m.tz||undefined}))+'</div><div class="d">'+esc(meetTimeRange(m))+'</div>';
+  if(m.link&&!over&&!canc)h+='<a class="btn" href="'+esc(m.link)+'" target="_blank" rel="noopener" style="margin-top:12px;text-decoration:none;display:flex;justify-content:center">Join meeting</a>';
+  h+='<div class="mv-kv">'
+    +'<div class="kv"><span>Organizer</span><b>'+esc(m.organizer||m.createdBy||'—')+'</b></div>'
+    +'<div class="kv"><span>Participants</span><b>'+esc(meetPeople(m))+'</b></div>'
+    +((m.guests||[]).length?'<div class="kv"><span>Guests</span><b>'+esc((m.guests||[]).map(g=>g.name||g.email).join(', '))+'</b></div>':'')
+    +(m.acctId?'<div class="kv"><span>Account</span><b><a style="color:var(--wave);cursor:pointer" onclick="closeSheets();goto(\'s-crm:'+esc(m.acctId)+'\')">'+esc(m.acctName||(a?displayName(a):'Open account'))+' ›</a></b></div>':'')
+    +(m.link?'<div class="kv"><span>Link</span><b style="word-break:break-all"><a href="'+esc(m.link)+'" target="_blank" rel="noopener" style="color:var(--wave)">'+esc(m.link.replace(/^https?:\/\//,'').slice(0,48))+'</a></b></div>':'')
+    +(m.invitedAt?'<div class="kv"><span>Invites</span><b>Emailed '+esc(new Date(m.invitedAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+(m.invitedCount?' · '+m.invitedCount+' people':'')+'</b></div>':'')
+    +'</div>';
+  if(m.notes)h+='<div class="note" style="white-space:pre-wrap;margin-top:10px"><b style="color:var(--text)">Agenda</b>\n'+esc(m.notes)+'</div>';
+  if(m.recap)h+='<div class="note" style="white-space:pre-wrap;margin-top:10px"><b style="color:var(--text)">Recap</b>\n'+esc(m.recap)+(m.decisions?'\n\nDecisions: '+esc(m.decisions):'')+'</div>';
+  if(m.followUp)h+='<div class="note" style="margin-top:10px"><b style="color:var(--text)">Follow-up</b> '+esc(m.followUp.title||'')+(m.followUp.who?' · '+esc(m.followUp.who):'')+(m.followUp.due?' · due '+esc(m.followUp.due):'')+'</div>';
+  if(!ro&&!canc){h+='<div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">'
+    +(over&&m.status!=='done'?'<button class="btn" style="flex:1 1 160px" onclick="openRecap(\''+m.id+'\')">Save notes &amp; follow-up</button>':'')
+    +'<button class="btn ghost" style="flex:1 1 120px" onclick="openMeeting(\''+m.id+'\')">'+(over?'Edit':'Edit / reschedule')+'</button>'
+    +(!over?'<button class="btn ghost" style="flex:1 1 120px" onclick="meetSendInvites(\''+m.id+'\',\'request\',\'all\')">✉️ Email invite</button>':'')+'</div>'}
+  h+='<button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Close</button>';
+  el.innerHTML=h}
+/* ---- recap: notes, outcome and a follow-up, account or not ---- */
 let rcId=null;
-function openRecap(id){const m=MEETINGS.find(x=>x.id===id);if(!m)return;rcId=id;const a=findAcct(m.acctId);
+function openRecap(id){const m=MEETINGS.find(x=>x.id===id);if(!m)return;rcId=id;const a=m.acctId?findAcct(m.acctId):null;
   document.getElementById('rc-h').textContent=m.title;document.getElementById('rc-sub').textContent=(a?displayName(a)+' · ':'')+meetWhen(m)+' · '+meetPeople(m);
   document.getElementById('rc-recap').value=m.recap||'';document.getElementById('rc-dec').value=m.decisions||'';
   document.getElementById('rc-step').value='';document.getElementById('rc-due').value='';
-  document.getElementById('rc-who').innerHTML=assigneeOptions((a&&a.nextOwner)||(a&&a.owner!=='Unassigned'&&a.owner)||(CURRENT_USER&&CURRENT_USER.name)||'');
+  document.getElementById('rc-who').innerHTML=assigneeOptions((a&&a.nextOwner)||(a&&a.owner!=='Unassigned'&&a.owner)||m.organizer||(CURRENT_USER&&CURRENT_USER.name)||'');
   closeSheets();openSheet('sh-recap')}
-function saveRecap(){const m=MEETINGS.find(x=>x.id===rcId);if(!m)return;const a=findAcct(m.acctId);const recap=document.getElementById('rc-recap').value.trim(),dec=document.getElementById('rc-dec').value.trim();
+function saveRecap(){const m=MEETINGS.find(x=>x.id===rcId);if(!m)return;const a=m.acctId?findAcct(m.acctId):null;const recap=document.getElementById('rc-recap').value.trim(),dec=document.getElementById('rc-dec').value.trim();
   if(!recap){toast('Write a short recap first');return}
-  const patch={status:'done',recap:recap,decisions:dec,recapBy:(CURRENT_USER&&CURRENT_USER.name)||'',recapAt:new Date().toISOString()};Object.assign(m,patch);
+  const step=document.getElementById('rc-step').value.trim(),due=document.getElementById('rc-due').value||'',who=document.getElementById('rc-who').value;
+  const patch={status:'done',recap:recap,decisions:dec,recapBy:(CURRENT_USER&&CURRENT_USER.name)||'',recapAt:new Date().toISOString()};if(step)patch.followUp={title:step,who:who,due:due};Object.assign(m,patch);
   if(hasFirestore())firebase.firestore().collection('meetings').doc(m.id).set(patch,{merge:true}).catch(e=>toast('Save failed — '+((e&&e.code)||'')));
-  if(a){const step=document.getElementById('rc-step').value.trim(),due=document.getElementById('rc-due').value||'',who=document.getElementById('rc-who').value;
-    const notes=(a.notes||[]).slice();notes.unshift({user:patch.recapBy||'you',at:new Date().toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric'}),text:'📅 '+m.title+' — '+recap+(dec?'\nDecisions: '+dec:'')});
+  if(a){const notes=(a.notes||[]).slice();notes.unshift({user:patch.recapBy||'you',at:new Date().toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric'}),text:'📅 '+m.title+' — '+recap+(dec?'\nDecisions: '+dec:'')});
     const up={notes:notes};if(step){up.nextStep=step;up.dueAt=due;up.nextOwner=who}updateAccount(a.id,up);
     if(step&&who)notifyAssignee(who,'Follow-up assigned',step+' — '+displayName(a)+(due?' · due '+due:''),'s-crm:'+a.id);
-    acNextEdit=!step;closeSheets();if(acctId===a.id){renderNotes(a);renderAcctMeeting(a);renderNextStepCard(findAcct(a.id))}}
-  else closeSheets();
-  renderCrmMain();refreshPulse();toast('✓ Recap saved'+(document.getElementById('rc-step').value.trim()?' · next step set':' — now set the next step'))}
-// Home: meetings I'm on in the next 2 weeks.
-function myUpcomingMeetings(){const me=(CURRENT_USER&&CURRENT_USER.name)||'';const now=Date.now(),soon=now+14*864e5;
-  return MEETINGS.filter(m=>m.status!=='done'&&(m.attendees||[]).indexOf(me)>=0&&Date.parse(m.start)+(Number(m.durMin)||60)*6e4>=now&&Date.parse(m.start)<=soon)}
-function meetHomeCard(m){const live=Date.parse(m.start)-Date.now()<15*6e4;
-  return '<div class="card tap" tabindex="0" onclick="goto(\'s-crm:'+esc(m.acctId)+'\')"><div class="row"><div class="grow"><div class="t">'+esc(m.acctName||'')+' · '+esc(m.title)+'</div><div class="d">'+esc(meetWhen(m))+' · '+esc(meetPeople(m))+'</div></div>'
-    +(m.link?'<a class="btn'+(live?'':' ghost')+'" href="'+esc(m.link)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="width:auto;margin:0 0 0 8px;padding:6px 12px;font-size:13px;text-decoration:none">Join</a>':'<span class="pill wave">MEETING</span>')+'</div></div>'}
+    acNextEdit=!step;if(typeof acctId!=='undefined'&&acctId===a.id){renderNotes(a);renderAcctMeeting(a);renderNextStepCard(findAcct(a.id))}}
+  else if(step&&hasFirestore()){const uid=uidForName(who)||'';
+    firebase.firestore().collection('actions').add({title:step+' (from '+m.title+')',ownerName:who,owner:uid,due:due,status:'open',meetingId:m.id,createdBy:patch.recapBy,createdAt:new Date().toISOString()}).catch(()=>{});
+    if(who)notifyAssignee(who,'Follow-up assigned',step+' — from '+m.title+(due?' · due '+due:''),'s-pulse')}
+  closeSheets();if(typeof renderCrmMain==='function')renderCrmMain();refreshPulse();toast('✓ Recap saved'+(step?' · follow-up assigned':''))}
+// Home: meetings I'm on (or organizing) in the next 2 weeks.
+function myUpcomingMeetings(){const now=Date.now(),soon=now+14*864e5;
+  return MEETINGS.filter(m=>meetLive(m)&&m.status!=='done'&&meetMine(m)&&meetEndMs(m)>=now&&Date.parse(m.start)<=soon)}
+function meetDayLabel(ms,tz){const d=new Date(ms);const ymd=x=>x.toLocaleDateString('en-CA',{timeZone:tz||undefined});const t=new Date();const tm=new Date(Date.now()+864e5);
+  return ymd(d)===ymd(t)?'Today':ymd(d)===ymd(tm)?'Tomorrow':d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:tz||undefined})}
+function meetHomeCard(m){const st=Date.parse(m.start),live=st-Date.now()<15*6e4&&!meetOver(m);
+  return '<div class="card tap meet-card" tabindex="0" onclick="openMeetView(\''+esc(m.id)+'\')"><div class="row" style="align-items:flex-start"><div class="meet-date"><b>'+esc(meetDayLabel(st,m.tz))+'</b><span>'+esc(new Date(st).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:m.tz||undefined}))+'</span></div><div class="grow" style="min-width:0"><div class="t">'+esc(m.title)+'</div><div class="d">'+(m.acctName?esc(m.acctName)+' · ':'')+esc(meetPeople(m))+'</div></div>'
+    +(m.link?'<a class="btn'+(live?'':' ghost')+'" href="'+esc(m.link)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="width:auto;margin:0 0 0 8px;padding:6px 12px;font-size:13px;text-decoration:none">Join</a>':'<span class="pill dim">'+esc(MEET_TYPE_LABEL[m.type]||'MEETING')+'</span>')+'</div></div>'}
+/* ================= CALENDAR =================
+   One meeting record (meetings/{id}) shows here, on the linked account and on
+   each participant's Home. Tabs: Upcoming (chronological, join + details),
+   Calendar (day / week / month), Past (notes, outcomes, follow-ups) and Team
+   (one person's schedule). My meetings / All company narrows the list. */
+let calTab='upcoming',calScope='mine',calMode='week',calAnchor=null,calPerson='';
+function calTodayMs(){const d=new Date();d.setHours(0,0,0,0);return d.getTime()}
+function calVisible(){return MEETINGS.filter(m=>meetLive(m)&&(calScope==='all'||meetMine(m)))}
+function calDayKey(ms){return new Date(ms).toLocaleDateString('en-CA')}
+function calRow(m){const st=Date.parse(m.start),over=meetOver(m);
+  return '<div class="card tap cal-row'+(over?' past':'')+'" tabindex="0" onclick="openMeetView(\''+esc(m.id)+'\')"><div class="row" style="align-items:flex-start;gap:10px"><div class="cal-time"><b>'+esc(new Date(st).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))+'</b><span>'+(Number(m.durMin)||60)+' min</span></div><div class="grow" style="min-width:0"><div class="t">'+(m.restricted?'🔒 ':'')+esc(m.title)+'</div><div class="d">'+(m.acctName?esc(m.acctName)+' · ':'')+esc(meetPeople(m))+'</div></div>'
+    +(m.link&&!over?'<a class="btn ghost" href="'+esc(m.link)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="width:auto;margin:0;padding:6px 12px;font-size:13px;text-decoration:none">Join</a>':over&&m.status!=='done'?'<span class="pill amber">RECAP</span>':'<span class="pill dim">'+esc((MEET_TYPE_LABEL[m.type]||'').toUpperCase())+'</span>')+'</div></div>'}
+function calGrouped(list,emptyMsg){if(!list.length)return '<div class="empty"><div class="t">'+emptyMsg+'</div>'+(isObserver()?'':'<button class="btn" style="width:auto;margin:10px auto 0" onclick="openMeeting(null,null)">＋ Schedule a meeting</button>')+'</div>';
+  let h='',last='';list.forEach(m=>{const k=calDayKey(Date.parse(m.start));if(k!==last){last=k;h+='<div class="cal-day-h">'+esc(meetDayLabel(Date.parse(m.start)))+(meetDayLabel(Date.parse(m.start)).length<10?' · '+esc(new Date(Date.parse(m.start)).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})):'')+'</div>'}h+=calRow(m)});return h}
+function renderCalendar(){const tb=document.getElementById('cal-tabs'),body=document.getElementById('cal-body');if(!tb||!body)return;
+  const sb=document.getElementById('cal-sched');if(sb)sb.style.display=isObserver()?'none':'';
+  const tabs=[['upcoming','Upcoming'],['calendar','Calendar'],['past','Past'],['team','Team']];
+  tb.innerHTML=tabs.map(t=>'<button class="chip'+(calTab===t[0]?' on':'')+'" onclick="calTab=\''+t[0]+'\';renderCalendar()">'+t[1]+'</button>').join('');
+  const now=Date.now();let h='';
+  if(calTab!=='team')h+='<div class="seg cal-scope"><button class="'+(calScope==='mine'?'on':'')+'" onclick="calScope=\'mine\';renderCalendar()">My meetings</button><button class="'+(calScope==='all'?'on':'')+'" onclick="calScope=\'all\';renderCalendar()">All company</button></div>';
+  const vis=calVisible();
+  const sub=document.getElementById('cal-sub');if(sub){const up=vis.filter(m=>meetEndMs(m)>=now&&m.status!=='done');sub.textContent=up.length+' upcoming'+(calScope==='mine'?' for you':' across Safewave')}
+  if(calTab==='upcoming'){h+=calGrouped(vis.filter(m=>meetEndMs(m)>=now&&m.status!=='done'),calScope==='mine'?'No upcoming meetings for you':'No upcoming meetings')}
+  else if(calTab==='past'){const past=vis.filter(m=>meetEndMs(m)<now||m.status==='done').reverse();const need=past.filter(m=>m.status!=='done');
+    if(need.length)h+='<div class="note" style="margin-bottom:10px">'+need.length+' meeting'+(need.length>1?'s':'')+' still need'+(need.length>1?'':'s')+' notes — open one and tap <b>Save notes &amp; follow-up</b>.</div>';
+    h+=calGrouped(past,'No past meetings yet')}
+  else if(calTab==='team'){const names=teamNames();if(!calPerson)calPerson=(CURRENT_USER&&CURRENT_USER.name)||names[0]||'';
+    h+='<div class="chips" style="margin-bottom:10px">'+names.map(n=>'<button class="chip'+(n===calPerson?' on':'')+'" onclick="calPerson='+ocjson(n).replace(/"/g,'&quot;')+';renderCalendar()">'+esc(n.split(' ')[0])+'</button>').join('')+'</div>';
+    const theirs=MEETINGS.filter(m=>meetLive(m)&&((m.attendees||[]).indexOf(calPerson)>=0||m.organizer===calPerson)&&meetEndMs(m)>=now&&m.status!=='done');
+    h+='<div class="d" style="margin-bottom:8px">'+esc(calPerson)+' · '+theirs.length+' upcoming'+(meetCanSeeAll()?'':' (private meetings you’re not on aren’t shown)')+'</div>'+calGrouped(theirs,'Nothing scheduled for '+esc(calPerson.split(' ')[0]))}
+  else h+=calGridHTML(vis);
+  body.innerHTML=h}
+function calShift(n){const d=new Date(calAnchor||calTodayMs());if(calMode==='month')d.setMonth(d.getMonth()+n,1);else d.setDate(d.getDate()+n*(calMode==='week'?7:1));calAnchor=d.getTime();renderCalendar()}
+function calGridHTML(vis){if(!calAnchor)calAnchor=calTodayMs();const a=new Date(calAnchor);a.setHours(0,0,0,0);
+  let start,days;
+  if(calMode==='day'){start=new Date(a);days=1}
+  else if(calMode==='week'){start=new Date(a);start.setDate(a.getDate()-((a.getDay()+6)%7));days=7}
+  else{const first=new Date(a.getFullYear(),a.getMonth(),1);start=new Date(first);start.setDate(1-((first.getDay()+6)%7));const last=new Date(a.getFullYear(),a.getMonth()+1,0);const end=new Date(last);end.setDate(last.getDate()+(6-((last.getDay()+6)%7)));days=Math.round((end-start)/864e5)+1}
+  const title=calMode==='month'?a.toLocaleDateString('en-US',{month:'long',year:'numeric'}):calMode==='week'?'Week of '+start.toLocaleDateString('en-US',{month:'short',day:'numeric'}):a.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  let h='<div class="cal-bar"><div class="seg">'+[['day','Day'],['week','Week'],['month','Month']].map(x=>'<button class="'+(calMode===x[0]?'on':'')+'" onclick="calMode=\''+x[0]+'\';renderCalendar()">'+x[1]+'</button>').join('')+'</div>'
+    +'<div class="cal-nav"><button aria-label="Previous" onclick="calShift(-1)">‹</button><button onclick="calAnchor=null;renderCalendar()">Today</button><button aria-label="Next" onclick="calShift(1)">›</button></div></div><div class="cal-title">'+esc(title)+'</div>';
+  const byDay={};vis.forEach(m=>{const k=calDayKey(Date.parse(m.start));(byDay[k]=byDay[k]||[]).push(m)});
+  const today=calDayKey(Date.now());
+  if(calMode==='month'){h+='<div class="cal-month"><div class="cal-dow">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>'<span>'+d+'</span>').join('')+'</div><div class="cal-grid">';
+    for(let i=0;i<days;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=calDayKey(d.getTime()),ev=byDay[k]||[],out=d.getMonth()!==a.getMonth();
+      h+='<div class="cal-cell'+(out?' out':'')+(k===today?' today':'')+'" onclick="calAnchor='+d.getTime()+';calMode=\'day\';renderCalendar()"><span class="cal-dn">'+d.getDate()+'</span>'
+        +ev.slice(0,3).map(m=>'<span class="cal-ev'+(meetOver(m)?' past':'')+'" title="'+esc(m.title)+'" onclick="event.stopPropagation();openMeetView(\''+esc(m.id)+'\')">'+esc(new Date(Date.parse(m.start)).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(':00','').replace(' ',''))+' '+esc(m.title)+'</span>').join('')
+        +(ev.length>3?'<span class="cal-more">+'+(ev.length-3)+' more</span>':'')+'</div>'}
+    h+='</div></div>'}
+  else{h+='<div class="cal-list">';for(let i=0;i<days;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=calDayKey(d.getTime()),ev=byDay[k]||[];
+      h+='<div class="cal-lday'+(k===today?' today':'')+'"><div class="cal-day-h">'+esc(d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'}))+(k===today?' · Today':'')+(isObserver()?'':'<a class="cal-add" onclick="openMeeting(null,null,{date:\''+k+'\'})">＋</a>')+'</div>'+(ev.length?ev.map(calRow).join(''):'<div class="d cal-free">No meetings</div>')+'</div>'}
+    h+='</div>'}
+  return h}
 function toggleStagePick(){const el=document.getElementById('ac-stage-pick');if(el)el.style.display=el.style.display==='none'?'':'none'}
 function toggleOwnerEdit(on){if(isObserver())return;const el=document.getElementById('ac-owner-edit');if(!el)return;const show=on===undefined?el.style.display==='none':on;el.style.display=show?'':'none';if(show){const i=document.getElementById('ac-owner');if(i)i.focus()}}
 function editAcctDesc(){if(isObserver())return;const a=findAcct(acctId);if(!a)return;const el=document.getElementById('ac-desc');if(!el||el.querySelector('textarea'))return;

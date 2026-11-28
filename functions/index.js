@@ -1974,7 +1974,7 @@ function mailTransport(creds) {
     auth: { user: creds.email, pass: creds.pass },
   });
 }
-async function deliver(creds, sender, { to, subject, text, threadHeaders, attachments }) {
+async function deliver(creds, sender, { to, subject, text, threadHeaders, attachments, icalEvent }) {
   const transport = mailTransport(creds);
   await transport.sendMail({
     ...(threadHeaders || {}),
@@ -1984,6 +1984,7 @@ async function deliver(creds, sender, { to, subject, text, threadHeaders, attach
     text: (text || "") + signatureText(sender),
     html: buildBrandedEmail(text || "", sender),
     ...(attachments && attachments.length ? { attachments } : {}),
+    ...(icalEvent ? { icalEvent } : {}),
   });
 }
 async function logNote(accountId, note) {
@@ -2704,6 +2705,9 @@ function nameMatches(who, user) {
   return (me && w === me) || (first.length > 1 && w.indexOf(first) >= 0) || (user.email && w === String(user.email).toLowerCase());
 }
 async function digestData() {
+  const dayStart = Date.now() - 6 * 3600e3, dayEnd = Date.now() + 36 * 3600e3;
+  const meetSnap = await db.collection("meetings").where("start", ">=", new Date(dayStart).toISOString()).get().catch(() => ({ docs: [] }));
+  const meetings = meetSnap.docs.map((d) => d.data()).filter((m) => m.status !== "cancelled" && Date.parse(m.start) <= dayEnd);
   const [acts, build, tix, crm, rtasks, investors, dataroom] = await Promise.all([
     db.collection("actions").where("status", "==", "open").get(),
     db.collection("build_tasks").get(),
@@ -2724,7 +2728,7 @@ async function digestData() {
   investors.forEach((d) => { const a = d.data(); if (!a.dueAt || a.commitStatus === "wired" || a.commitStatus === "passed") return; items.push({ who: a.owner || "", title: "Raise: " + (a.nextStep ? a.nextStep + " — " : "Investor follow-up: ") + (a.name || "investor"), due: String(a.dueAt).slice(0, 10), kind: "Raise" }); });
   const DR_EMAILS = { brad: ["brad.herald@safewavetech.com"], trey: ["trevon@safewavetech.com"], both: ["brad.herald@safewavetech.com", "trevon@safewavetech.com"] };
   dataroom.forEach((d) => { const it = d.data(); if ((it.files || []).length || !it.due) return; (DR_EMAILS[it.who] || DR_EMAILS.trey).forEach((em) => items.push({ who: "", whoEmail: em, title: "Data room: " + (it.title || d.id), due: it.due, kind: "Raise" })); });
-  return { items, openTickets: tix.size };
+  return { meetings, items, openTickets: tix.size };
 }
 function digestFor(user, data, todayStr) {
   const weekStr = ymdET(Date.now() + 7 * 864e5);
@@ -2733,12 +2737,15 @@ function digestFor(user, data, todayStr) {
   const overdue = mine.filter((x) => x.due && x.due < todayStr).sort((a, b) => a.due.localeCompare(b.due));
   const today = mine.filter((x) => x.due === todayStr);
   const week = mine.filter((x) => x.due > todayStr && x.due <= weekStr).sort((a, b) => a.due.localeCompare(b.due));
-  return { overdue, today, week, count: overdue.length + today.length + week.length };
+  const meets = (data.meetings || []).filter((m) => (m.attendeeUids || []).includes(user.uid) || (m.attendees || []).some((n) => nameMatches(n, user)) || nameMatches(m.organizer || "", user))
+    .filter((m) => ymdET(Date.parse(m.start)) === todayStr).sort((a, b) => String(a.start).localeCompare(String(b.start)));
+  return { overdue, today, week, meets, count: overdue.length + today.length + week.length + meets.length };
 }
 function digestText(user, g, data) {
   const fmt = (x) => `• ${x.title}${x.due ? " (" + new Date(x.due + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ")" : ""}`;
   const first = String(user.name || "there").split(" ")[0];
   let t = `Good morning ${first}, here's what's yours today.\n\n`;
+  if (g.meets && g.meets.length) t += `MEETINGS TODAY (${g.meets.length})\n${g.meets.map((m) => `• ${new Date(m.start).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET — ${m.title}${m.acctName ? " (" + m.acctName + ")" : ""}${m.link ? "\n  Join: " + m.link : ""}`).join("\n")}\n\n`;
   if (g.overdue.length) t += `OVERDUE (${g.overdue.length})\n${g.overdue.map(fmt).join("\n")}\n\n`;
   if (g.today.length) t += `DUE TODAY (${g.today.length})\n${g.today.map(fmt).join("\n")}\n\n`;
   if (g.week.length) t += `THIS WEEK (${g.week.length})\n${g.week.map(fmt).join("\n")}\n\n`;
@@ -2753,6 +2760,77 @@ async function digestSender() {
   }
   return null;
 }
+/* ------------------------------------------------------------------ *
+ * CALENDAR INVITES — one meeting record (meetings/{id}) emailed as a real
+ * calendar invite (.ics, METHOD:REQUEST / CANCEL) so it lands in Outlook,
+ * Gmail or Apple Calendar with Accept/Decline. Same UID every time and a
+ * rising SEQUENCE, so a reschedule updates the event instead of adding a
+ * second one, and a cancellation removes it. Sent from sales@ when that inbox
+ * is connected, otherwise from the caller's own connected mailbox.
+ * who: "auto" (participants if inviteTeam, guests if inviteGuests),
+ * "all" (both), "team" or "guests".
+ * ------------------------------------------------------------------ */
+function icsEsc(v) { return String(v || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
+function icsDate(ms) { return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }
+function icsFold(line) { const out = []; let l = line; while (l.length > 74) { out.push(l.slice(0, 74)); l = " " + l.slice(74); } out.push(l); return out.join("\r\n"); }
+function meetingIcs(m, id, method, seq, organizerEmail, organizerName, people) {
+  const start = Date.parse(m.start), end = start + (Number(m.durMin) || 60) * 60000;
+  const desc = [m.link ? "Join: " + m.link : "", m.acctName ? "Account: " + m.acctName : "", m.notes ? "\n" + m.notes : "", "\nScheduled in the Safewave Command Center"].filter(Boolean).join("\n");
+  const lines = ["BEGIN:VCALENDAR", "PRODID:-//Safewave//Command Center//EN", "VERSION:2.0", "CALSCALE:GREGORIAN", "METHOD:" + method, "BEGIN:VEVENT",
+    "UID:" + id + "@safewave-command-center", "SEQUENCE:" + seq, "DTSTAMP:" + icsDate(Date.now()), "DTSTART:" + icsDate(start), "DTEND:" + icsDate(end),
+    "SUMMARY:" + icsEsc(m.title), "DESCRIPTION:" + icsEsc(desc), m.link ? "LOCATION:" + icsEsc(m.link) : "", m.link ? "URL:" + icsEsc(m.link) : "",
+    "ORGANIZER;CN=" + icsEsc(organizerName || "Safewave") + ":mailto:" + organizerEmail,
+    ...people.map((p) => "ATTENDEE;CN=" + icsEsc(p.name || p.email) + ";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:" + p.email),
+    "STATUS:" + (method === "CANCEL" ? "CANCELLED" : "CONFIRMED"), "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(m.title), "END:VALARM", "END:VEVENT", "END:VCALENDAR"].filter(Boolean);
+  return lines.map(icsFold).join("\r\n") + "\r\n";
+}
+exports.sendMeetingInvite = onCall({ region: REGION }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  if (request.auth.token.email === "jared@safewavetech.com") throw new HttpsError("permission-denied", "View-only.");
+  const d = request.data || {};
+  const id = String(d.id || "").replace(/[^\w-]/g, "");
+  if (!id) throw new HttpsError("invalid-argument", "Which meeting?");
+  const ref = db.collection("meetings").doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "Meeting not found.");
+  const m = snap.data();
+  const cancel = d.action === "cancel";
+  const who = ["all", "team", "guests"].includes(d.who) ? d.who : "auto";
+  const wantTeam = who === "all" || who === "team" || (who === "auto" && m.inviteTeam !== false);
+  const wantGuests = who === "all" || who === "guests" || (who === "auto" && (!!m.inviteGuests || (cancel && !!m.invitedGuests)));
+  // Team members' addresses come from their profiles.
+  const users = await db.collection("users").get();
+  const byName = {}, byUid = {};
+  users.forEach((u) => { const x = u.data() || {}; if (x.email) { byUid[u.id] = { name: x.name || x.email, email: String(x.email).toLowerCase() }; if (x.name) byName[String(x.name).toLowerCase()] = byUid[u.id]; } });
+  const people = [];
+  const add = (p) => { if (p && p.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email) && !people.some((q) => q.email === p.email)) people.push({ name: p.name || "", email: String(p.email).toLowerCase() }); };
+  if (wantTeam) { (m.attendeeUids || []).forEach((u) => add(byUid[u])); (m.attendees || []).forEach((n) => add(byName[String(n).toLowerCase()])); }
+  if (wantGuests) (m.guests || []).forEach(add);
+  if (!people.length) return { sent: 0 };
+  let creds = null, via = "";
+  const ib = await inboxCreds();
+  if (ib) { creds = { email: ib.email, pass: ib.pass, smtp: ib.smtpHost, port: ib.smtpPort }; via = "sales@"; }
+  else { creds = await getCreds(request.auth.uid); via = creds ? creds.email : ""; }
+  if (!creds) throw new HttpsError("failed-precondition", "Connect the sales@ inbox (Support → Connect) or your own email (Account → Connect email) to send invites.");
+  const caller = await getProfile(request.auth.uid);
+  const orgName = m.organizer || caller.name || "Safewave";
+  const seq = (Number(m.icsSeq) || 0) + 1;
+  const ics = meetingIcs(m, id, cancel ? "CANCEL" : "REQUEST", seq, creds.email, orgName, people);
+  const when = new Date(m.start).toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: m.tz || "America/New_York", timeZoneName: "short" });
+  const subject = (cancel ? "Cancelled: " : (m.icsSeq ? "Updated invitation: " : "Invitation: ")) + m.title + " — " + when;
+  const text = cancel
+    ? `This meeting has been cancelled.\n\n${m.title}\n${when}`
+    : `You're invited.\n\n${m.title}\n${when}${m.durMin ? " (" + m.durMin + " min)" : ""}${m.link ? "\n\nJoin: " + m.link : ""}${m.acctName ? "\nWith: " + m.acctName : ""}${m.notes ? "\n\nAgenda:\n" + m.notes : ""}\n\nOrganizer: ${orgName}\nThe calendar invite is attached — accept it to add the meeting to your calendar.`;
+  const sender = senderFrom(creds, { name: orgName });
+  await deliver(creds, sender, { to: people.map((p) => p.email).join(", "), subject, text,
+    icalEvent: { method: cancel ? "CANCEL" : "REQUEST", filename: "invite.ics", content: ics },
+    attachments: [{ filename: "invite.ics", content: ics, contentType: "text/calendar; charset=utf-8; method=" + (cancel ? "CANCEL" : "REQUEST") }] });
+  const upd = { icsSeq: seq, invitedAt: new Date().toISOString(), invitedCount: people.length, invitedVia: via };
+  if (wantGuests && (m.guests || []).some((g) => g.email)) upd.invitedGuests = true;
+  await ref.set(upd, { merge: true });
+  return { sent: people.length, via };
+});
+
 async function sendDigests(onlyUid) {
   const todayStr = ymdET(Date.now());
   const data = await digestData();
@@ -2766,7 +2844,7 @@ async function sendDigests(onlyUid) {
     const g = digestFor(user, data, todayStr);
     if (!g.count && !onlyUid) continue;
     const subject = g.count
-      ? `Today: ${g.overdue.length ? g.overdue.length + " overdue, " : ""}${g.today.length} due today, ${g.week.length} this week`
+      ? `Today: ${g.meets && g.meets.length ? g.meets.length + " meeting" + (g.meets.length === 1 ? "" : "s") + ", " : ""}${g.overdue.length ? g.overdue.length + " overdue, " : ""}${g.today.length} due today, ${g.week.length} this week`
       : "Today: nothing due — you're clear";
     const text = digestText(user, g, data);
     if (mail) {
