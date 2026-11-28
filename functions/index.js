@@ -2287,6 +2287,82 @@ function viewDevice(ua) {
   const br = /Edg\//.test(ua) ? "Edge" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /FxiOS|Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "";
   return br ? os + " · " + br : os;
 }
+/* ------------------------------------------------------------------ *
+ * SAFEWAVE VIDEO — guests. Video calls run browser-to-browser (WebRTC); the
+ * team signals through Firestore (call_rooms/{meetingId}/peers + msgs). People
+ * outside the company have no account, so their browser signals through this
+ * endpoint instead, holding only the meeting's guest key (from their invite
+ * link) and a per-guest token. Guests never touch Firestore directly and can
+ * see nothing but the room they were invited to.
+ * ------------------------------------------------------------------ */
+function meetRoomOpen(m) {
+  if (!m || m.status === "cancelled") return false;
+  const start = Date.parse(m.start), end = start + (Number(m.durMin) || 60) * 60000;
+  if (m.instant) return Date.now() < end + 4 * 3600e3;
+  return Date.now() > start - 60 * 60000 && Date.now() < end + 4 * 3600e3;
+}
+exports.meetGuest = onRequest({ region: REGION, maxInstances: 20 }, async (req, res) => {
+  const origin = req.get("Origin") || "";
+  if (VIEW_ORIGINS.includes(origin)) { res.set("Access-Control-Allow-Origin", origin); res.set("Vary", "Origin"); }
+  if (req.method === "OPTIONS") { res.set("Access-Control-Allow-Methods", "POST"); res.set("Access-Control-Allow-Headers", "Content-Type"); res.status(204).send(""); return; }
+  if (req.method !== "POST") { res.status(405).send("POST only"); return; }
+  if (origin && !VIEW_ORIGINS.includes(origin)) { res.status(403).send("origin"); return; }
+  let b = req.body;
+  try { if (typeof b === "string") b = JSON.parse(b); else if (Buffer.isBuffer(b)) b = JSON.parse(b.toString("utf8")); } catch (e) { res.status(400).json({ error: "json" }); return; }
+  b = b || {};
+  const mid = String(b.m || "").replace(/[^\w-]/g, "").slice(0, 64);
+  const key = String(b.k || "");
+  if (!mid || !key) { res.status(400).json({ error: "link" }); return; }
+  const msnap = await db.collection("meetings").doc(mid).get();
+  const m = msnap.exists ? msnap.data() : null;
+  if (!m || !m.roomKey || m.roomKey.length !== key.length || !crypto.timingSafeEqual(Buffer.from(m.roomKey), Buffer.from(key))) { res.status(403).json({ error: "This meeting link isn't valid." }); return; }
+  const room = db.collection("call_rooms").doc(mid);
+  const now = Date.now();
+  const a = String(b.a || "");
+  if (a === "info") { res.json({ title: m.title || "Meeting", start: m.start, durMin: m.durMin || 60, tz: m.tz || "", open: meetRoomOpen(m), lobby: m.lobby !== false, cancelled: m.status === "cancelled" }); return; }
+  if (!meetRoomOpen(m)) { res.status(409).json({ error: m.status === "cancelled" ? "This meeting was cancelled." : "This meeting room opens an hour before the start time." }); return; }
+  if (a === "join") {
+    const name = String(b.name || "").replace(/[<>]/g, "").trim().slice(0, 60);
+    if (!name) { res.status(400).json({ error: "Enter your name." }); return; }
+    const live = await room.collection("peers").where("lastSeen", ">", now - 40000).get();
+    if (live.size >= 12) { res.status(429).json({ error: "This meeting is full." }); return; }
+    const pid = "g" + crypto.randomBytes(6).toString("hex");
+    const tok = crypto.randomBytes(18).toString("hex");
+    await room.collection("peers").doc(pid).set({ name, kind: "guest", status: m.lobby === false ? "in" : "waiting", joinedAt: now, lastSeen: now, tokHash: crypto.createHash("sha256").update(tok).digest("hex") });
+    await room.set({ meetingId: mid, title: m.title || "", lastActive: now }, { merge: true });
+    res.json({ peerId: pid, token: tok, title: m.title || "Meeting" });
+    return;
+  }
+  // Everything else needs the guest's own token.
+  const pid = String(b.p || "").replace(/[^\w-]/g, "").slice(0, 40);
+  const pref = room.collection("peers").doc(pid);
+  const ps = await pref.get();
+  if (!ps.exists || ps.data().kind !== "guest" || ps.data().tokHash !== crypto.createHash("sha256").update(String(b.t || "")).digest("hex")) { res.status(403).json({ error: "session" }); return; }
+  if (ps.data().status === "removed") { res.json({ status: "removed" }); return; }
+  if (a === "send") {
+    if (ps.data().status !== "in") { res.status(403).json({ error: "waiting" }); return; }
+    const to = String(b.to || "").replace(/[^\w-]/g, "").slice(0, 40);
+    const type = String(b.type || "");
+    const data = b.data == null ? null : b.data;
+    if (!to || !["offer", "answer", "ice", "bye"].includes(type)) { res.status(400).json({ error: "msg" }); return; }
+    if (JSON.stringify(data || "").length > 60000) { res.status(413).json({ error: "size" }); return; }
+    await room.collection("msgs").add({ from: pid, to, type, data, at: now });
+    res.json({ ok: true });
+    return;
+  }
+  if (a === "leave") { await pref.set({ lastSeen: 0, status: "left" }, { merge: true }); res.json({ ok: true }); return; }
+  if (a === "poll") {
+    await pref.set({ lastSeen: now }, { merge: true });
+    const [peers, msgs] = await Promise.all([room.collection("peers").where("lastSeen", ">", now - 40000).get(), room.collection("msgs").where("to", "==", pid).get()]);
+    const out = msgs.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((x, y) => (x.at || 0) - (y.at || 0));
+    if (msgs.size) { const batch = db.batch(); msgs.docs.forEach((d) => batch.delete(d.ref)); await batch.commit(); }
+    // Someone still in the lobby sees nobody until they're let in.
+    res.json({ status: ps.data().status, peers: ps.data().status !== "in" ? [] : peers.docs.filter((d) => d.id !== pid).map((d) => { const x = d.data(); return { id: d.id, name: x.name, kind: x.kind, status: x.status, joinedAt: x.joinedAt }; }), msgs: out });
+    return;
+  }
+  res.status(400).json({ error: "action" });
+});
+
 exports.videoView = onRequest({ region: REGION }, async (req, res) => {
   const origin = req.get("Origin") || "";
   if (VIEW_ORIGINS.includes(origin)) { res.set("Access-Control-Allow-Origin", origin); res.set("Vary", "Origin"); }
@@ -2802,10 +2878,11 @@ exports.sendMeetingInvite = onCall({ region: REGION }, async (request) => {
   const users = await db.collection("users").get();
   const byName = {}, byUid = {};
   users.forEach((u) => { const x = u.data() || {}; if (x.email) { byUid[u.id] = { name: x.name || x.email, email: String(x.email).toLowerCase() }; if (x.name) byName[String(x.name).toLowerCase()] = byUid[u.id]; } });
-  const people = [];
-  const add = (p) => { if (p && p.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email) && !people.some((q) => q.email === p.email)) people.push({ name: p.name || "", email: String(p.email).toLowerCase() }); };
-  if (wantTeam) { (m.attendeeUids || []).forEach((u) => add(byUid[u])); (m.attendees || []).forEach((n) => add(byName[String(n).toLowerCase()])); }
-  if (wantGuests) (m.guests || []).forEach(add);
+  const people = [], team = [], guests = [];
+  const ok = (p) => p && p.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email);
+  const add = (p, list) => { if (ok(p) && !people.some((q) => q.email === String(p.email).toLowerCase())) { const x = { name: p.name || "", email: String(p.email).toLowerCase() }; people.push(x); list.push(x); } };
+  if (wantTeam) { (m.attendeeUids || []).forEach((u) => add(byUid[u], team)); (m.attendees || []).forEach((n) => add(byName[String(n).toLowerCase()], team)); }
+  if (wantGuests) (m.guests || []).forEach((g) => add(g, guests));
   if (!people.length) return { sent: 0 };
   let creds = null, via = "";
   const ib = await inboxCreds();
@@ -2815,16 +2892,26 @@ exports.sendMeetingInvite = onCall({ region: REGION }, async (request) => {
   const caller = await getProfile(request.auth.uid);
   const orgName = m.organizer || caller.name || "Safewave";
   const seq = (Number(m.icsSeq) || 0) + 1;
-  const ics = meetingIcs(m, id, cancel ? "CANCEL" : "REQUEST", seq, creds.email, orgName, people);
   const when = new Date(m.start).toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: m.tz || "America/New_York", timeZoneName: "short" });
   const subject = (cancel ? "Cancelled: " : (m.icsSeq ? "Updated invitation: " : "Invitation: ")) + m.title + " — " + when;
-  const text = cancel
-    ? `This meeting has been cancelled.\n\n${m.title}\n${when}`
-    : `You're invited.\n\n${m.title}\n${when}${m.durMin ? " (" + m.durMin + " min)" : ""}${m.link ? "\n\nJoin: " + m.link : ""}${m.acctName ? "\nWith: " + m.acctName : ""}${m.notes ? "\n\nAgenda:\n" + m.notes : ""}\n\nOrganizer: ${orgName}\nThe calendar invite is attached — accept it to add the meeting to your calendar.`;
   const sender = senderFrom(creds, { name: orgName });
-  await deliver(creds, sender, { to: people.map((p) => p.email).join(", "), subject, text,
-    icalEvent: { method: cancel ? "CANCEL" : "REQUEST", filename: "invite.ics", content: ics },
-    attachments: [{ filename: "invite.ics", content: ics, contentType: "text/calendar; charset=utf-8; method=" + (cancel ? "CANCEL" : "REQUEST") }] });
+  // A Safewave video room has a team link (sign-in) and a guest link (carries
+  // the room key) — each group gets its own email with its own link.
+  const roomLink = (guest) => m.video && m.roomKey ? APP_URL + "/meet/?m=" + encodeURIComponent(id) + (guest ? "&k=" + encodeURIComponent(m.roomKey) : "") : (m.link || "");
+  const sendTo = async (list, guest) => {
+    if (!list.length) return;
+    const link = roomLink(guest);
+    const mm = Object.assign({}, m, { link });
+    const ics = meetingIcs(mm, id, cancel ? "CANCEL" : "REQUEST", seq, creds.email, orgName, people);
+    const text = cancel
+      ? `This meeting has been cancelled.\n\n${m.title}\n${when}`
+      : `You're invited.\n\n${m.title}\n${when}${m.durMin ? " (" + m.durMin + " min)" : ""}${link ? "\n\nJoin: " + link + (m.video ? (guest ? "\n(Opens in your browser — no download or account needed. Allow your camera and microphone when asked.)" : "\n(Safewave video — opens in the Command Center.)") : "") : ""}${m.acctName && !guest ? "\nWith: " + m.acctName : ""}${m.notes ? "\n\nAgenda:\n" + m.notes : ""}\n\nOrganizer: ${orgName}\nThe calendar invite is attached — accept it to add the meeting to your calendar.`;
+    await deliver(creds, sender, { to: list.map((p) => p.email).join(", "), subject, text,
+      icalEvent: { method: cancel ? "CANCEL" : "REQUEST", filename: "invite.ics", content: ics },
+      attachments: [{ filename: "invite.ics", content: ics, contentType: "text/calendar; charset=utf-8; method=" + (cancel ? "CANCEL" : "REQUEST") }] });
+  };
+  await sendTo(team, false);
+  await sendTo(guests, true);
   const upd = { icsSeq: seq, invitedAt: new Date().toISOString(), invitedCount: people.length, invitedVia: via };
   if (wantGuests && (m.guests || []).some((g) => g.email)) upd.invitedGuests = true;
   await ref.set(upd, { merge: true });

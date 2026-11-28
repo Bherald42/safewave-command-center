@@ -134,7 +134,18 @@ pulse, feedback, and an in-app AI assistant ("Ask Safewave").
   (day·week·month) / Past / Team, My meetings vs All company. One Schedule form
   (`openMeeting`) from Calendar, Home "+ Add item" and accounts; details sheet
   (`openMeetView`), recap with follow-up (account next step, or an `actions` item),
-  cancel keeps the record (`status:'cancelled'`). **Email:** `sendMeetingInvite`
+  cancel keeps the record (`status:'cancelled'`). **Safewave video** (no third-party
+  video service): a meeting saved without an outside link gets `video:true` + a random
+  `roomKey` + `lobby`; the call page is `public/meet/` (WebRTC mesh, browser to browser,
+  Google STUN only — no TURN, ~6 people on video). Team joins signed in
+  (`/meet/?m=<id>`, signaling in `call_rooms/{id}/peers|msgs`, rules mirror the
+  meeting's visibility); outside guests use `/meet/?m=<id>&k=<roomKey>` and signal only
+  through the `meetGuest` function (never Firebase auth) and wait in a lobby until
+  someone lets them in. Screen share, chat, raised hand, live captions (Web Speech, each
+  browser captions its own mic) ride an RTCDataChannel and aren't stored. In the app the
+  call opens over everything (`openCall`, iframe) and can be minimized; Calendar has
+  **Meet now** (`instant:true`). Invites email teammates the team link and guests the
+  guest link, separately. **Email:** `sendMeetingInvite`
   emails a real .ics invite (METHOD REQUEST/CANCEL, stable UID + `icsSeq`) from
   sales@ (or the caller's mailbox) to participants and, if chosen, guests; the 7 am
   digest lists each person's meetings today. Home shows Upcoming meetings above

@@ -99,6 +99,22 @@ service cloud.firestore {
         || request.auth.uid in resource.data.attendeeUids );
     }
 
+    // Safewave video: signaling for a meeting's call (who's in the room, and
+    // connection offers addressed peer to peer). Open to the people who can
+    // see the meeting itself; outside guests never touch this directly — the
+    // meetGuest function signals for them.
+    function callOk(mid) {
+      let m = get(/databases/$(database)/documents/meetings/$(mid)).data;
+      return signedIn() && ( canSeeRaise()
+        || m.get('restricted', false) == false
+        || request.auth.uid in m.get('attendeeUids', []) );
+    }
+    match /call_rooms/{mid} {
+      allow read, write: if callOk(mid);
+      match /peers/{pid} { allow read, write: if callOk(mid); }
+      match /msgs/{id} { allow read, write: if callOk(mid); }
+    }
+
     // Support tickets — shared queue (email-ingested + manually added).
     match /tickets/{id} {
       allow read: if signedIn();
