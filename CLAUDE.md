@@ -119,6 +119,10 @@ pulse, feedback, and an in-app AI assistant ("Ask Safewave").
   Release Checks · Field Testing · Feedback) · Fundraising · Finance · Resources ·
   Settings. A group's `pills` can point at views inside a page (`navPill`); screens
   that switch their own view call `refreshSubnav()`.
+  Build projects/tasks are live (`onSnapshot`). Their `updates`, update `replies`
+  and project `attachments` change only by append (`buildAppend`, arrayUnion) or a
+  transaction (`buildEditArray`); `persistProject`/`persistBuild` never write those
+  fields, so a stale screen can't overwrite what others posted.
   Home / My Work cards carry an exact `link` (`deepOpen`): Build task, ticket,
   CRM account, investor, data-room row (`s-raise:dataroom:<id>`).
 - **Accounts** (Enterprise): header (stage ▾ with criteria, owner, description) →
