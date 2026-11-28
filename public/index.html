@@ -8888,7 +8888,7 @@ async function pjPostUpdate(pid){
   const me=(CURRENT_USER&&CURRENT_USER.name)||'';
   const who={};if(p.owner)who[p.owner]=1;
   BUILDT.filter(t=>t.projectId===pid).forEach(t=>(t.watchers||[]).forEach(w=>who[w]=1));
-  const ui=p.updates.length-1;Object.keys(who).filter(w=>w&&w!==me).forEach(w=>notifyAssignee(w,'Update on '+p.name,(text||'New file attached').slice(0,80),'s-build:proj:'+p.id+':'+ui));
+  const ui=p.updates.length-1;Object.keys(who).filter(w=>w&&w!==me).forEach(w=>notifyAssignee(w,'Update on '+p.name+(files.length?' · 📎 '+files[0].name:''),(text||'New file attached').slice(0,80),'s-build:proj:'+p.id+':'+ui));
   toast('✓ Update posted');
 }
 /* ---- task create/edit with status, watchers, updates, files ---- */
@@ -8946,7 +8946,7 @@ async function addUpdate(){if(!btEditId){toast('Save the task first');return}con
   t.updates=(t.updates||[]).concat([u]);persistBuild(t);
   document.getElementById('bt-update-text').value='';btFile=null;document.getElementById('bt-update-file').value='';document.getElementById('bt-file-name').textContent='';
   renderUpdates(t);
-  (t.watchers||[]).forEach(w=>notifyAssignee(w,'Update on '+t.title,text.slice(0,80),'s-build:task:'+t.id+':'+((t.updates||[]).length-1)));
+  (t.watchers||[]).forEach(w=>notifyAssignee(w,'Update on '+t.title+(files.length&&files[0]&&files[0].name?' · 📎 '+files[0].name:''),(text||'New file attached').slice(0,80),'s-build:task:'+t.id+':'+((t.updates||[]).length-1)));
   toast('✓ Update posted');
 }
 async function uploadBuildFile(taskId,file){
