@@ -521,6 +521,14 @@ input[type=date]{color-scheme:dark}
 .c-msg.editing{width:100%}.c-edit{width:100%;max-width:560px}.c-edit textarea{width:100%;min-height:44px;resize:none;font:inherit;font-size:14px;line-height:1.4}
 .c-edit-bar{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:6px}.c-edit-bar .d{margin-right:auto;font-size:11.5px}
 .c-edit-bar .btn{width:auto;padding:6px 14px}
+#call-ov{position:fixed;inset:0;z-index:9000;background:#0C0E12}
+#call-ov iframe{width:100%;height:100%;border:0;display:block}
+#call-ov .call-mini-bar{display:none}
+#call-ov.mini{inset:auto;right:max(12px,env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));width:min(320px,calc(100vw - 24px));height:214px;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.45);border:1px solid var(--line);display:flex;flex-direction:column}
+#call-ov.mini .call-mini-bar{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;background:#1E2229;color:#EEF1F4;font-size:12.5px;font-weight:600}
+#call-ov.mini .call-mini-bar span{flex:1}
+#call-ov.mini .call-mini-bar button{background:#4FD8EC;color:#053540;border:0;border-radius:8px;padding:4px 10px;font:inherit;font-weight:700;cursor:pointer}
+#call-ov.mini iframe{flex:1;height:auto}
 .seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
 .seg button{border:0;background:none;padding:6px 12px;border-radius:8px;font:600 12.5px var(--font-b);color:var(--muted);cursor:pointer}
 .seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
@@ -1363,7 +1371,7 @@ h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
 
     <!-- USERS & ACCESS (super admin only) -->
     <main class="screen" id="s-calendar">
-      <div class="row" style="align-items:flex-start;gap:10px;flex-wrap:wrap"><div class="grow" style="min-width:0"><h1>Calendar</h1><p class="sub" id="cal-sub">Meetings across Safewave</p></div><button class="btn cal-sched" id="cal-sched" onclick="openMeeting(null,null)">＋ Schedule</button></div>
+      <div class="row" style="align-items:flex-start;gap:10px;flex-wrap:wrap"><div class="grow" style="min-width:0"><h1>Calendar</h1><p class="sub" id="cal-sub">Meetings across Safewave</p></div><div class="row" id="cal-sched" style="gap:8px"><button class="btn ghost cal-sched" onclick="meetNow()">Meet now</button><button class="btn cal-sched" onclick="openMeeting(null,null)">＋ Schedule</button></div></div>
       <div class="chips" id="cal-tabs" style="margin-bottom:8px"></div>
       <div id="cal-body"></div>
     </main>
@@ -2095,7 +2103,7 @@ h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
     <label class="flabel" for="mt-org">Organizer</label><select class="field" id="mt-org"></select>
     <label class="flabel">Internal participants</label><div class="rolepick" id="mt-att" data-multi style="flex-wrap:wrap"></div>
     <label class="flabel" for="mt-guests" style="margin-top:12px">External guests <span style="font-weight:400;color:var(--faint)">(optional, one per line: Name &lt;email&gt;)</span></label><textarea class="field" id="mt-guests" placeholder="Branden Smith &lt;branden@safetyknights.com&gt;" style="min-height:44px;resize:vertical;font-family:var(--font-b)"></textarea>
-    <label class="flabel" for="mt-link">Meeting link</label><input class="field" id="mt-link" placeholder="Paste the Zoom / Meet / Teams link" inputmode="url">
+    <label class="flabel" for="mt-link">Video <span style="font-weight:400;color:var(--faint)">— blank = Safewave video room (screen share, guests, captions)</span></label><input class="field" id="mt-link" placeholder="Leave blank, or paste a Zoom / Meet / Teams link" inputmode="url">
     <textarea class="field" id="mt-notes" placeholder="Agenda or prep notes (optional)" style="min-height:60px;resize:vertical;font-family:var(--font-b)"></textarea>
     <div class="mt-checks">
       <label><input type="checkbox" id="mt-inv-team" checked> Email a calendar invite to the participants</label>
@@ -2117,6 +2125,7 @@ h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
     <h1 style="font-size:20px;margin:6px 0 12px">Add</h1>
     <button class="btn ghost ai-opt" onclick="closeSheets();openAddAction()"><b>Create task</b><span>An action item on someone’s Today list</span></button>
     <button class="btn ghost ai-opt" onclick="closeSheets();openMeeting(null,null)"><b>Schedule meeting</b><span>On the Calendar and everyone’s Home, with invites</span></button>
+    <button class="btn ghost ai-opt" onclick="closeSheets();meetNow()"><b>Start a video call now</b><span>A Safewave video room — share the link with anyone</span></button>
     <button class="btn ghost ai-opt" onclick="closeSheets();openAddAction('Follow up: ')"><b>Create follow-up</b><span>A dated follow-up for you or a teammate</span></button>
   </div>
 </div>
@@ -10650,6 +10659,35 @@ function meetWhen(m){try{const d=new Date(m.start);return d.toLocaleString('en-U
 function meetTimeRange(m){try{const o={hour:'numeric',minute:'2-digit',timeZone:m.tz||undefined};const a=new Date(m.start).toLocaleTimeString('en-US',o),b=new Date(meetEndMs(m)).toLocaleTimeString('en-US',Object.assign({timeZoneName:'short'},o));return a+' – '+b}catch(e){return ''}}
 function meetPeople(m){return (m.attendees||[]).join(' + ')||'—'}
 function meetOver(m){return meetEndMs(m)<Date.now()}
+/* ---- Safewave video: a meeting without an outside link gets its own room
+   (public/meet/). Team members join signed in; outside guests use the guest
+   link, which carries the meeting's roomKey, and wait in a lobby until
+   someone in the call lets them in. ---- */
+function meetKey(){const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a,x=>('0'+x.toString(16)).slice(-2)).join('')}
+function meetHasRoom(m){return !!(m&&m.video&&!m.link)}
+function meetJoinable(m){return !!(m&&(meetHasRoom(m)||m.link)&&!meetOver(m)&&m.status!=='cancelled')}
+function meetJoinBtn(m,cls,style,label){if(!meetJoinable(m))return'';
+  if(meetHasRoom(m))return '<button class="'+cls+'" style="'+style+'" onclick="event.stopPropagation();openCall(\''+esc(m.id)+'\')">'+esc(label||'Join')+'</button>';
+  return '<a class="'+cls+'" href="'+esc(m.link)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="'+style+';text-decoration:none">'+esc(label||'Join')+'</a>'}
+function meetGuestLink(m){return location.origin+'/meet/?m='+encodeURIComponent(m.id)+'&k='+encodeURIComponent(m.roomKey||'')}
+function copyMeetGuestLink(id){const m=MEETINGS.find(x=>x.id===id);if(!m||!m.roomKey)return;const l=meetGuestLink(m);
+  const done=()=>toast('✓ Guest link copied — send it to anyone outside Safewave');
+  try{navigator.clipboard.writeText(l).then(done,()=>window.prompt('Copy the guest link',l))}catch(e){window.prompt('Copy the guest link',l)}}
+// The call runs in a full-screen frame over the app; Minimize keeps it going in a corner.
+function openCall(id){if(document.getElementById('call-ov')){const f=document.querySelector('#call-ov iframe');if(f&&f.dataset.mid===id){callMini(false);return}if(!confirm('Leave the call you’re in and join this one?'))return;closeCall()}
+  const w=document.createElement('div');w.id='call-ov';w.innerHTML='<div class="call-mini-bar"><span>In a call</span><button type="button" onclick="callMini(false)">Expand</button></div><iframe data-mid="'+esc(id)+'" src="/meet/?m='+encodeURIComponent(id)+'&embed=1" allow="camera; microphone; display-capture; autoplay; fullscreen; clipboard-write" title="Safewave video call"></iframe>';
+  document.body.appendChild(w);closeSheets()}
+function closeCall(){const w=document.getElementById('call-ov');if(w)w.remove()}
+function callMini(on){const w=document.getElementById('call-ov');if(!w)return;w.classList.toggle('mini',!!on);const f=w.querySelector('iframe');try{f.contentWindow.postMessage({sw:'meet-mini',on:!!on},location.origin)}catch(e){}}
+window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};if(d.sw==='meet-close')closeCall();else if(d.sw==='meet-min')callMini(true)});
+// Start a video call right now — an instant meeting everyone can see on the Calendar.
+function meetNow(){if(isObserver())return;const me=(CURRENT_USER&&CURRENT_USER.name)||'';const now=new Date();
+  const id='mt'+Date.now().toString(36);const rec={acctId:'',acctName:'',title:'Video call — '+(me.split(' ')[0]||'Safewave'),type:'internal',start:now.toISOString(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/New_York',durMin:60,
+    organizer:me,attendees:[me].filter(Boolean),attendeeUids:meetUidsFor([me],me),guests:[],link:'',notes:'',restricted:false,inviteTeam:false,inviteGuests:false,status:'scheduled',instant:true,video:true,roomKey:meetKey(),lobby:true,
+    createdAt:now.toISOString(),createdBy:me,updatedAt:now.toISOString(),updatedBy:me};
+  MEET_A[id]=Object.assign({id:id},rec);meetMerge();
+  const go=()=>openCall(id);
+  if(hasFirestore())firebase.firestore().collection('meetings').doc(id).set(rec).then(go).catch(e=>toast('Couldn’t start the call — '+((e&&e.code)||'')));else go();}
 function acctMeetings(id){return MEETINGS.filter(m=>m.acctId===id&&meetLive(m))}
 function nextAcctMeeting(id){return acctMeetings(id).find(m=>m.status!=='done'&&meetEndMs(m)>=Date.now()-6*3.6e6)||null}
 function renderAcctMeeting(a){const el=document.getElementById('ac-meet');if(!el)return;const m=nextAcctMeeting(a.id);const ro=isObserver();
@@ -10658,7 +10696,7 @@ function renderAcctMeeting(a){const el=document.getElementById('ac-meet');if(!el
   const over=meetOver(m);
   h+='<div class="t">'+esc(m.title)+'</div><div class="d">'+esc(meetWhen(m))+' · '+esc(meetPeople(m))+'</div>'
     +'<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">'
-    +(m.link&&!over?'<a class="btn" href="'+esc(m.link)+'" target="_blank" rel="noopener" style="flex:1 1 140px;text-decoration:none;display:flex;justify-content:center">Join meeting</a>':'')
+    +meetJoinBtn(m,'btn','flex:1 1 140px;display:flex;justify-content:center','Join meeting')
     +'<button class="btn ghost" style="flex:1 1 110px" onclick="openMeetView(\''+m.id+'\')">Details</button>'
     +(ro?'':(over?'<button class="btn" style="flex:1 1 140px" onclick="openRecap(\''+m.id+'\')">Save recap &amp; next step</button>':'')+'<button class="btn ghost" style="flex:1 1 110px" onclick="openMeeting(\''+m.id+'\')">'+(over?'Edit':'Reschedule')+'</button>')
     +'</div>';
@@ -10724,6 +10762,7 @@ function saveMeeting(){const title=document.getElementById('mt-title').value.tri
   const rec={acctId:a?a.id:'',acctName:a?displayName(a):'',title:title,type:type,start:start,tz:tz,durMin:durMin,organizer:org,attendees:att,attendeeUids:meetUidsFor(att,org),guests:guests,link:link,notes:document.getElementById('mt-notes').value.trim(),
     restricted:document.getElementById('mt-private').checked,inviteTeam:inviteTeam,inviteGuests:inviteGuests,status:prev?((prev.status==='cancelled')?'scheduled':(prev.status||'scheduled')):'scheduled',updatedAt:new Date().toISOString(),updatedBy:(CURRENT_USER&&CURRENT_USER.name)||''};
   if(!prev){rec.createdAt=rec.updatedAt;rec.createdBy=rec.updatedBy}
+  rec.video=!link;if(rec.video&&!(prev&&prev.roomKey))rec.roomKey=meetKey();if(!prev)rec.lobby=true;
   const id=mtEditId||('mt'+Date.now().toString(36));const m=Object.assign({id:id},prev||{},rec);
   MEET_A[id]=m;meetMerge();
   const me=(CURRENT_USER&&CURRENT_USER.name)||'';const moved=prev&&(prev.start!==rec.start||prev.durMin!==rec.durMin);const relinked=prev&&prev.link!==rec.link;
@@ -10752,13 +10791,14 @@ function renderMeetView(){const el=document.getElementById('mv-body');const m=ME
   let h='<div class="grab"></div><div class="row" style="gap:6px;flex-wrap:wrap"><span class="pill wave">'+esc((MEET_TYPE_LABEL[m.type]||'Meeting').toUpperCase())+'</span>'+(m.restricted?'<span class="pill dim">🔒 PRIVATE</span>':'')+(canc?'<span class="pill amber">CANCELLED</span>':m.status==='done'?'<span class="pill good">DONE</span>':over?'<span class="pill amber">NEEDS RECAP</span>':'')+'</div>'
     +'<h1 style="font-size:20px;margin:10px 0 4px">'+esc(m.title)+'</h1>'
     +'<div class="d" style="color:var(--text);font-weight:600">'+esc(new Date(m.start).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:m.tz||undefined}))+'</div><div class="d">'+esc(meetTimeRange(m))+'</div>';
-  if(m.link&&!over&&!canc)h+='<a class="btn" href="'+esc(m.link)+'" target="_blank" rel="noopener" style="margin-top:12px;text-decoration:none;display:flex;justify-content:center">Join meeting</a>';
+  if(meetJoinable(m))h+=meetJoinBtn(m,'btn','margin-top:12px;display:flex;justify-content:center;width:100%',meetHasRoom(m)?'Join video call':'Join meeting');
+  if(meetHasRoom(m)&&!canc&&!over&&!ro&&m.roomKey)h+='<button class="btn ghost" style="margin-top:8px" onclick="copyMeetGuestLink(\''+esc(m.id)+'\')">Copy guest link</button><div class="d" style="font-size:12.5px;color:var(--faint);margin-top:6px">Anyone with the guest link can ask to join — someone in the call lets them in.'+((m.guests||[]).some(g=>g.email)?' Emailed invites to the guests below already carry it.':'')+'</div>';
   h+='<div class="mv-kv">'
     +'<div class="kv"><span>Organizer</span><b>'+esc(m.organizer||m.createdBy||'—')+'</b></div>'
     +'<div class="kv"><span>Participants</span><b>'+esc(meetPeople(m))+'</b></div>'
     +((m.guests||[]).length?'<div class="kv"><span>Guests</span><b>'+esc((m.guests||[]).map(g=>g.name||g.email).join(', '))+'</b></div>':'')
     +(m.acctId?'<div class="kv"><span>Account</span><b><a style="color:var(--wave);cursor:pointer" onclick="closeSheets();goto(\'s-crm:'+esc(m.acctId)+'\')">'+esc(m.acctName||(a?displayName(a):'Open account'))+' ›</a></b></div>':'')
-    +(m.link?'<div class="kv"><span>Link</span><b style="word-break:break-all"><a href="'+esc(m.link)+'" target="_blank" rel="noopener" style="color:var(--wave)">'+esc(m.link.replace(/^https?:\/\//,'').slice(0,48))+'</a></b></div>':'')
+    +(m.link?'<div class="kv"><span>Link</span><b style="word-break:break-all"><a href="'+esc(m.link)+'" target="_blank" rel="noopener" style="color:var(--wave)">'+esc(m.link.replace(/^https?:\/\//,'').slice(0,48))+'</a></b></div>':meetHasRoom(m)?'<div class="kv"><span>Video</span><b>Safewave video room</b></div>':'')
     +(m.invitedAt?'<div class="kv"><span>Invites</span><b>Emailed '+esc(new Date(m.invitedAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+(m.invitedCount?' · '+m.invitedCount+' people':'')+'</b></div>':'')
     +'</div>';
   if(m.notes)h+='<div class="note" style="white-space:pre-wrap;margin-top:10px"><b style="color:var(--text)">Agenda</b>\n'+esc(m.notes)+'</div>';
@@ -10798,7 +10838,7 @@ function meetDayLabel(ms,tz){const d=new Date(ms);const ymd=x=>x.toLocaleDateStr
   return ymd(d)===ymd(t)?'Today':ymd(d)===ymd(tm)?'Tomorrow':d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:tz||undefined})}
 function meetHomeCard(m){const st=Date.parse(m.start),live=st-Date.now()<15*6e4&&!meetOver(m);
   return '<div class="card tap meet-card" tabindex="0" onclick="openMeetView(\''+esc(m.id)+'\')"><div class="row" style="align-items:flex-start"><div class="meet-date"><b>'+esc(meetDayLabel(st,m.tz))+'</b><span>'+esc(new Date(st).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:m.tz||undefined}))+'</span></div><div class="grow" style="min-width:0"><div class="t">'+esc(m.title)+'</div><div class="d">'+(m.acctName?esc(m.acctName)+' · ':'')+esc(meetPeople(m))+'</div></div>'
-    +(m.link?'<a class="btn'+(live?'':' ghost')+'" href="'+esc(m.link)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="width:auto;margin:0 0 0 8px;padding:6px 12px;font-size:13px;text-decoration:none">Join</a>':'<span class="pill dim">'+esc(MEET_TYPE_LABEL[m.type]||'MEETING')+'</span>')+'</div></div>'}
+    +(meetJoinable(m)?meetJoinBtn(m,'btn'+(live?'':' ghost'),'width:auto;margin:0 0 0 8px;padding:6px 12px;font-size:13px','Join'):'<span class="pill dim">'+esc(MEET_TYPE_LABEL[m.type]||'MEETING')+'</span>')+'</div></div>'}
 /* ================= CALENDAR =================
    One meeting record (meetings/{id}) shows here, on the linked account and on
    each participant's Home. Tabs: Upcoming (chronological, join + details),
@@ -10810,7 +10850,7 @@ function calVisible(){return MEETINGS.filter(m=>meetLive(m)&&(calScope==='all'||
 function calDayKey(ms){return new Date(ms).toLocaleDateString('en-CA')}
 function calRow(m){const st=Date.parse(m.start),over=meetOver(m);
   return '<div class="card tap cal-row'+(over?' past':'')+'" tabindex="0" onclick="openMeetView(\''+esc(m.id)+'\')"><div class="row" style="align-items:flex-start;gap:10px"><div class="cal-time"><b>'+esc(new Date(st).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))+'</b><span>'+(Number(m.durMin)||60)+' min</span></div><div class="grow" style="min-width:0"><div class="t">'+(m.restricted?'🔒 ':'')+esc(m.title)+'</div><div class="d">'+(m.acctName?esc(m.acctName)+' · ':'')+esc(meetPeople(m))+'</div></div>'
-    +(m.link&&!over?'<a class="btn ghost" href="'+esc(m.link)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="width:auto;margin:0;padding:6px 12px;font-size:13px;text-decoration:none">Join</a>':over&&m.status!=='done'?'<span class="pill amber">RECAP</span>':'<span class="pill dim">'+esc((MEET_TYPE_LABEL[m.type]||'').toUpperCase())+'</span>')+'</div></div>'}
+    +(meetJoinable(m)?meetJoinBtn(m,'btn ghost','width:auto;margin:0;padding:6px 12px;font-size:13px','Join'):over&&m.status!=='done'?'<span class="pill amber">RECAP</span>':'<span class="pill dim">'+esc((MEET_TYPE_LABEL[m.type]||'').toUpperCase())+'</span>')+'</div></div>'}
 function calGrouped(list,emptyMsg){if(!list.length)return '<div class="empty"><div class="t">'+emptyMsg+'</div>'+(isObserver()?'':'<button class="btn" style="width:auto;margin:10px auto 0" onclick="openMeeting(null,null)">＋ Schedule a meeting</button>')+'</div>';
   let h='',last='';list.forEach(m=>{const k=calDayKey(Date.parse(m.start));if(k!==last){last=k;h+='<div class="cal-day-h">'+esc(meetDayLabel(Date.parse(m.start)))+(meetDayLabel(Date.parse(m.start)).length<10?' · '+esc(new Date(Date.parse(m.start)).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})):'')+'</div>'}h+=calRow(m)});return h}
 function renderCalendar(){const tb=document.getElementById('cal-tabs'),body=document.getElementById('cal-body');if(!tb||!body)return;
