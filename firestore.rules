@@ -85,9 +85,18 @@ service cloud.firestore {
     }
     // Account meetings: one record, many attendees (Enterprise → account →
     // Next meeting; each attendee's Home). Team-shared like the CRM; Jared reads.
+    // One meeting record for the Calendar, accounts and Home. Private ones
+    // (restricted, e.g. investor meetings) are visible only to their
+    // participants (attendeeUids) and the finance group. The app queries
+    // restricted==false / attendeeUids array-contains me, which these allow.
     match /meetings/{id} {
-      allow read: if signedIn();
-      allow write: if canOperate();
+      allow read: if signedIn() && ( canSeeRaise()
+        || resource.data.restricted == false
+        || request.auth.uid in resource.data.attendeeUids );
+      allow create: if canOperate();
+      allow update, delete: if canOperate() && ( canSeeRaise()
+        || resource.data.restricted == false
+        || request.auth.uid in resource.data.attendeeUids );
     }
 
     // Support tickets — shared queue (email-ingested + manually added).

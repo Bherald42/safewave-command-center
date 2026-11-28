@@ -112,7 +112,7 @@ pulse, feedback, and an in-app AI assistant ("Ask Safewave").
   check remit-to address and an optional card link from `settings/invoicing`. Customer POs keep the uploaded file in
   Storage (`customer_pos/`) and link to the invoices made from them.
   `scanOverdue` alerts the invoice's creator once when it goes past due.
-- **Navigation** (`NAV_GROUPS`): Home (bottom bar on phones) · Enterprise
+- **Navigation** (`NAV_GROUPS`): Home (bottom bar on phones) · Calendar · Enterprise
   (Pipeline · Accounts · Invoices & POs) · Support (All / Consumer / Enterprise
   case filter, `tkSegment`) · Operations (Orders → To ship · All orders · Returns;
   Inventory; Stock Forecast) · Product & Quality (Priorities · Projects · Roadmap ·
@@ -125,6 +125,20 @@ pulse, feedback, and an in-app AI assistant ("Ask Safewave").
   fields, so a stale screen can't overwrite what others posted.
   Home / My Work cards carry an exact `link` (`deepOpen`): Build task, ticket,
   CRM account, investor, data-room row (`s-raise:dataroom:<id>`).
+- **Calendar** (menu, above Enterprise; `s-calendar`): one `meetings/{id}` record per
+  meeting — type (enterprise/internal/investor/engineering/other), optional linked
+  account, start/`durMin`/`tz`, organizer, `attendees` (+ `attendeeUids`), external
+  `guests` [{name,email}], link, agenda, `restricted` (private: participants +
+  finance group only — enforced in rules; non-finance users query
+  `restricted==false` + `attendeeUids array-contains me`). Tabs Upcoming / Calendar
+  (day·week·month) / Past / Team, My meetings vs All company. One Schedule form
+  (`openMeeting`) from Calendar, Home "+ Add item" and accounts; details sheet
+  (`openMeetView`), recap with follow-up (account next step, or an `actions` item),
+  cancel keeps the record (`status:'cancelled'`). **Email:** `sendMeetingInvite`
+  emails a real .ics invite (METHOD REQUEST/CANCEL, stable UID + `icsSeq`) from
+  sales@ (or the caller's mailbox) to participants and, if chosen, guests; the 7 am
+  digest lists each person's meetings today. Home shows Upcoming meetings above
+  Today; Ongoing work is preview (top 3) / expanded / collapsed (`sw_ongoing`).
 - **Accounts** (Enterprise): header (stage ▾ with criteria, owner, description) →
   Next meeting → Next step (`nextStep`/`dueAt`/`nextOwner`, lands in that person's
   My Work) → Activity → collapsible Deal details / Contacts / Invoices & POs /
