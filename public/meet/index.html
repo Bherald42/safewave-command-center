@@ -123,6 +123,10 @@ input,textarea{font:inherit;color:var(--text)}
 .share{border:1px dashed var(--line);border-radius:12px;padding:12px;font-size:13px;color:var(--muted)}
 .share .row{display:flex;gap:8px;margin-top:8px}
 
+.back{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));z-index:4;display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 14px 0 8px;border-radius:20px;background:var(--surface-2);border:1px solid var(--line);font-weight:600;font-size:14px}
+.back svg{width:20px;height:20px}
+.back:hover{border-color:var(--faint)}
+@media(max-width:760px){.screen#s-pre{align-items:flex-start;padding-top:calc(max(14px,env(safe-area-inset-top)) + 54px)}}
 /* minimized inside the Command Center: just the video */
 body.mini .top,body.mini .bar,body.mini #side,body.mini #toasts{display:none!important}
 body.mini #stage{padding:4px;gap:4px}
@@ -151,6 +155,7 @@ body.mini .tile .nm{font-size:11px;padding:2px 6px}
 
 <!-- Pre-join -->
 <section class="screen" id="s-pre">
+  <button class="back" type="button" id="pre-back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button>
   <div class="pre">
     <div class="preview" id="pv"><video id="pvv" autoplay playsinline muted></video><div class="off" id="pvoff">Camera is off</div>
       <div class="tg"><button class="cb" id="pmic" type="button" aria-label="Microphone"><svg><use href="#i-mic"/></svg></button><button class="cb" id="pcam" type="button" aria-label="Camera"><svg><use href="#i-cam"/></svg></button></div></div>
@@ -541,7 +546,14 @@ function stopShare(){if(!S.screen)return;S.screen.getTracks().forEach(function(t
 $('b-leave').onclick=function(){leave();end('You left the meeting','',true)};
 $('wait-leave').onclick=function(){leave();end('You left the meeting','',true)};
 $('end-rejoin').onclick=function(){location.reload()};
-$('end-close').onclick=function(){try{parent.postMessage({sw:'meet-close'},location.origin)}catch(e){}};
+// Back out of the call screens: close the overlay in the app, or return to the Command Center.
+function goBack(){if(S.stream)S.stream.getTracks().forEach(function(t){t.stop()});
+  if(EMBED){try{parent.postMessage({sw:'meet-close'},location.origin)}catch(e){}return}
+  if(!GUEST){location.href='/';return}
+  history.back()}
+$('end-close').onclick=goBack;$('pre-back').onclick=goBack;
+$('pre-back').hidden=GUEST&&!EMBED&&history.length<2;
+if(!GUEST){$('end-close').hidden=false}
 if(EMBED){$('end-close').hidden=false;$('c-min').hidden=false;$('c-min').onclick=function(){try{parent.postMessage({sw:'meet-min'},location.origin)}catch(e){}}}
 window.addEventListener('message',function(e){if(e.origin!==location.origin)return;var d=e.data||{};if(d.sw==='meet-mini'){document.body.classList.toggle('mini',!!d.on);setTimeout(renderStage,60)}});
 function leave(){broadcast({t:'state',name:S.name,mic:false,cam:false,screen:false,hand:false});eachPeer(function(P){S.transport&&S.transport.send(P.id,'bye',null)});
