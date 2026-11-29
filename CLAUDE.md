@@ -215,7 +215,10 @@ the deploy runner. Never commit a key, never print one, never move one into
 - **Logo:** the watch-and-shield mark with the "Safewave" wordmark. Files live in
   `public/brand/` (`safewave-logo.png` for light backgrounds,
   `safewave-logo-light.png` for dark, `safewave-mark.png` watch only, `favicon.png`)
-  and `functions/assets/safewave-logo.png` (invoice PDF). Don't reintroduce the
+  and `functions/assets/safewave-logo.png` (invoice PDF). Branded emails use
+  `brand/email-header.png` — the logo with its dark background and cyan rule baked
+  into one image, because dark-mode mail apps (Gmail) recolor backgrounds but not
+  image pixels; don't go back to a light-text logo on a CSS background. Don't reintroduce the
   old knight logo or the Shopify-hosted `logo3x.png`.
   The Command Center's own icon (favicon `brand/cc-favicon.png`, `apple-touch-icon.png`,
   `icon-192/512.png`) is the watch on white with COMMAND above and CENTER below, so
