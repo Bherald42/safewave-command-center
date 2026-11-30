@@ -142,7 +142,17 @@ pulse, feedback, and an in-app AI assistant ("Ask Safewave").
   meeting's visibility); outside guests use `/meet/?m=<id>&k=<roomKey>` and signal only
   through the `meetGuest` function (never Firebase auth) and wait in a lobby until
   someone lets them in. Screen share, chat, raised hand, live captions (Web Speech, each
-  browser captions its own mic) ride an RTCDataChannel and aren't stored. In the app the
+  browser captions its own mic) ride an RTCDataChannel. The screen is its own video
+  channel (audio, camera, screen transceivers in that order), so a sharer's camera stays
+  in the lineup. **Meeting notes:** each person saves their OWN finished caption lines and
+  chat messages (with files: Storage `meet/<id>/`, guests upload via `meetGuest`) to
+  `call_rooms/{id}/log` (create-only, own `uid`); `summarizeCall` (End for everyone →
+  `finishMeeting`, the last teammate leaving, or `sweepCalls` every 5 min once the room is
+  empty 3 min) writes `meetings/{id}.callNotes` (summary, decisions, action items, files,
+  the exact email `text` — AI model with `ANTHROPIC_API_KEY`, rules otherwise) and emails it
+  from sales@ with transcript.txt to the participants (teammates who joined or were
+  invited; invited guests when a guest took part). The meeting sheet shows the notes,
+  View the email and Download transcript. Manual recaps stay in `recap`. In the app the
   call opens over everything (`openCall`, iframe) and can be minimized; Calendar has
   **Meet now** (`instant:true`). Invites email teammates the team link and guests the
   guest link, separately. **Email:** `sendMeetingInvite`

@@ -113,6 +113,13 @@ service cloud.firestore {
       allow read, write: if callOk(mid);
       match /peers/{pid} { allow read, write: if callOk(mid); }
       match /msgs/{id} { allow read, write: if callOk(mid); }
+      // The call's notes log: each person adds only their own caption lines
+      // and chat messages; nobody edits or deletes them. Notes and the
+      // transcript download read it.
+      match /log/{id} {
+        allow read: if callOk(mid);
+        allow create: if callOk(mid) && request.resource.data.uid == request.auth.uid;
+      }
     }
 
     // Support tickets — shared queue (email-ingested + manually added).
