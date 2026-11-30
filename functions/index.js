@@ -2304,7 +2304,7 @@ function meetRoomOpen(m) {
   if (m.instant) return Date.now() < end + 4 * 3600e3;
   return Date.now() > start - 60 * 60000 && Date.now() < end + 4 * 3600e3;
 }
-exports.meetGuest = onRequest({ region: REGION, maxInstances: 20 }, async (req, res) => {
+exports.meetGuest = onRequest({ region: REGION, maxInstances: 20, memory: "512MiB" }, async (req, res) => {
   const origin = req.get("Origin") || "";
   if (VIEW_ORIGINS.includes(origin)) { res.set("Access-Control-Allow-Origin", origin); res.set("Vary", "Origin"); }
   if (req.method === "OPTIONS") { res.set("Access-Control-Allow-Methods", "POST"); res.set("Access-Control-Allow-Headers", "Content-Type"); res.status(204).send(""); return; }
@@ -2354,6 +2354,32 @@ exports.meetGuest = onRequest({ region: REGION, maxInstances: 20 }, async (req, 
     return;
   }
   if (a === "leave") { await pref.set({ lastSeen: 0, status: "left" }, { merge: true }); res.json({ ok: true }); return; }
+  // A guest's own transcript lines and chat messages, for the meeting notes.
+  if (a === "log") {
+    if (ps.data().status !== "in") { res.status(403).json({ error: "waiting" }); return; }
+    if ((ps.data().logs || 0) > 4000) { res.status(429).json({ error: "limit" }); return; }
+    const kind = b.kind === "chat" ? "chat" : "speech";
+    const text = String(b.text || "").slice(0, 2000);
+    const files = meetFiles(b.files);
+    if (!text.trim() && !files.length) { res.status(400).json({ error: "empty" }); return; }
+    await room.collection("log").add({ kind, text, files, name: ps.data().name || "Guest", pid, guest: true, at: now });
+    await Promise.all([pref.set({ logs: admin.firestore.FieldValue.increment(1) }, { merge: true }), room.set({ lastLogAt: now, lastActive: now }, { merge: true })]);
+    res.json({ ok: true });
+    return;
+  }
+  // A file or photo a guest attaches in the call chat (they have no Storage access of their own).
+  if (a === "upload") {
+    if (ps.data().status !== "in") { res.status(403).json({ error: "waiting" }); return; }
+    if ((ps.data().uploads || 0) >= 30) { res.status(429).json({ error: "You've shared the most files allowed in one call." }); return; }
+    let buf;
+    try { buf = Buffer.from(String(b.data || ""), "base64"); } catch (e) { buf = null; }
+    if (!buf || !buf.length) { res.status(400).json({ error: "empty" }); return; }
+    if (buf.length > 7 * 1024 * 1024) { res.status(413).json({ error: "Files from guests can be up to 7 MB." }); return; }
+    const url = await meetSaveFile(mid, String(b.name || "file"), String(b.type || "application/octet-stream"), buf);
+    await pref.set({ uploads: admin.firestore.FieldValue.increment(1) }, { merge: true });
+    res.json({ url });
+    return;
+  }
   if (a === "poll") {
     await pref.set({ lastSeen: now }, { merge: true });
     const [peers, msgs] = await Promise.all([room.collection("peers").where("lastSeen", ">", now - 40000).get(), room.collection("msgs").where("to", "==", pid).get()]);
@@ -2364,6 +2390,197 @@ exports.meetGuest = onRequest({ region: REGION, maxInstances: 20 }, async (req, 
     return;
   }
   res.status(400).json({ error: "action" });
+});
+
+// Files shared in a call's chat live in Storage under meet/<meetingId>/ and
+// travel as download links (the token in the link is what lets guests open them).
+function meetFiles(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 6).map((f) => ({
+    name: String((f && f.name) || "file").slice(0, 120), type: String((f && f.type) || "").slice(0, 80),
+    size: Number(f && f.size) || 0, url: String((f && f.url) || ""),
+  })).filter((f) => /^https:\/\/firebasestorage\.googleapis\.com\//.test(f.url));
+}
+async function meetSaveFile(mid, name, type, buf) {
+  const bucket = admin.storage().bucket();
+  const safe = name.replace(/[^\w.\- ]+/g, "_").slice(-100) || "file";
+  const path = "meet/" + mid + "/" + crypto.randomBytes(6).toString("hex") + "/" + safe;
+  const token = crypto.randomUUID();
+  await bucket.file(path).save(buf, { resumable: false, metadata: { contentType: type.slice(0, 100), metadata: { firebaseStorageDownloadTokens: token } } });
+  return "https://firebasestorage.googleapis.com/v0/b/" + bucket.name + "/o/" + encodeURIComponent(path) + "?alt=media&token=" + token;
+}
+
+/* ------------------------------------------------------------------ *
+ * MEETING NOTES — every call keeps a log (call_rooms/{id}/log): each
+ * person's own live-caption lines and chat messages (with shared files).
+ * When the meeting ends (someone taps End for everyone, the last teammate
+ * leaves, or the room sits empty a few minutes — sweepCalls), the log is
+ * summarized (the AI model when ANTHROPIC_API_KEY is set, built-in rules
+ * otherwise), saved on the meeting (meetings/{id}.callNotes) and emailed to
+ * the participants with the action items and the full transcript attached.
+ * ------------------------------------------------------------------ */
+function callTime(ms, tz) { return new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz || "America/New_York" }); }
+function callTranscript(m, lines, tz) {
+  const head = (m.title || "Meeting") + " — " + new Date(lines.length ? lines[0].at : Date.now()).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: tz }) + "\n" +
+    "Transcript from live captions (each person's browser captions their own voice) plus the call chat.\n\n";
+  return head + lines.map((l) => "[" + callTime(l.at, tz) + "] " + (l.kind === "chat" ? "(chat) " : "") + (l.name || "Someone") + ": " + (l.text || "") +
+    (l.files && l.files.length ? (l.text ? " " : "") + l.files.map((f) => "[file: " + f.name + " " + f.url + "]").join(" ") : "")).join("\n") + "\n";
+}
+async function aiMeetingNotes(m, people, transcript) {
+  const key = process.env.ANTHROPIC_API_KEY || "";
+  if (!key) return null;
+  const sys = "You write meeting notes for Safewave Technology (maker of the Safewave Band, a vibration-alert wristband for people who are Deaf or hard of hearing).\n" +
+    "The transcript comes from live captions: each participant's browser captioned their own microphone, so expect mis-heard words, missing punctuation and occasional duplicated lines (a mic can pick up someone else). Lines marked (chat) were typed in the call chat. Merge sensibly and never invent facts, names, numbers or commitments that aren't there.\n" +
+    "Reply with ONLY a JSON object: {\"summary\": 2-5 plain sentences on what was discussed and where things landed, \"decisions\": [short strings], \"actions\": [{\"task\": a clear next step starting with a verb, \"owner\": the participant's name who took it on or was asked (\"Unassigned\" if unclear), \"due\": the deadline as said (\"\" if none)}], \"topics\": [2-6 short topic labels]}. Use empty arrays when there's nothing.";
+  const usr = "Meeting: " + (m.title || "Meeting") + (m.acctName ? " (with " + m.acctName + ")" : "") + "\nParticipants: " + people.join(", ") + (m.notes ? "\nAgenda: " + String(m.notes).slice(0, 2000) : "") + "\n\n" + transcript.slice(-150000);
+  const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({ model: "claude-sonnet-5", max_tokens: 2000, system: sys, messages: [{ role: "user", content: usr }] }) });
+  if (!r.ok) { logger.warn("aiMeetingNotes http " + r.status); return null; }
+  const j = await r.json();
+  const txt = ((j.content || []).find((c) => c.type === "text") || {}).text || "";
+  const mm = txt.match(/\{[\s\S]*\}/);
+  if (!mm) return null;
+  const o = JSON.parse(mm[0]);
+  if (!o.summary) return null;
+  return {
+    summary: String(o.summary).slice(0, 2000),
+    decisions: (Array.isArray(o.decisions) ? o.decisions : []).slice(0, 12).map((x) => String(x).slice(0, 300)),
+    actions: (Array.isArray(o.actions) ? o.actions : []).slice(0, 20).map((x) => ({ task: String((x && x.task) || "").slice(0, 300), owner: String((x && x.owner) || "Unassigned").slice(0, 80), due: String((x && x.due) || "").slice(0, 60) })).filter((x) => x.task),
+    topics: (Array.isArray(o.topics) ? o.topics : []).slice(0, 6).map((x) => String(x).slice(0, 60)),
+    by: "ai",
+  };
+}
+function ruleMeetingNotes(m, people, lines, durMin) {
+  const said = lines.filter((l) => l.text);
+  const actRe = /\b(i'll|i will|we'll|we will|we need to|we should|let's|let us|action item|follow up|follow-up|to-do|todo|can you|could you|please|send (over|you|me)|by (monday|tuesday|wednesday|thursday|friday|next week|end of|eod|tomorrow))\b/i;
+  const decRe = /\b(we decided|decided to|we agreed|agreed to|let's go with|we're going with|going forward)\b/i;
+  const seen = {};
+  const actions = [];
+  said.forEach((l) => {
+    if (!actRe.test(l.text) || l.text.length < 12) return;
+    const k = l.text.toLowerCase().slice(0, 60); if (seen[k]) return; seen[k] = 1;
+    actions.push({ task: l.text.slice(0, 300), owner: /\b(i'll|i will)\b/i.test(l.text) ? (l.name || "Unassigned") : "Unassigned", due: ((l.text.match(/\bby ([a-z]+( [a-z]+)?)\b/i) || [])[1] || "") });
+  });
+  const decisions = said.filter((l) => decRe.test(l.text)).map((l) => l.text.slice(0, 300)).slice(0, 8);
+  const spoken = lines.filter((l) => l.kind === "speech").length, chats = lines.filter((l) => l.kind === "chat").length;
+  return {
+    summary: people.length + " " + (people.length === 1 ? "person" : "people") + " met for about " + durMin + " min (" + people.join(", ") + "). " +
+      spoken + " captioned lines and " + chats + " chat message" + (chats === 1 ? "" : "s") + " were recorded. These notes pull out likely action items and decisions automatically — the full transcript is attached." +
+      (process.env.ANTHROPIC_API_KEY ? "" : " (A written AI summary turns on once the ANTHROPIC_API_KEY secret is added.)"),
+    decisions, actions: actions.slice(0, 15), topics: [], by: "rules",
+  };
+}
+function meetingNotesText(m, rec, when, durMin, people, files) {
+  const out = [];
+  out.push("Meeting notes — " + (m.title || "Meeting"));
+  out.push(when + " · about " + durMin + " min" + (m.acctName ? " · " + m.acctName : ""));
+  out.push("Attended: " + people.join(", "));
+  out.push("");
+  out.push("SUMMARY");
+  out.push(rec.summary);
+  if (rec.decisions.length) { out.push(""); out.push("DECISIONS"); rec.decisions.forEach((d) => out.push("• " + d)); }
+  out.push(""); out.push("ACTION ITEMS");
+  if (rec.actions.length) rec.actions.forEach((a) => out.push("• " + a.task + " — " + (a.owner || "Unassigned") + (a.due ? " (due " + a.due + ")" : "")));
+  else out.push("• None captured");
+  if (files.length) { out.push(""); out.push("FILES SHARED"); files.forEach((f) => out.push("• " + f.name + ": " + f.url)); }
+  out.push("");
+  out.push("The full transcript and chat are attached. Notes are made automatically from live captions, so double-check anything important.");
+  return out.join("\n");
+}
+async function summarizeCall(mid, why) {
+  const roomRef = db.collection("call_rooms").doc(mid);
+  const now = Date.now();
+  const claim = await db.runTransaction(async (tx) => {
+    const r = await tx.get(roomRef);
+    const d = r.exists ? r.data() : {};
+    if (d.summarizingAt && now - d.summarizingAt < 5 * 60e3) return null;
+    if (!((d.lastLogAt || 0) > (d.lastSummaryAt || 0))) return null;
+    tx.set(roomRef, { summarizingAt: now }, { merge: true });
+    return { since: d.lastSummaryAt || 0 };
+  });
+  if (!claim) return { skipped: true };
+  try {
+    const [ms, logs, peers] = await Promise.all([db.collection("meetings").doc(mid).get(), roomRef.collection("log").orderBy("at").limit(6000).get(), roomRef.collection("peers").get()]);
+    const m = ms.exists ? ms.data() : { title: "Meeting" };
+    const lines = logs.docs.map((d) => d.data()).filter((l) => (l.text && String(l.text).trim()) || (l.files && l.files.length));
+    const upto = lines.length ? lines[lines.length - 1].at : now;
+    const fresh = lines.filter((l) => l.at > claim.since).length;
+    // A trickle of late lines after notes went out (someone's last caption) isn't worth a second email.
+    if (!lines.length || (claim.since && fresh < 5)) { await roomRef.set({ lastSummaryAt: upto, summarizingAt: 0 }, { merge: true }); return { skipped: true }; }
+    const tz = m.tz || "America/New_York";
+    const ps = peers.docs.map((d) => d.data()).filter((p) => p.status !== "waiting" && p.name);
+    const people = [];
+    ps.concat(lines).forEach((p) => { const n = String(p.name || "").trim(); if (n && people.indexOf(n) < 0) people.push(n); });
+    const t0 = Math.min.apply(null, ps.map((p) => p.joinedAt || upto).concat([lines[0].at]));
+    const durMin = Math.max(1, Math.round((upto - t0) / 60000));
+    const transcript = callTranscript(m, lines, tz);
+    let rec = null;
+    try { rec = await aiMeetingNotes(m, people, transcript); } catch (e) { logger.warn("aiMeetingNotes failed", e && e.message); }
+    if (!rec) rec = ruleMeetingNotes(m, people, lines, durMin);
+    const files = [];
+    lines.forEach((l) => (l.files || []).forEach((f) => { if (!files.some((x) => x.url === f.url)) files.push({ name: f.name, url: f.url }); }));
+    const when = new Date(t0).toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: tz, timeZoneName: "short" });
+    const text = meetingNotesText(m, rec, when, durMin, people, files);
+    // Who gets it: teammates who joined or were invited; outside guests who were invited, when a guest took part.
+    const users = await db.collection("users").get();
+    const byUid = {}, byName = {};
+    users.forEach((u) => { const x = u.data() || {}; if (x.email) { byUid[u.id] = { name: x.name || "", email: String(x.email).toLowerCase(), uid: u.id }; if (x.name) byName[String(x.name).toLowerCase()] = byUid[u.id]; } });
+    const to = [], teamUids = [];
+    const add = (p) => { if (p && p.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email) && to.indexOf(String(p.email).toLowerCase()) < 0) to.push(String(p.email).toLowerCase()); if (p && p.uid && teamUids.indexOf(p.uid) < 0) teamUids.push(p.uid); };
+    ps.forEach((p) => { if (p.uid) add(byUid[p.uid]); });
+    (m.attendeeUids || []).forEach((u) => add(byUid[u]));
+    (m.attendees || []).forEach((n) => add(byName[String(n).toLowerCase()]));
+    if (ps.some((p) => p.kind === "guest" && p.status !== "removed")) (m.guests || []).forEach((g) => add({ email: g.email }));
+    let sentTo = 0, via = "";
+    const ib = await inboxCreds();
+    let mail = ib ? { creds: { email: ib.email, pass: ib.pass, smtp: ib.smtpHost, port: ib.smtpPort }, sender: { email: ib.email, name: "Safewave", title: "", phone: "" } } : await digestSender();
+    if (mail && to.length) {
+      try {
+        await deliver(mail.creds, mail.sender, { to: to.join(", "), subject: (claim.since ? "Updated meeting notes: " : "Meeting notes: ") + (m.title || "Meeting"), text,
+          attachments: [{ filename: "transcript.txt", content: transcript, contentType: "text/plain; charset=utf-8" }] });
+        sentTo = to.length; via = mail.creds.email;
+      } catch (e) { logger.error("meeting notes email failed", e && e.message); }
+    }
+    const recap = Object.assign({}, rec, { at: now, durMin, people, files, lines: lines.length, sentTo, via, emailed: sentTo > 0, text });
+    if (ms.exists) await db.collection("meetings").doc(mid).set({ callNotes: recap }, { merge: true });
+    for (const u of teamUids) {
+      await addNotification({ to: u, title: "Meeting notes: " + (m.title || "Meeting"), body: rec.actions.length ? rec.actions.length + " action item" + (rec.actions.length === 1 ? "" : "s") + (sentTo ? " · emailed to participants" : "") : "Summary and transcript are ready", link: "s-calendar:meet:" + mid, kind: "task", by: "Safewave video", at: admin.firestore.FieldValue.serverTimestamp() }).catch(() => {});
+    }
+    await roomRef.set({ lastSummaryAt: upto, summarizingAt: 0, summarizedAt: now }, { merge: true });
+    return { sent: sentTo, actions: rec.actions.length, by: rec.by };
+  } catch (e) {
+    await roomRef.set({ summarizingAt: 0 }, { merge: true }).catch(() => {});
+    throw e;
+  }
+}
+// End for everyone (or the last teammate leaving): write and send the notes now.
+exports.finishMeeting = onCall({ region: REGION, timeoutSeconds: 180, memory: "512MiB" }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const id = String((request.data || {}).id || "").replace(/[^\w-]/g, "").slice(0, 64);
+  const ms = await db.collection("meetings").doc(id).get();
+  if (!ms.exists) throw new HttpsError("not-found", "Meeting not found.");
+  const m = ms.data();
+  if (m.restricted && !(m.attendeeUids || []).includes(request.auth.uid)) {
+    const prof = await getProfile(request.auth.uid);
+    if (prof.role !== "superadmin") throw new HttpsError("permission-denied", "Not on this meeting.");
+  }
+  if ((request.data || {}).end) await db.collection("call_rooms").doc(id).set({ endedAt: Date.now() }, { merge: true });
+  // Give everyone's last captions a moment to land.
+  await new Promise((r) => setTimeout(r, 5000));
+  return await summarizeCall(id, "finish");
+});
+// Rooms that went quiet without anyone tapping End: once nobody has been in
+// for 3 minutes, send the notes.
+exports.sweepCalls = onSchedule({ schedule: "every 5 minutes", region: REGION, timeoutSeconds: 300, memory: "512MiB" }, async () => {
+  const now = Date.now();
+  const rooms = await db.collection("call_rooms").where("lastActive", ">=", now - 24 * 3600e3).get();
+  for (const r of rooms.docs) {
+    const d = r.data();
+    if (!((d.lastLogAt || 0) > (d.lastSummaryAt || 0))) continue;
+    const live = await r.ref.collection("peers").where("lastSeen", ">", now - 3 * 60e3).get();
+    if (live.docs.some((p) => p.data().status === "in")) continue;
+    try { await summarizeCall(r.id, "sweep"); } catch (e) { logger.error("sweepCalls", r.id, e && e.message); }
+  }
 });
 
 exports.videoView = onRequest({ region: REGION }, async (req, res) => {
