@@ -2421,7 +2421,7 @@ async function meetSaveFile(mid, name, type, buf) {
 function callTime(ms, tz) { return new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz || "America/New_York" }); }
 function callTranscript(m, lines, tz) {
   const head = (m.title || "Meeting") + " — " + new Date(lines.length ? lines[0].at : Date.now()).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: tz }) + "\n" +
-    "Transcript from live captions (each person's browser captions their own voice) plus the call chat.\n\n";
+    "Transcript from the call's captions (CC) plus the call chat.\n\n";
   return head + lines.map((l) => "[" + callTime(l.at, tz) + "] " + (l.kind === "chat" ? "(chat) " : "") + (l.name || "Someone") + ": " + (l.text || "") +
     (l.files && l.files.length ? (l.text ? " " : "") + l.files.map((f) => "[file: " + f.name + " " + f.url + "]").join(" ") : "")).join("\n") + "\n";
 }
@@ -2465,8 +2465,7 @@ function ruleMeetingNotes(m, people, lines, durMin) {
   const spoken = lines.filter((l) => l.kind === "speech").length, chats = lines.filter((l) => l.kind === "chat").length;
   return {
     summary: people.length + " " + (people.length === 1 ? "person" : "people") + " met for about " + durMin + " min (" + people.join(", ") + "). " +
-      spoken + " captioned lines and " + chats + " chat message" + (chats === 1 ? "" : "s") + " were recorded. These notes pull out likely action items and decisions automatically — the full transcript is attached." +
-      (process.env.ANTHROPIC_API_KEY ? "" : " (A written AI summary turns on once the ANTHROPIC_API_KEY secret is added.)"),
+      spoken + " captioned lines and " + chats + " chat message" + (chats === 1 ? "" : "s") + " were recorded. These notes pull out likely action items and decisions automatically — the full caption transcript is attached.",
     decisions, actions: actions.slice(0, 15), topics: [], by: "rules",
   };
 }

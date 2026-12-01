@@ -10831,7 +10831,7 @@ function meetNotesHTML(m){const n=m.callNotes||{};const at=n.at?new Date(n.at).t
   return h+'</div>'}
 function meetTranscriptText(m,lines){const tz=m.tz||undefined;const tm=ms=>new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:tz});
   return (m.title||'Meeting')+' — '+new Date(lines.length?lines[0].at:Date.parse(m.start)).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:tz})+'\n'
-    +'Transcript from live captions (each person\'s browser captions their own voice) plus the call chat.\n\n'
+    +'Transcript from the call\'s captions (CC) plus the call chat.\n\n'
     +lines.map(l=>'['+tm(l.at)+'] '+(l.kind==='chat'?'(chat) ':'')+(l.name||'Someone')+': '+(l.text||'')+((l.files||[]).length?(l.text?' ':'')+l.files.map(f=>'[file: '+f.name+' '+f.url+']').join(' '):'')).join('\n')+'\n'}
 function meetDownloadTranscript(id){const m=MEETINGS.find(x=>x.id===id);if(!m)return;if(!hasFirestore()){toast('Transcripts need the live Command Center');return}
   firebase.firestore().collection('call_rooms').doc(id).collection('log').orderBy('at').get().then(snap=>{
