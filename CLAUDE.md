@@ -124,7 +124,11 @@ pulse, feedback, and an in-app AI assistant ("Ask Safewave").
   transaction (`buildEditArray`); `persistProject`/`persistBuild` never write those
   fields, so a stale screen can't overwrite what others posted.
   Home / My Work cards carry an exact `link` (`deepOpen`): Build task, ticket,
-  CRM account, investor, data-room row (`s-raise:dataroom:<id>`).
+  CRM account, investor, data-room row (`s-raise:dataroom:<id>`), raise task (`s-raise:task:<id>`).
+  **Raise tasks** open a thread (`openRaiseTaskView`): notes, feedback and files posted
+  append-only to `raise_tasks/{id}.updates` (arrayUnion), files in Storage `raise/<task>/<random>/`
+  (unlisted, not Jared); posting alerts the owner, the assigner and anyone who posted
+  (alert text stays generic — notifications are team-readable).
 - **Calendar** (menu, above Enterprise; `s-calendar`): one `meetings/{id}` record per
   meeting — type (enterprise/internal/investor/engineering/other), optional linked
   account, start/`durMin`/`tz`, organizer, `attendees` (+ `attendeeUids`), external

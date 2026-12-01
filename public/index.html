@@ -521,6 +521,16 @@ input[type=date]{color-scheme:dark}
 .c-msg.editing{width:100%}.c-edit{width:100%;max-width:560px}.c-edit textarea{width:100%;min-height:44px;resize:none;font:inherit;font-size:14px;line-height:1.4}
 .c-edit-bar{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:6px}.c-edit-bar .d{margin-right:auto;font-size:11.5px}
 .c-edit-bar .btn{width:auto;padding:6px 14px}
+.rt-row:hover .t{color:var(--wave)}
+.rt-last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.rt-thread{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;padding:2px 0}
+.rt-post{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;max-width:92%;align-self:flex-start}
+.rt-post.me{align-self:flex-end;background:var(--wave-dim);border-color:transparent}
+.rt-post .meta{font-size:12px;color:var(--muted);margin-bottom:2px}.rt-post .meta b{color:var(--text)}
+.rt-tx{white-space:pre-wrap;overflow-wrap:anywhere}
+.rt-compose{margin-top:12px;display:grid;gap:8px}
+.rt-chips{display:flex;flex-wrap:wrap;gap:6px}.rt-chips:empty{display:none}
+.rt-chip{font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:3px 8px}.rt-chip a{cursor:pointer;color:var(--muted);margin-left:4px}
 .mv-notes{margin-top:14px;border:1px solid var(--line);border-radius:var(--r);padding:14px;background:var(--surface)}
 .mv-notes ul{margin:4px 0 0 18px;display:grid;gap:4px}
 .mv-nh{font-family:var(--font-m);font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-top:12px}
@@ -1584,6 +1594,7 @@ h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
   </div>
 </div>
 
+<div class="sheet" id="sh-rtview" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="rtv-body"></div></div>
 <div class="sheet" id="sh-raisetask" onclick="if(event.target===this)closeSheets()">
   <div class="sheet-body">
     <div class="grab"></div>
@@ -7336,6 +7347,7 @@ function deepOpen(link){const p=link.split(':'),scr=p[0],a=p[1]||'',b=p.slice(2)
   if(scr==='s-raise'){meetOpenId=null;
     if(a==='investor'&&b&&findAcct(b)){openInvestor(b);return}
     if(a==='dataroom'){raiseSec='dataroom';raiseAcctId=null;const it=b&&(DR||[]).find(x=>x.id===b);if(it)drOpen[it.folder]=true;goto('s-raise');if(it)later(()=>{deepFlash('dr-'+b);const up=document.querySelector('#dr-'+b+' .dr-up');if(up)up.classList.add('deep-hit')});return}
+    if(a==='task'&&b){raiseSec='overview';raiseAcctId=null;goto('s-raise');later(()=>openRaiseTaskView(b));return}
     if(a==='meeting'){raiseSec='meetings';if(b&&RAISE_MEETINGS.some(m=>m.id===b))meetOpenId=b}
     else if(RAISE_SECS.some(x=>x[0]===a))raiseSec=a;
     goto('s-raise');return}
@@ -9117,7 +9129,7 @@ function collectTasks(){const out=[];const t=todayMs();
   // The raise — only loaded for the finance group, so only they ever see these.
   if(typeof canFundraise==='function'&&canFundraise()){
     if(typeof nextRaiseSync==='function'&&nextRaiseSync()===ymdLocal(new Date())&&CURRENT_USER)out.push({who:CURRENT_USER.name||'',title:'Raise sync today'+(RAISE.meetTime?' at '+RAISE.meetTime:'')+' — open Fundraising → Meetings',dueMs:t,screen:'s-raise',link:'s-raise:meetings',kind:'Raise',overdue:false});
-    (RAISE_TASKS||[]).forEach(x=>{const dm=dayMs(x.due);out.push({who:x.ownerName||'',title:x.title+(x.investorName?' — '+x.investorName:''),dueMs:dm,screen:'s-raise',link:x.investorId?'s-raise:investor:'+x.investorId:'s-raise:overview',kind:'Raise',raiseTaskId:x.id,overdue:dm!=null&&dm<t})});
+    (RAISE_TASKS||[]).forEach(x=>{const dm=dayMs(x.due);out.push({who:x.ownerName||'',title:x.title+(x.investorName?' — '+x.investorName:''),dueMs:dm,screen:'s-raise',link:'s-raise:task:'+x.id,kind:'Raise',raiseTaskId:x.id,overdue:dm!=null&&dm<t})});
     (CRMA||[]).filter(a=>a.board==='Fundraise'&&a.dueAt&&!['Wired','Passed'].includes(raiseStageOf(a))).forEach(a=>{const dm=dayMs(a.dueAt);out.push({who:a.nextOwner||a.owner||'',title:(a.nextStep?a.nextStep+' — ':'Investor follow-up: ')+displayName(a),dueMs:dm,screen:'s-raise',link:'s-raise:investor:'+a.id,kind:'Raise',overdue:dm!=null&&dm<t})});
     const soon=t+14*864e5;(DR||[]).filter(it=>!drReady(it)&&it.due).forEach(it=>{const dm=dayMs(it.due);if(dm==null||dm>soon)return;
       drOwners(it.who).forEach(w=>out.push({who:w,title:'Data room: '+it.title,dueMs:dm,screen:'s-raise',link:'s-raise:dataroom:'+it.id,kind:'Raise',overdue:dm<t}))});
@@ -9857,13 +9869,15 @@ let raiseAcctId=null;
    rest of the team never sees investor names in task titles. */
 let RAISE_TASKS=[],raiseTasksUnsub=null,rtPrefillInvestor='';
 function subscribeRaiseTasks(){if(!hasFirestore()||!canFundraise())return;try{if(raiseTasksUnsub)raiseTasksUnsub();
-  raiseTasksUnsub=firebase.firestore().collection('raise_tasks').where('status','==','open').onSnapshot(qs=>{RAISE_TASKS=qs.docs.map(d=>Object.assign({id:d.id},d.data()));refreshPulse();raiseRerender()},()=>{})}catch(e){}}
+  raiseTasksUnsub=firebase.firestore().collection('raise_tasks').where('status','==','open').onSnapshot(qs=>{RAISE_TASKS=qs.docs.map(d=>Object.assign({id:d.id},d.data()));refreshPulse();raiseRerender();rtThreadRefresh()},()=>{})}catch(e){}}
 function raisePeople(){const ppl=(TEAM||[]).filter(t=>financeAllowed(t));return ppl.length?ppl:[{name:(CURRENT_USER&&CURRENT_USER.name)||'Me',email:(CURRENT_USER&&CURRENT_USER.email)||''}]}
 function raiseTasksCard(){const list=(RAISE_TASKS||[]).slice().sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));const today=new Date().toISOString().slice(0,10);
   let h='<div class="card"><div class="sec-head"><h2>Raise tasks</h2><span class="pill '+(list.length?'wave':'dim')+'">'+list.length+' open</span></div>'
     +'<div class="d" style="margin-bottom:10px">Assign raise work to Trey (or anyone in the finance group). It lands on their Today list, in their 7 am email, and alerts them.</div>';
   h+=list.length?list.map(x=>{const late=x.due&&x.due<today;const dl=x.due?new Date(x.due+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
-    return '<div class="row" style="gap:10px;padding:9px 0;border-top:1px solid var(--line);align-items:flex-start"><div class="grow" style="min-width:0"><div class="t" style="font-size:14px">'+esc(x.title)+'</div><div class="d">'+[esc(x.ownerName||'Unassigned'),x.investorName?'<a onclick="openInvestor(\''+esc(x.investorId||'')+'\')" style="color:var(--wave);cursor:pointer">'+esc(x.investorName)+'</a>':'',x.createdBy?'from '+esc(x.createdBy):''].filter(Boolean).join(' · ')+'</div></div>'
+    const ups=x.updates||[],lu=ups[ups.length-1];
+    return '<div class="row rt-row" tabindex="0" onclick="openRaiseTaskView(\''+esc(x.id)+'\')" style="gap:10px;padding:9px 0;border-top:1px solid var(--line);align-items:flex-start;cursor:pointer"><div class="grow" style="min-width:0"><div class="t" style="font-size:14px">'+esc(x.title)+'</div>'+'<div class="d">'+[esc(x.ownerName||'Unassigned'),x.investorName?'<a onclick="event.stopPropagation();openInvestor(\''+esc(x.investorId||'')+'\')" style="color:var(--wave);cursor:pointer">'+esc(x.investorName)+'</a>':'',x.createdBy?'from '+esc(x.createdBy):''].filter(Boolean).join(' · ')+'</div>'
+      +(lu?'<div class="d rt-last">💬 '+ups.length+' · <b>'+esc((lu.by||'').split(' ')[0])+':</b> '+esc(lu.text||((lu.files||[]).length?'📎 '+lu.files[0].name:''))+'</div>':'')+'</div>'
       +(dl?'<span class="pill '+(late?'amber':'dim')+'">'+(late?'Overdue · ':'')+esc(dl)+'</span>':'')
       +'<button class="btn ghost" style="width:auto;padding:6px 12px;font-size:13px;margin:0" onclick="doneRaiseTask(\''+x.id+'\',event)">✓ Done</button></div>'}).join(''):'<div class="d" style="color:var(--faint);padding:4px 0 8px">No open raise tasks.</div>';
   h+='<button class="btn" style="margin-top:10px" onclick="openRaiseTask()">＋ Assign a raise task</button></div>';return h}
@@ -9886,6 +9900,64 @@ function doneRaiseTask(id,ev){if(ev)ev.stopPropagation();const x=(RAISE_TASKS||[
   if(hasFirestore())firebase.firestore().collection('raise_tasks').doc(id).set({status:'done',doneAt:new Date().toISOString(),doneBy:(CURRENT_USER&&CURRENT_USER.name)||''},{merge:true}).catch(()=>{});
   if(x&&x.createdByUid&&x.createdByUid!==(CURRENT_USER&&CURRENT_USER.uid))notify(x.createdByUid,'Raise task done',((CURRENT_USER&&CURRENT_USER.name)||'Teammate')+' finished a raise task — see Fundraise','s-raise:overview');
   refreshPulse();if(raiseOn()&&!raiseAcctId)renderRaise();toast('✓ Done')}
+/* ---- One raise task: notes, feedback and files back and forth. Posts are
+   append-only on the task (updates[], arrayUnion) and alert the other people on
+   it. Alerts stay generic — notifications are readable team-wide. Files go to
+   unlisted Storage paths (raise/<task>/<random>/) recorded only on the task. ---- */
+let rtvId=null,rtvFiles=[],RT_EXTRA={};
+function rtFind(id){return (RAISE_TASKS||[]).find(t=>t.id===id)||RT_EXTRA[id]||null}
+function openRaiseTaskView(id){rtvId=id;rtvFiles=[];closeSheets();renderRaiseTaskView();openSheet('sh-rtview');
+  if(!rtFind(id)&&hasFirestore())firebase.firestore().collection('raise_tasks').doc(id).get().then(sn=>{if(sn.exists){RT_EXTRA[id]=Object.assign({id:id},sn.data());if(rtvId===id)renderRaiseTaskView()}}).catch(()=>{})}
+function rtWhen(iso){const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+function rtPostHTML(u){const me=u.uid&&u.uid===(CURRENT_USER&&CURRENT_USER.uid);
+  return '<div class="rt-post'+(me?' me':'')+'"><div class="meta"><b>'+esc(u.by||'Teammate')+'</b> · '+esc(rtWhen(u.at))+'</div>'+(u.text?'<div class="rt-tx">'+esc(u.text)+'</div>':'')
+    +((u.files||[]).length?'<div class="upd-files">'+u.files.map(f=>/^image\//.test(f.type||'')?'<a href="'+esc(f.url)+'" target="_blank" rel="noopener"><img src="'+esc(f.url)+'" alt="'+esc(f.name)+'"></a>':'<a href="'+esc(f.url)+'" target="_blank" rel="noopener" class="upd-file">📎 '+esc(f.name)+'</a>').join('')+'</div>':'')+'</div>'}
+function rtThreadHTML(x){const us=(x&&x.updates)||[];return us.length?us.map(rtPostHTML).join(''):'<div class="d" style="color:var(--faint);padding:6px 0">No notes yet. Post progress, questions, feedback or a draft — '+esc(rtOther(x)||'the other person')+' gets an alert.</div>'}
+function rtOther(x){if(!x)return'';const me=(CURRENT_USER&&CURRENT_USER.name)||'';return x.ownerName&&x.ownerName!==me?x.ownerName:(x.createdBy&&x.createdBy!==me?x.createdBy:'')}
+function renderRaiseTaskView(){const el=document.getElementById('rtv-body');if(!el)return;const x=rtFind(rtvId);
+  if(!x){el.innerHTML='<div class="grab"></div><div class="empty"><div class="t">Loading the task…</div></div>';return}
+  const ro=isObserver()||!canFundraise(),done=x.status==='done';const today=new Date().toISOString().slice(0,10);const late=!done&&x.due&&x.due<today;
+  const dl=x.due?new Date(x.due+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'';
+  let h='<div class="grab"></div><div class="row" style="gap:6px;flex-wrap:wrap"><span class="pill wave">RAISE TASK</span>'+(done?'<span class="pill good">DONE</span>':late?'<span class="pill amber">OVERDUE</span>':'')+'</div>'
+    +'<h1 style="font-size:20px;margin:10px 0 6px">'+esc(x.title)+'</h1>'
+    +'<div class="mv-kv"><div class="kv"><span>Owner</span><b>'+esc(x.ownerName||'Unassigned')+'</b></div><div class="kv"><span>From</span><b>'+esc(x.createdBy||'—')+'</b></div>'
+    +(dl?'<div class="kv"><span>Due</span><b>'+esc(dl)+'</b></div>':'')
+    +(x.investorName?'<div class="kv"><span>Investor</span><b><a style="color:var(--wave);cursor:pointer" onclick="closeSheets();openInvestor(\''+esc(x.investorId||'')+'\')">'+esc(x.investorName)+' ›</a></b></div>':'')+'</div>'
+    +'<div class="sec-head" style="margin-top:14px"><h2>Notes &amp; files</h2><span class="pill dim" id="rtv-count">'+((x.updates||[]).length)+'</span></div>'
+    +'<div id="rtv-thread" class="rt-thread">'+rtThreadHTML(x)+'</div>';
+  if(!ro)h+='<div class="rt-compose"><textarea class="field" id="rtv-text" placeholder="Add an update, feedback or a question…" style="min-height:70px;resize:vertical;font-family:var(--font-b)"></textarea>'
+    +'<div id="rtv-files" class="rt-chips"></div><input type="file" id="rtv-file" multiple style="display:none" onchange="rtFilesPicked(this)">'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost" style="flex:0 0 auto;width:auto" onclick="document.getElementById(\'rtv-file\').click()">📎 Attach</button><button class="btn" id="rtv-post" style="flex:1 1 160px" onclick="postRaiseTaskUpdate()">Post'+(rtOther(x)?' · alerts '+esc(rtOther(x).split(' ')[0]):'')+'</button></div></div>';
+  if(!ro)h+='<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">'+(done?'<button class="btn ghost" style="flex:1 1 140px" onclick="reopenRaiseTask(\''+esc(x.id)+'\')">Reopen</button>':'<button class="btn ghost" style="flex:1 1 140px" onclick="doneRaiseTask(\''+esc(x.id)+'\');closeSheets()">✓ Mark done</button>')+'</div>';
+  h+='<button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Close</button>';
+  el.innerHTML=h;rtChips();const th=document.getElementById('rtv-thread');if(th)th.scrollTop=th.scrollHeight}
+function rtThreadRefresh(){const sh=document.getElementById('sh-rtview');if(!sh||!sh.classList.contains('on'))return;const x=rtFind(rtvId),th=document.getElementById('rtv-thread');if(!x||!th)return;
+  const atEnd=th.scrollTop+th.clientHeight>=th.scrollHeight-20;th.innerHTML=rtThreadHTML(x);const c=document.getElementById('rtv-count');if(c)c.textContent=(x.updates||[]).length;if(atEnd)th.scrollTop=th.scrollHeight}
+function rtChips(){const el=document.getElementById('rtv-files');if(!el)return;el.innerHTML=rtvFiles.map((f,i)=>'<span class="rt-chip">📎 '+esc(f.name)+' <a onclick="rtvFiles.splice('+i+',1);rtChips()">×</a></span>').join('')}
+function rtFilesPicked(inp){Array.prototype.slice.call(inp.files||[]).forEach(f=>{if(f.size>50*1024*1024){toast(f.name+' is over 50 MB');return}if(rtvFiles.length<8)rtvFiles.push(f)});inp.value='';rtChips()}
+async function postRaiseTaskUpdate(){const x=rtFind(rtvId);if(!x)return;const ta=document.getElementById('rtv-text');const text=(ta&&ta.value||'').trim();
+  if(!text&&!rtvFiles.length){toast('Write a note or attach a file');return}
+  const btn=document.getElementById('rtv-post');if(btn){btn.disabled=true;btn.textContent=rtvFiles.length?'Uploading…':'Posting…'}
+  try{let files=[];
+    if(rtvFiles.length){if(!(hasFirestore()&&firebase.storage)){throw new Error('Files need the live Command Center')}
+      const rnd=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10);
+      for(const f of rtvFiles){const safe=String(f.name||'file').replace(/[^\w.\- ]+/g,'_').slice(-100);
+        const sn=await firebase.storage().ref('raise/'+x.id+'/'+rnd()+'/'+safe).put(f,{contentType:f.type||'application/octet-stream'});
+        files.push({name:f.name,type:f.type||'',size:f.size,url:await sn.ref.getDownloadURL()})}}
+    const me=(CURRENT_USER&&CURRENT_USER.name)||'Teammate',uid=(CURRENT_USER&&CURRENT_USER.uid)||'';
+    const item={id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),by:me,uid:uid,text:text.slice(0,4000),at:new Date().toISOString()};if(files.length)item.files=files;
+    x.updates=(x.updates||[]).concat([item]);rtThreadRefresh();
+    await buildAppend('raise_tasks',x.id,'updates',item);
+    if(hasFirestore())firebase.firestore().collection('raise_tasks').doc(x.id).set({lastUpdateAt:item.at,lastUpdateBy:me},{merge:true}).catch(()=>{});
+    // Everyone on the task hears about it: the owner, whoever assigned it, and anyone who has posted.
+    const to=[];[x.owner||uidForName(x.ownerName),x.createdByUid].concat((x.updates||[]).map(u=>u.uid)).forEach(u=>{if(u&&u!==uid&&to.indexOf(u)<0)to.push(u)});
+    to.forEach(u=>notify(u,'Raise task update from '+me.split(' ')[0],files.length?(text?'A note and '+files.length+' file'+(files.length>1?'s':''):files.length+' file'+(files.length>1?'s':''))+' — open Fundraise to see it':'New note — open Fundraise to see it','s-raise:task:'+x.id,{kind:'task'}));
+    if(ta)ta.value='';rtvFiles=[];rtChips();toast(to.length?'✓ Posted — '+to.length+' alerted':'✓ Posted');raiseRerender()}
+  catch(e){toast('Couldn’t post — '+((e&&(e.code||e.message))||'try again'))}
+  finally{if(btn){btn.disabled=false;btn.textContent='Post'+(rtOther(x)?' · alerts '+rtOther(x).split(' ')[0]:'')}}}
+function reopenRaiseTask(id){const x=rtFind(id);if(!x)return;x.status='open';if(!(RAISE_TASKS||[]).some(t=>t.id===id))RAISE_TASKS.push(x);
+  if(hasFirestore())firebase.firestore().collection('raise_tasks').doc(id).set({status:'open',reopenedAt:new Date().toISOString()},{merge:true}).catch(()=>{});
+  renderRaiseTaskView();raiseRerender();refreshPulse();toast('Reopened')}
 function raiseOn(){const el=document.getElementById('s-raise');return !!(el&&el.classList.contains('on'))}
 function raiseRerender(){if(raiseOn()&&!raiseAcctId)renderRaise()}
 function renderRaise(){const body=document.getElementById('raise-body');if(!body)return;
