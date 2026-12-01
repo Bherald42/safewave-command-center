@@ -144,7 +144,10 @@ pulse, feedback, and an in-app AI assistant ("Ask Safewave").
   someone lets them in. Screen share, chat, raised hand, live captions (Web Speech, each
   browser captions its own mic) ride an RTCDataChannel. The screen is its own video
   channel (audio, camera, screen transceivers in that order), so a sharer's camera stays
-  in the lineup. **Meeting notes:** each person saves their OWN finished caption lines and
+  in the lineup. **Captions (CC)** are one switch for the whole room (`setCC`, `{t:'cc'}` on
+the data channel) and speech recognition runs ONLY while CC is on, and never on phones
+(`MOBILE`: on iPhone/Android it grabs the mic and breaks call audio; phones still see
+others' captions). **Meeting notes:** each person saves their OWN finished caption lines and
   chat messages (with files: Storage `meet/<id>/`, guests upload via `meetGuest`) to
   `call_rooms/{id}/log` (create-only, own `uid`); `summarizeCall` (End for everyone →
   `finishMeeting`, the last teammate leaving, or `sweepCalls` every 5 min once the room is

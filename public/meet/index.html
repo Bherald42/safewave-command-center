@@ -205,7 +205,7 @@ body.mini .tile .nm{font-size:11px;padding:2px 6px}
 
 <!-- Call -->
 <section id="call" hidden>
-  <div class="top"><img class="tlogo" src="/brand/safewave-logo-light.png" alt="Safewave"><span class="tdiv"></span><div class="ttl" id="c-title"></div><span class="recpill" id="c-rec" title="Captions and chat are saved; notes with action items are emailed to participants after the meeting"><i></i>Notes on</span><div class="clock" id="c-clock"></div><div class="sp"></div><div class="clock" id="c-count"></div><button class="btn sm" type="button" id="c-min" hidden>Minimize</button></div>
+  <div class="top"><img class="tlogo" src="/brand/safewave-logo-light.png" alt="Safewave"><span class="tdiv"></span><div class="ttl" id="c-title"></div><span class="recpill" id="c-rec" title="Captions are on for everyone and saved to the meeting notes" hidden><i></i>CC on</span><div class="clock" id="c-clock"></div><div class="sp"></div><div class="clock" id="c-count"></div><button class="btn sm" type="button" id="c-min" hidden>Minimize</button></div>
   <div class="mid">
     <div id="stage"></div>
     <div id="caps" aria-live="polite"></div>
@@ -250,7 +250,7 @@ body.mini .tile .nm{font-size:11px;padding:2px 6px}
    (DTLS-SRTP encrypted); the screen rides its own video channel so the
    sharer's camera stays in the lineup. Chat, captions, mute state and
    raised hands ride an RTCDataChannel. For the meeting notes each person
-   also saves their OWN caption lines and chat messages (with any files)
+   saves their OWN caption lines (only while CC is on) and chat messages (with any files)
    to call_rooms/{m}/log; when the meeting ends the backend summarizes it
    and emails the notes + action items to the participants.
    ================================================================ */
@@ -291,7 +291,7 @@ function setCam(on){
     var nt=s.getVideoTracks()[0];S.stream.addTrack(nt);eachPeer(function(p){p.vs&&p.vs.replaceTrack(nt)});refreshSelf();
   }).catch(function(){S.cam=false;toast("Couldn't start your camera — check the browser's camera permission.");refreshSelf()});
 }
-function setMic(on){S.mic=on;LS('sw_meet_mic',on?'1':'0');var t=micTrack();if(t)t.enabled=on;if(!t&&on){toast("No microphone — check the browser's microphone permission.");S.mic=false}S.mic?capStart():capStop();broadcastState();refreshSelf()}
+function setMic(on){S.mic=on;LS('sw_meet_mic',on?'1':'0');var t=micTrack();if(t)t.enabled=on;if(!t&&on){toast("No microphone — check the browser's microphone permission.");S.mic=false}S.mic&&S.cc?capStart():capStop();broadcastState();refreshSelf()}
 
 /* ---------------- pre-join ---------------- */
 function prePreview(){
@@ -437,7 +437,7 @@ function applyBitrates(){var n=Object.keys(S.peers).length;var cam=S.screen?3000
   eachPeer(function(P){cap(P.vs,cam);cap(P.ss,1500000)})}
 
 /* ---------------- data channel: state, chat, captions ---------------- */
-function bindDc(P,dc){P.dc=dc;dc.onopen=function(){sendState(P)};dc.onmessage=function(e){var x;try{x=JSON.parse(e.data)}catch(er){return}onData(P,x)}}
+function bindDc(P,dc){P.dc=dc;dc.onopen=function(){sendState(P);if(S.cc)dcSend(P,{t:'cc',on:true})};dc.onmessage=function(e){var x;try{x=JSON.parse(e.data)}catch(er){return}onData(P,x)}}
 function dcSend(P,o){try{if(P.dc&&P.dc.readyState==='open')P.dc.send(JSON.stringify(o))}catch(e){}}
 function broadcast(o){eachPeer(function(P){dcSend(P,o)})}
 function myState(){return{t:'state',name:S.name,mic:S.mic&&!!micTrack(),cam:!!(S.cam&&camTrack()),screen:!!S.screen,hand:S.hand}}
@@ -447,18 +447,22 @@ function onData(P,x){
   if(x.t==='state'){P.st=x;renderStage();renderPeople()}
   else if(x.t==='chat'){addChat(nameOf(P.id),String(x.text||'').slice(0,1000),false,x.files)}
   else if(x.t==='cap'){showCap(P.id,nameOf(P.id),x.text,x.final)}
+  else if(x.t==='cc'){setCC(!!x.on,nameOf(P.id))}
   else if(x.t==='end'){end('The meeting has ended',nameOf(P.id)+' ended the meeting for everyone. Notes and action items will be emailed to participants.',false)}
 }
 function nameOf(id){if(id===S.selfId)return S.name;var P=S.peers[id];return(P&&P.st&&P.st.name)||(S.roster[id]&&S.roster[id].name)||'Guest'}
 
-/* Transcript + captions: for the whole call, each browser that can transcribes
-   its own mic. Finished lines go to the meeting notes log; every line is shared
-   so anyone with CC on sees captions. */
-var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function capStart(){if(!SR||!S.mic||S.rec||S.srOff||S.status!=='in')return;var r=new SR();S.rec=r;r.continuous=true;r.interimResults=true;r.lang=navigator.language||'en-US';
+/* Captions (CC): one switch for the whole room. While it's on, each computer
+   browser that can captions its own mic and shares the lines; finished lines go
+   to the meeting notes log. Phones never run speech recognition — on iPhone and
+   Android it takes over the microphone and breaks the call audio — but they see
+   everyone else's captions. */
+var MOBILE=/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+var SR=MOBILE?null:(window.SpeechRecognition||window.webkitSpeechRecognition);
+function capStart(){if(!SR||!S.cc||!S.mic||S.rec||S.srOff||S.status!=='in')return;var r=new SR();S.rec=r;r.continuous=true;r.interimResults=true;r.lang=navigator.language||'en-US';
   r.onresult=function(e){for(var i=e.resultIndex;i<e.results.length;i++){var t=e.results[i][0].transcript.trim();if(!t)continue;var fin=e.results[i].isFinal;showCap(S.selfId,'You',t,fin);broadcast({t:'cap',text:t.slice(0,400),final:fin});if(fin&&t.length>1)logEntry({kind:'speech',text:t.slice(0,2000)})}};
-  r.onend=function(){if(S.rec===r){S.rec=null;if(S.mic&&S.status==='in')setTimeout(capStart,r.__err?2500:250)}};
-  r.onerror=function(e){r.__err=e.error!=='no-speech';if(e.error==='not-allowed'||e.error==='service-not-allowed'){S.srOff=true;S.rec=null;toast("This browser won't transcribe your voice, so the notes won't include what you say. Chrome, Edge or Safari can.")}};
+  r.onend=function(){if(S.rec===r){S.rec=null;if(S.cc&&S.mic&&S.status==='in')setTimeout(capStart,r.__err?2500:250)}};
+  r.onerror=function(e){r.__err=e.error!=='no-speech';if(e.error==='not-allowed'||e.error==='service-not-allowed'){S.srOff=true;S.rec=null;toast("This browser won't caption your voice — you'll still see everyone else's captions.")}};
   try{r.start()}catch(e){S.rec=null}}
 function logEntry(o){if(!S.transport||!S.transport.log||S.status!=='in')return;try{var p=S.transport.log(o);if(p&&p.catch)p.catch(function(){})}catch(e){}}
 function capStop(){var r=S.rec;S.rec=null;if(r)try{r.stop()}catch(e){}}
@@ -467,7 +471,11 @@ function showCap(id,name,text,fin){CAPS[id]={name:name,text:text,at:Date.now(),f
 function renderCaps(){var el=$('caps');if(!S.cc){el.innerHTML='';return}var now=Date.now();
   el.innerHTML=Object.keys(CAPS).filter(function(k){return now-CAPS[k].at<(CAPS[k].fin?6000:9000)}).sort(function(a,b){return CAPS[a].at-CAPS[b].at}).slice(-3).map(function(k){var c=CAPS[k];return'<div><b>'+esc(c.name)+'</b>'+(c.fin?esc(c.text):'<i>'+esc(c.text)+'</i>')+'</div>'}).join('')}
 setInterval(renderCaps,1000);
-function ccBtn(){var b=$('b-cc');b.className='cb'+(S.cc?' onst':'');b.setAttribute('aria-pressed',S.cc?'true':'false')}
+function ccBtn(){var b=$('b-cc');b.className='cb'+(S.cc?' onst':'');b.setAttribute('aria-pressed',S.cc?'true':'false');$('c-rec').hidden=!S.cc}
+function setCC(on,by){if(S.cc===on)return;S.cc=on;ccBtn();
+  if(on){capStart();if(by)toast(by+' turned on captions — they’re saved to the meeting notes.');else if(!SR)toast("Captions are on for everyone. "+(MOBILE?"Phones can't caption their own voice":"This browser can't caption your voice")+", but you'll see everyone else's.")}
+  else{capStop();CAPS={};if(by)toast(by+' turned off captions.')}
+  renderCaps();if(!by)broadcast({t:'cc',on:on})}
 
 /* ---------------- speaking indicator ---------------- */
 var AC=null;
@@ -605,7 +613,7 @@ $('side-x').onclick=function(){S.side='';$('side').hidden=true;renderStage()};
 $('b-mic').onclick=function(){setMic(!S.mic)};
 $('b-cam').onclick=function(){setCam(!S.cam).then(function(){bar()})};
 $('b-hand').onclick=function(){S.hand=!S.hand;refreshSelf()};
-$('b-cc').onclick=function(){S.cc=!S.cc;ccBtn();if(!S.cc){CAPS={}}renderCaps()};
+$('b-cc').onclick=function(){setCC(!S.cc)};
 $('b-share').onclick=function(){
   if(S.screen){stopShare();return}
   navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15}},audio:false}).then(function(s){
@@ -640,7 +648,6 @@ function enterCall(){
   show('call');$('c-title').textContent=(S.meet&&S.meet.title)||'Meeting';S.startedAt=Date.now();
   if(S.stream&&micTrack()){var t=micTrack();t.enabled=S.mic;selfMeter=meter(new MediaStream([t]))}
   bar();renderStage();renderPeople();renderCount();
-  if(!SR)toast("This browser can't transcribe your voice, so the meeting notes won't include what you say. Chrome, Edge or Safari can.");else capStart();
   Object.keys(S.roster).forEach(function(id){var p=S.roster[id];if(p.status==='in'&&!S.peers[id]&&S.selfId<id)connect(id,true)});
 }
 setInterval(function(){if(S.status!=='in'||!S.startedAt)return;var s=Math.floor((Date.now()-S.startedAt)/1000);$('c-clock').textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2)},1000);
@@ -656,7 +663,7 @@ function boot(){
     var endpoint='https://us-central1-'+app.options.projectId+'.cloudfunctions.net/meetGuest';
     S.transport=GuestTransport(endpoint);
     $('pre-eb').textContent="You're invited";$('pre-name').hidden=false;$('pre-name').value=LS('sw_meet_name')||'';
-    $('pre-note').textContent='No download or account needed. Your camera and microphone connect directly to the others in the call. Live captions and chat are saved, and meeting notes with action items are emailed to participants afterward.';
+    $('pre-note').textContent='No download or account needed. Your camera and microphone connect directly to the others in the call. When captions (CC) are on, they’re saved with the chat to the meeting notes emailed afterward.';
     S.transport.call({a:'info'}).then(function(j){S.meet=j;$('pre-title').textContent=j.title;$('pre-when').textContent=whenText(j);
       if(j.cancelled){preErr('This meeting was cancelled.');return}
       if(!j.open){preErr('This meeting room opens an hour before the start time.');return}
@@ -671,7 +678,7 @@ function boot(){
         S.meet=r[0].data();S.name=(r[1]&&r[1].exists&&r[1].data().name)||u.displayName||(u.email||'').split('@')[0]||'Teammate';
         $('pre-title').textContent=S.meet.title||'Meeting';$('pre-when').textContent=whenText(S.meet);
         $('pre-eb').textContent='Safewave video · joining as '+S.name;
-        $('pre-note').textContent='Live captions and chat are saved, and meeting notes with action items are emailed to participants afterward.';
+        $('pre-note').textContent='Turn on CC in the call to caption it for everyone. Captions and chat are saved to the meeting notes emailed to participants afterward.';
         if(S.meet.status==='cancelled'){preErr('This meeting was cancelled.');return}
         S.transport=TeamTransport(db,u);$('pre-join').disabled=false;
         if(Q.get('autojoin')==='1')media.then(function(){$('pre-form').requestSubmit()});
