@@ -50,11 +50,15 @@ service cloud.firestore {
 
     // Tab activity: each person writes only their own live status and daily
     // per-tab totals; only Brad (the super-admin email) can read them.
+    // Tab activity on the Users screen: readable by Brad and Trey only.
+    function canSeeUsers() {
+      return isSuperEmail() || (signedIn() && request.auth.token.email == 'trevon@safewavetech.com');
+    }
     match /user_activity/{uid} {
-      allow read: if isSuperEmail();
+      allow read: if canSeeUsers();
       allow write: if signedIn() && request.auth.uid == uid;
       match /days/{day} {
-        allow read: if isSuperEmail();
+        allow read: if canSeeUsers();
         allow write: if signedIn() && request.auth.uid == uid;
       }
     }
