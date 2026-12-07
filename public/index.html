@@ -493,6 +493,9 @@ input[type=date]{color-scheme:dark}
 .tact-bar i{display:block;height:100%;background:var(--wave-dim);border-radius:5px}
 .tact-bar i b{display:block;height:100%;background:var(--wave);border-radius:5px}
 .tact-detail{padding:4px 0 6px}.tact-tabs{min-width:520px}
+.tact-card{border-top:1px solid var(--line);padding:12px 0}
+.tact-nums{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 2px;font-size:13.5px;color:var(--muted)}.tact-nums b{color:var(--text);font-size:16px}
+.tact-tabs.tact-m{min-width:0;width:100%;margin-top:8px;font-size:13px}.tact-m td{padding:5px 4px}.tact-m .tact-bar{min-width:70px}
 .place-tag{font-weight:500;color:var(--muted);font-size:.86em;white-space:nowrap}
 .globe-wrap{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px;align-items:start}
 @media (max-width:860px){.globe-wrap{grid-template-columns:minmax(0,1fr)}}
@@ -8330,7 +8333,7 @@ function renderUsers(){
 }
 function renderUsersList(){
   const body=document.getElementById('users-screen-body');if(!body)return;
-  const sub=document.getElementById('users-sub');if(sub)sub.textContent=USERS_ADMIN.length+' teammate'+(USERS_ADMIN.length===1?'':'s')+' · only you can see this';
+  const sub=document.getElementById('users-sub');if(sub)sub.textContent=USERS_ADMIN.length+' teammate'+(USERS_ADMIN.length===1?'':'s')+' · only Brad and Trey can see this';
   const q=((document.getElementById('users-q')||{}).value||'').trim().toLowerCase();
   let list=USERS_ADMIN.slice().sort((a,b)=>((a.name||a.email||'')+'').localeCompare((b.name||b.email||'')));
   if(q)list=list.filter(u=>[u.name,u.email].some(v=>(v||'').toLowerCase().includes(q)));
@@ -8429,6 +8432,20 @@ function tabActivityCard(list){
   rows.sort((x,y)=>(order[x.st.k]-order[y.st.k])||(y.sm.active-x.sm.active)||(tactMs(y.a&&y.a.at)-tactMs(x.a&&x.a.at)));
   const live=rows.filter(r=>r.st.k==='active').length,idle=rows.filter(r=>r.st.k==='idle').length;
   h+='<div class="d qs-sub" style="margin-bottom:6px">'+live+' using it now · '+idle+' open but idle · tracking started '+esc(TACT_START)+'</div>';
+  // Phones: one card per teammate (status, today's numbers, top tabs) instead of a sideways-scrolling table.
+  if(window.innerWidth<700){
+    rows.forEach(r=>{const u=r.u,a=r.a,sm=r.sm,open=!!tactOpen[u.uid],inp=tactMs(a&&a.lastInputAt);const max=sm.tabs.length?Math.max(...sm.tabs.map(t=>t.open)):0;
+      h+='<div class="tact-card"><div class="row" style="align-items:flex-start;gap:8px"><div class="grow" style="min-width:0"><b>'+esc(u.name||u.email||'Account without a profile')+'</b>'
+        +(a&&a.tab?'<div class="d qs-sub">'+(r.st.k!=='off'?'On <b style="color:var(--text)">'+esc(a.tab)+'</b>':'Last on '+esc(a.tab))+'</div>':'')+'</div><span class="pill '+r.st.c+'"><span class="dot"></span>'+esc(r.st.t)+'</span></div>'
+        +'<div class="tact-nums"><span><b>'+tactDur(sm.active)+'</b> active</span><span><b>'+tactDur(sm.open)+'</b> open</span><span><b>'+(sm.actions||0)+'</b> actions</span></div>'
+        +'<div class="d qs-sub">Last tap or keypress: '+(inp?esc(siAgo(new Date(inp))):'—')+' · '+(tactRange==='today'?'today':'last 7 days')+'</div>'
+        +(sm.tabs.length?'<table class="qa-tbl tact-tabs tact-m">'+(open?sm.tabs:sm.tabs.slice(0,3)).map(t=>'<tr><td>'+esc(t.label)+'</td><td>'+tactBar(t,max)+'</td><td><b style="font-weight:600">'+tactDur(t.active)+'</b> / '+tactDur(t.open)+(t.actions?' · '+t.actions:'')+'</td></tr>').join('')+'</table>'
+          +((sm.tabs.length>3||sm.visits.length)?'<button class="rg-link" style="padding:4px 0" onclick="tactOpen['+ocjson(u.uid)+']=!tactOpen['+ocjson(u.uid)+'];renderUsersList()">'+(open?'Show less':'Show all '+sm.tabs.length+' tabs & visits')+'</button>':'')
+          :'<div class="d qs-sub" style="margin-top:6px">No time in the Command Center '+(tactRange==='today'?'today':'in the last 7 days')+'.</div>')
+        +(open&&sm.visits.length?'<div class="d" style="line-height:1.7;margin-top:6px">'+sm.visits.slice(0,40).map(v=>esc(siWhen(new Date(v.start)))+' · <b style="color:var(--text);font-weight:600">'+esc(v.tab)+'</b> · '+tactDur(v.secs)+(v.active?' ('+tactDur(v.active)+' active)':'')).join('<br>')+'</div>':'')
+        +'</div>'});
+    return h+'</div>';
+  }
   h+='<div style="overflow-x:auto"><table class="qa-tbl" style="min-width:760px"><tr><th>Teammate</th><th>Right now</th><th>Last click or keypress</th><th>Active '+(tactRange==='today'?'today':'· 7 days')+'</th><th>Open</th><th>Actions</th><th>Tabs</th></tr>';
   rows.forEach(r=>{const u=r.u,a=r.a,sm=r.sm,open=!!tactOpen[u.uid],inp=tactMs(a&&a.lastInputAt);
     h+='<tr><td><b>'+esc(u.name||u.email||'Account without a profile')+'</b><div class="d qs-sub">'+esc(u.email||(u.name?'':'id '+String(u.uid||'').slice(0,6)+'…'))+'</div></td>'
