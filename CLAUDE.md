@@ -98,7 +98,7 @@ pulse, feedback, and an in-app AI assistant ("Ask Safewave").
   (Shopify …)" line (`pnlLive()`), 13-week cash's weekly sales and Ask Safewave all
   read that same merged set live (no hard-coded snapshot); the orders listener
   folds new/changed orders into `RAISE_ORDERS` so open screens update.
-- **Users tab is Brad's alone** (`isBrad()`; `user_activity` rules read = `isSuperEmail()`).
+- **Users tab is Brad's and Trey's** (`canSeeUsers()`; `user_activity` rules read = `canSeeUsers()`).
   Tab activity: every 5 s the app credits the current tab (screen + sub-pill) with
   open time, and active time if there was a click/tap/keypress/scroll in the last
   minute; clicks/typing count as actions (≤1/s). Each person writes only their own

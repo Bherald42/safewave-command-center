@@ -6369,6 +6369,8 @@ function currentScreenLabel(){return SCREEN_LABELS[currentScreenId()]||'App'}
 function isSuperAdmin(){return !!(CURRENT_USER&&CURRENT_USER.role==='superadmin')}
 // The Users tab (roster, sign-ins, tab activity) is Brad's alone.
 function isBrad(){return !!(CURRENT_USER&&(''+(CURRENT_USER.email||'')).toLowerCase()===SUPER_EMAIL)}
+// The Users tab (people, roles, sign-ins, tab activity): Brad and Trey.
+function canSeeUsers(){const e=(''+((CURRENT_USER&&CURRENT_USER.email)||'')).toLowerCase();return e===SUPER_EMAIL||e===TREY_EMAIL}
 /* Oversight accounts (Jared & Trevon): see every tab, but read-only on the
    Build board and the Users board. Identified by their sign-in email so the
    grant applies the moment they log in. Real enforcement is in firestore.rules
@@ -7289,7 +7291,7 @@ function buildNav(role){
   if(financeView())items.push(RAISE_NAV,FINANCE_NAV);
   items.push(FEEDBACK_NAV);
   if(isSuperAdmin())items.push(FIELD_NAV);
-  if(isBrad())items.push(USERS_NAV);
+  if(canSeeUsers())items.push(USERS_NAV);
   NAV_ALLOWED=new Set(items.map(n=>n.id));NAV_ALLOWED.add('s-pulse');
   const groups=NAV_GROUPS.filter(g=>navPages(g).length);
   const main=groups.filter(g=>g.id!=='settings'),settings=groups.find(g=>g.id==='settings');
@@ -8299,7 +8301,7 @@ function setUserRole(uid,role,btn){
 /* ---- Users & Access screen (super admin): role + department + financials,
    with a live preview of the tabs each teammate will see. ---- */
 let USERS_ADMIN=[];
-function manageUsers(){if(isBrad()){closeSheets();goto('s-users')}else{openUsers()}}
+function manageUsers(){if(canSeeUsers()){closeSheets();goto('s-users')}else{openUsers()}}
 /* Pure computation of the nav labels a given user would see — mirrors buildNav
    so the preview is honest (role hierarchy + department + finance/feedback). */
 function navItemsForUser(u){
@@ -8318,7 +8320,7 @@ function navItemsForUser(u){
 }
 function renderUsers(){
   const body=document.getElementById('users-screen-body');if(!body)return;
-  if(!isBrad()){body.innerHTML='<div class="empty"><div class="d">Only Brad can open Users.</div></div>';return}
+  if(!canSeeUsers()){body.innerHTML='<div class="empty"><div class="d">Only Brad and Trey can open Users.</div></div>';return}
   if(!hasFirestore()){body.innerHTML=fsSetupNote();return}
   body.innerHTML='<div class="d">Loading…</div>';
   firebase.firestore().collection('users').get().then(qs=>{
@@ -8391,7 +8393,7 @@ function userAdminCard(u){
 
 /* ---- Users → Tab activity (Brad only) ---- */
 let TACT=null,tactUnsub=null,TACT_DAYS={},tactRange='today',tactOpen={},tactErr='';
-function subscribeTabActivity(){if(!isBrad()||!hasFirestore()||tactUnsub)return;
+function subscribeTabActivity(){if(!canSeeUsers()||!hasFirestore()||tactUnsub)return;
   tactUnsub=firebase.firestore().collection('user_activity').onSnapshot(qs=>{TACT={};qs.docs.forEach(d=>{TACT[d.id]=d.data()});loadTabDays();tactRefresh()},e=>{tactErr=(e&&e.code)||'unavailable';TACT={};tactRefresh()});
   setInterval(tactRefresh,30000)}
 function tactRefresh(){const s=document.getElementById('s-users');if(s&&s.classList.contains('on'))renderUsersList()}
