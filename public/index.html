@@ -521,6 +521,21 @@ input[type=date]{color-scheme:dark}
 .c-msg.editing{width:100%}.c-edit{width:100%;max-width:560px}.c-edit textarea{width:100%;min-height:44px;resize:none;font:inherit;font-size:14px;line-height:1.4}
 .c-edit-bar{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:6px}.c-edit-bar .d{margin-right:auto;font-size:11.5px}
 .c-edit-bar .btn{width:auto;padding:6px 14px}
+.rsvp-btns{display:inline-flex;gap:6px;flex:none;margin-left:8px}
+.rsvp-btns .btn{width:auto;margin:0;padding:6px 11px;font-size:13px}
+.rsvp-btns .rsvp-yes{background:var(--good);border-color:var(--good);color:#fff}
+@media(max-width:420px){.meet-card .rsvp-btns span,.cal-row .rsvp-btns span{display:none}.rsvp-btns .btn{padding:6px 12px;font-size:15px}}
+.rsvp-ask{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rsvp-ask .rsvp-btns{margin-left:auto}
+.going-list{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.going{font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--surface-2)}
+.going.y{color:var(--good)}.going.n{color:var(--muted);text-decoration:line-through}.going.w{color:var(--amber)}
+.going small{font-weight:500;color:var(--faint)}
+.sync-line{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:13px;color:var(--muted);margin:-2px 0 12px}
+.sync-line a{color:var(--wave);cursor:pointer;font-weight:600}
+.sync-more{position:relative;margin-left:auto}.sync-more summary{cursor:pointer;color:var(--muted);font-weight:600;list-style:none}.sync-more summary::-webkit-details-marker{display:none}
+.sync-more[open]>a{display:block;padding:6px 0}
+.spin-dot{width:8px;height:8px;border-radius:50%;background:var(--wave);animation:pulse 1s ease-in-out infinite;display:inline-block}
 .rt-row:hover .t{color:var(--wave)}
 .rt-last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .rt-thread{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;padding:2px 0}
@@ -2603,21 +2618,26 @@ async function pushStockToShopify(){
   }catch(e){toast('Couldn’t send to Shopify — '+((e&&e.message)||'try again'))}
   pushingStock=false;renderStock();
 }
-async function syncShopify(backfill){
+async function syncShopify(backfill,quiet){
   if(syncing)return;
-  if(!hasFirestore()){toast('Sign in to sync live orders');return}
-  syncing=true;renderStock();
-  toast(backfill?'Backfilling order history from Shopify…':'Syncing from Shopify…');
+  if(!hasFirestore()){if(!quiet)toast('Sign in to sync live orders');return}
+  syncing=true;lastAutoSync=Date.now();renderStock();
+  if(!quiet)toast(backfill?'Backfilling order history from Shopify…':'Syncing from Shopify…');
   try{
     const r=await firebase.functions().httpsCallable('syncShopifyOrders')({backfill:!!backfill});
     const n=(r&&r.data&&r.data.synced)||0;
-    toast('✓ Synced '+n+' order'+(n===1?'':'s')+' from Shopify');
+    if(!quiet)toast('✓ Synced '+n+' order'+(n===1?'':'s')+' from Shopify');
   }catch(e){
     const m=(e&&e.message)||'';
-    toast(/connected yet|SHOPIFY|precondition/i.test(m)?'Shopify isn’t connected yet — the store’s app keys still need to be added':'Sync failed — '+m);
+    if(!quiet)toast(/connected yet|SHOPIFY|precondition/i.test(m)?'Shopify isn’t connected yet — the store’s app keys still need to be added':'Sync failed — '+m);
   }
   syncing=false;renderStock();
 }
+// Orders fulfilled in Shopify itself show up here within seconds of opening
+// Orders: a quiet sync runs whenever the last one is over 2 minutes old.
+let lastAutoSync=0;
+function autoSyncOrders(){if(syncing||!shopLive()||!hasFirestore())return;const last=Math.max(lastAutoSync,SHOPCONN&&SHOPCONN.lastSyncAt?Date.parse(SHOPCONN.lastSyncAt):0);
+  if(Date.now()-last>120000){lastAutoSync=Date.now();setTimeout(()=>syncShopify(false,true),50)}}
 /* ---- Demo walkthrough: watch orders "arrive" and fulfil one, end to end,
    without touching Shopify or the database. Everything here stays in memory. */
 const DEMO_SEED=[
@@ -2655,6 +2675,15 @@ function totalNetwork(){return SIZES.reduce((a,z)=>a+net(z),0)}
 function totalBurn(){return SIZES.reduce((a,z)=>a+BURN[z],0)}
 function weeksToDate(w){const d=new Date();d.setDate(d.getDate()+Math.round(w*7));return d}
 const fmtDate=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+// Packing slip PDF from the order as Shopify has it (address fetched for the slip only).
+let slipBusy=false;
+async function packingSlip(n){if(slipBusy)return;if(!hasFirestore()){toast('Packing slips print from the live Command Center');return}
+  slipBusy=true;toast('Making the packing slip for '+n+'…');
+  try{const r=await firebase.functions().httpsCallable('packingSlip')({n:n});const d=(r&&r.data)||{};
+    const bin=atob(d.pdf||''),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download='Packing-slip-'+(d.name||n.replace('#',''))+'.pdf';document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},4000);toast('✓ Packing slip ready — open it and print')}
+  catch(e){toast('Couldn’t make the packing slip — '+((e&&e.message)||'try again'))}finally{slipBusy=false}}
 function isFulfilled(o){const f=FULF[o.n];return o.ful==='FULFILLED'||(f&&f.status==='fulfilled')}
 function unfulfilledOrders(){return ordersList().filter(o=>!isFulfilled(o))}
 function stockBlocks(){return SIZES.filter(z=>cov(z)<=0&&net(z)>0)}
@@ -2681,12 +2710,11 @@ function renderFulfillTab(body){
   // Shipped here or in Shopify; recent ones only (older history is in All orders).
   const cut=Date.now()-45*864e5;const done=ordersList().filter(o=>isFulfilled(o)&&(o.at?Date.parse(o.at)>=cut:!!FULF[o.n]));
   let html='';
-  html+='<div class="row btnrow-sm" style="gap:8px;margin-bottom:12px;flex-wrap:wrap">'
-    +'<button class="btn ghost" style="flex:1;min-width:132px"'+(syncing?' disabled':'')+' onclick="syncShopify(false)">'+(syncing?'Syncing…':'<span>⟳ Sync<span class="hide-sm"> now</span></span>')+'</button>'
-    +'<button class="btn ghost" style="flex:1;min-width:132px"'+(syncing?' disabled':'')+' onclick="syncShopify(true)"><span>⤓ Backfill<span class="hide-sm"> history</span></span></button>'
-    +'<button class="btn ghost" style="flex:1;min-width:132px" onclick="demoSync()"><span>▶ Demo<span class="hide-sm"> walkthrough</span></span></button>'
-    +'</div>';
-  if(SHOPCONN&&SHOPCONN.connected&&isSuperAdmin())html+='<div class="d" style="margin:-4px 0 10px;color:var(--muted)">✓ Connected to '+esc(SHOPCONN.shopName||SHOPCONN.domain)+(SHOPCONN.lastSyncAt?' · synced '+esc(ageStr(SHOPCONN.lastSyncAt)):'')+' · syncs every 15 min · <a style="color:var(--wave);cursor:pointer" onclick="openShopConnect()">Manage</a></div>';
+  autoSyncOrders();
+  // Sync status stays quiet; Backfill and the demo walkthrough are admin tools.
+  html+='<div class="sync-line">'+(syncing?'<span class="spin-dot"></span>Checking Shopify…':(shopLive()?'✓ Shopify'+(SHOPCONN&&SHOPCONN.lastSyncAt?' · synced '+esc(ageStr(SHOPCONN.lastSyncAt)):''):'Shopify not connected'))
+    +(syncing?'':' · <a onclick="syncShopify(false)">Sync now</a>')
+    +(isSuperAdmin()?'<details class="sync-more"><summary>More</summary><a onclick="syncShopify(true)">⤓ Backfill history</a><a onclick="demoSync()">▶ Demo walkthrough</a><a onclick="openShopConnect()">⚙ Manage connection</a></details>':'')+'</div>';
   if(DEMO.length)html+='<div class="card" style="border-color:var(--wave)"><div class="row"><div class="grow"><div class="t">Demo mode</div><div class="d">These orders are a walkthrough — nothing is sent to Shopify or saved to the database.</div></div><button class="btn ghost" onclick="clearDemo()">Clear demo</button></div></div>';
   if(!shopLive()&&!DEMO.length)html+='<div class="card" style="border-color:var(--amber)"><span class="pill amber"><span class="dot"></span>SHOPIFY NOT CONNECTED</span><div class="t" style="margin-top:7px">New orders aren’t coming in here yet</div><div class="d">The Command Center can’t see your Shopify orders until the store is connected, so this list may be missing orders that are waiting to ship. Check <b>Shopify → Orders</b> for now.</div>'+(isSuperAdmin()?'<button class="btn" style="margin-top:10px" onclick="openShopConnect()">Connect Shopify</button>':'')+'</div>';
   html+=oversoldCard();
@@ -2719,14 +2747,14 @@ function shipState(o){const st=String((o.ship&&o.ship.status)||o.shipStatus||'')
   let note='';if(o.ship&&o.ship.deliveredAt&&m[1]==='DELIVERED')note='Delivered '+day(o.ship.deliveredAt);
   else if(o.ship&&o.ship.eta&&m[0]!=='good')note='Arrives ~'+day(o.ship.eta);
   return {key:st,pill:m[0],label:m[1],note:note,delivered:m[1]==='DELIVERED',problem:m[0]==='amber'}}
-function fulfillCard(o){return '<div class="card"><div class="row"><div class="grow"><div class="t">'+esc(o.n)+' · '+esc(o.name)+placeTag(o)+'</div><div class="d">'+esc(o.date)+' · $'+o.total+' · paid</div></div><span class="pill amber">TO SHIP</span></div>'+orderSizeHTML(o)+'<button class="btn" style="margin-top:10px" onclick="openFulfill(\''+esc(o.n)+'\')">Fulfill this order</button></div>'}
+function fulfillCard(o){return '<div class="card"><div class="row"><div class="grow"><div class="t">'+esc(o.n)+' · '+esc(o.name)+placeTag(o)+'</div><div class="d">'+esc(o.date)+' · $'+o.total+' · paid</div></div><span class="pill amber">TO SHIP</span></div>'+orderSizeHTML(o)+'<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" style="flex:2 1 180px;margin:0" onclick="openFulfill(\''+esc(o.n)+'\')">Fulfill this order</button>'+(isDemoOrder(o.n)?'':'<button class="btn ghost" style="flex:1 1 120px;margin:0" onclick="packingSlip(\''+esc(o.n)+'\')">🖨 Packing slip</button>')+'</div></div>'}
 function fulfilledCard(o){const f=FULF[o.n]||{};const track=f.tracking||o.tracking||'';const tr=track?' · '+(o.trackingUrl?'<a href="'+esc(o.trackingUrl)+'" target="_blank" rel="noopener" style="color:var(--wave)" onclick="event.stopPropagation()">'+esc(track)+'</a>':esc(track)):'';
   const failed=f.shopify&&f.shopify.status==='failed';
   // Compact row: order · customer · shipment status. Reprint / return sit inside the row's details.
   const ss=shipState(o);const sz=SIZELABEL[f.size]||orderBands(o).map(x=>SIZELABEL[x.size]+(x.qty>1?' × '+x.qty:'')).join(', ')||'—';
   return '<details class="order-row'+(ss.delivered?' delivered':'')+'"'+(failed?' open':'')+'><summary><div class="grow" style="min-width:0"><div class="t">'+esc(o.n)+' · '+esc(o.name)+placeTag(o)+'</div><div class="d">'+esc(sz)+(ss.note?' · <b style="color:var('+(ss.problem?'--amber':'--text')+')">'+esc(ss.note)+'</b>':'')+(track?' · tracking '+esc(track):' · no tracking yet')+'</div></div><span class="pill '+ss.pill+'">'+ss.label+'</span></summary>'
     +'<div class="or-body"><div class="d">'+(SIZELABEL[f.size]||'—')+' · '+esc(f.serial||'')+(f.band&&f.band.hwId?' · band ID '+esc(f.band.hwId):'')+' · fw '+esc(f.firmware||'—')+' · '+esc(f.signoffBy||'')+tr+'</div>'+shopifyLine(f)
-    +'<div class="row" style="gap:8px;margin-top:9px;flex-wrap:wrap">'+(failed?'<button class="btn" style="flex:1" onclick="pushShopifyFulfill(\''+esc(o.n)+'\')">Retry Shopify</button>':'')+'<button class="btn ghost sm" style="flex:1" onclick="printLabel(\''+esc(o.n)+'\')">Reprint label</button><button class="btn ghost sm" style="flex:1" onclick="startReturn(\''+esc(o.n)+'\')">Start return</button></div></div></details>'}
+    +'<div class="row" style="gap:8px;margin-top:9px;flex-wrap:wrap">'+(failed?'<button class="btn" style="flex:1" onclick="pushShopifyFulfill(\''+esc(o.n)+'\')">Retry Shopify</button>':'')+'<button class="btn ghost sm" style="flex:1" onclick="printLabel(\''+esc(o.n)+'\')">Reprint label</button><button class="btn ghost sm" style="flex:1" onclick="packingSlip(\''+esc(o.n)+'\')">Packing slip</button><button class="btn ghost sm" style="flex:1" onclick="startReturn(\''+esc(o.n)+'\')">Start return</button></div></div></details>'}
 function openFulfill(n){const o=ordersList().find(x=>x.n===n);if(!o)return;ffOrder=n;
   document.getElementById('ff-order').textContent=o.n+' · '+o.name+(orderPlace(o)?' · '+orderPlace(o):'');
   document.getElementById('ff-cust').textContent=o.date+' · $'+o.total+' · paid';
@@ -10255,7 +10283,7 @@ const DR_SEED=[
  ['round','targets','Target investor list','The first 30 names, with who can introduce you. Start from the Target Investor Profile in Drive.','trey','2026-12-15'],
  ['round','terms','Term sheet or SAFE draft','Once the terms are decided.','brad','2026-12-19'],
 ];
-let DR=[], drLoaded=false, drOpen={};
+let DR=[], drLoaded=false, drOpen={}, drUnsub=null;
 async function loadDataroom(force){
   if(!canFundraise())return;
   if(!hasFirestore()){DR=DR_SEED.map((r,i)=>({id:r[1],folder:r[0],title:r[2],help:r[3],who:r[4],due:r[5],order:i,files:[]}));drLoaded=true;return}
@@ -10265,6 +10293,9 @@ async function loadDataroom(force){
     let snap=await col.get();
     if(snap.empty){let b=firebase.firestore().batch();DR_SEED.forEach((r,i)=>b.set(col.doc(r[1]),{folder:r[0],title:r[2],help:r[3],who:r[4],due:r[5],order:i,files:[],createdAt:new Date().toISOString()}));await b.commit();snap=await col.get()}
     DR=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.order||0)-(b.order||0));drLoaded=true;
+    // Live from here on: an upload by Brad or Trey shows up on everyone's screen right away.
+    if(drUnsub){try{drUnsub()}catch(x){}}
+    drUnsub=col.onSnapshot(s2=>{DR=s2.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.order||0)-(b.order||0));raiseRerender();refreshPulse()},()=>{});
   }catch(e){console.warn('dataroom load failed',e)}
   raiseRerender();
 }
@@ -10302,7 +10333,7 @@ async function uploadDataroomFile(id,input){const f=input.files&&input.files[0];
     const rec={name:f.name,path:path,url:url,size:f.size,type:f.type||'',by:(CURRENT_USER&&CURRENT_USER.name)||'',at:new Date().toISOString()};
     it.files=(it.files||[]).concat([rec]);
     await firebase.firestore().collection('dataroom').doc(id).set({files:firebase.firestore.FieldValue.arrayUnion(rec),updatedAt:rec.at},{merge:true});
-    toast('✓ '+it.title+' uploaded');renderCRM();
+    toast('✓ '+it.title+' uploaded');raiseRerender();refreshPulse();
   }catch(e){toast('Upload failed — '+((e&&e.code)||'try again'))}}
 function addDataroomItem(folder){const t=prompt('Document name (for example: Letter of intent from Acme):','');if(!t||!t.trim())return;const help=prompt('One line on what it is (optional):','')||'';
   const id='x'+Date.now().toString(36);const rec={folder:folder,title:t.trim(),help:help.trim(),who:'trey',due:'',order:1000+DR.length,files:[],createdAt:new Date().toISOString()};
@@ -10741,7 +10772,25 @@ function meetOver(m){return meetEndMs(m)<Date.now()}
    someone in the call lets them in. ---- */
 function meetKey(){const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a,x=>('0'+x.toString(16)).slice(-2)).join('')}
 function meetHasRoom(m){return !!(m&&m.video&&!m.link)}
-function meetJoinable(m){return !!(m&&(meetHasRoom(m)||m.link)&&!meetOver(m)&&m.status!=='cancelled')}
+function meetJoinable(m){return !!(m&&(meetHasRoom(m)||m.link)&&!meetOver(m)&&m.status!=='cancelled'&&!meetEnded(m))}
+/* ---- RSVP: an invitee confirms (✓ Accept / ✕ Decline) before Join shows, so
+   nobody turns up assuming the other person is coming. The organizer is going
+   by definition and hears about every answer. rsvp: {uid: 'yes'|'no'} ---- */
+function meetEnded(m){return !!(m&&m.instant&&m.endedAt)}
+function meetIsOrganizer(m){const me=(CURRENT_USER&&CURRENT_USER.name)||'';return !!me&&(m.organizer===me||(!m.organizer&&m.createdBy===me))}
+function meetRsvp(m,uid){uid=uid||(CURRENT_USER&&CURRENT_USER.uid);return (m&&m.rsvp&&uid&&m.rsvp[uid])||''}
+function meetNeedsRsvp(m){return !!(m&&meetMine(m)&&!meetIsOrganizer(m)&&!meetRsvp(m)&&!meetOver(m)&&m.status!=='cancelled'&&!meetEnded(m)&&!isObserver())}
+function meetRsvpBtns(m){return '<span class="rsvp-btns" onclick="event.stopPropagation()"><button class="btn rsvp-yes" onclick="meetRespond(\''+esc(m.id)+'\',\'yes\',event)" aria-label="Accept">✓<span> Accept</span></button><button class="btn ghost rsvp-no" onclick="meetRespond(\''+esc(m.id)+'\',\'no\',event)" aria-label="Decline">✕<span> Decline</span></button></span>'}
+function meetCardAction(m,cls,style,label){if(meetNeedsRsvp(m))return meetRsvpBtns(m);if(meetRsvp(m)==='no'&&!meetIsOrganizer(m))return '<span class="pill dim">DECLINED</span>';return meetJoinable(m)?meetJoinBtn(m,cls,style,label):''}
+function meetRespond(id,ans,ev){if(ev)ev.stopPropagation();const m=MEETINGS.find(x=>x.id===id);const uid=CURRENT_USER&&CURRENT_USER.uid;if(!m||!uid)return;
+  m.rsvp=Object.assign({},m.rsvp||{});m.rsvp[uid]=ans;if(MEET_A[id])MEET_A[id].rsvp=m.rsvp;if(MEET_B[id])MEET_B[id].rsvp=m.rsvp;
+  if(hasFirestore()){const o={rsvp:{},rsvpAt:{}};o.rsvp[uid]=ans;o.rsvpAt[uid]=new Date().toISOString();firebase.firestore().collection('meetings').doc(id).set(o,{merge:true}).catch(e=>toast('Couldn’t save your answer — '+((e&&e.code)||'')))}
+  const me=(CURRENT_USER&&CURRENT_USER.name)||'Someone',org=uidForName(m.organizer||m.createdBy);
+  if(org&&org!==uid)notify(org,me.split(' ')[0]+(ans==='yes'?' accepted: ':' declined: ')+m.title,meetWhen(m),'s-calendar:meet:'+id,{kind:'task'});
+  toast(ans==='yes'?'✓ You’re going — Join shows when it’s time':'Declined — '+((m.organizer||'the organizer').split(' ')[0])+' was told');
+  refreshPulse();if(typeof renderCalendar==='function')renderCalendar();if(mvId===id)renderMeetView()}
+function meetGoingHTML(m){const org=m.organizer||m.createdBy||'';const ppl=(m.attendees||[]).slice();if(org&&ppl.indexOf(org)<0)ppl.unshift(org);
+  return ppl.map(n=>{const u=uidForName(n),a=n===org?'yes':meetRsvp(m,u);return '<span class="going '+(a==='yes'?'y':a==='no'?'n':'w')+'">'+(a==='yes'?'✓':a==='no'?'✕':'…')+' '+esc(n.split(' ')[0])+(n===org?' <small>organizer</small>':a?'':' <small>awaiting</small>')+'</span>'}).join('')}
 function meetJoinBtn(m,cls,style,label){if(!meetJoinable(m))return'';
   if(meetHasRoom(m))return '<button class="'+cls+'" style="'+style+'" onclick="event.stopPropagation();openCall(\''+esc(m.id)+'\')">'+esc(label||'Join')+'</button>';
   return '<a class="'+cls+'" href="'+esc(m.link)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="'+style+';text-decoration:none">'+esc(label||'Join')+'</a>'}
@@ -10772,7 +10821,7 @@ function renderAcctMeeting(a){const el=document.getElementById('ac-meet');if(!el
   const over=meetOver(m);
   h+='<div class="t">'+esc(m.title)+'</div><div class="d">'+esc(meetWhen(m))+' · '+esc(meetPeople(m))+'</div>'
     +'<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">'
-    +meetJoinBtn(m,'btn','flex:1 1 140px;display:flex;justify-content:center','Join meeting')
+    +(meetNeedsRsvp(m)?meetRsvpBtns(m):meetJoinBtn(m,'btn','flex:1 1 140px;display:flex;justify-content:center','Join meeting'))
     +'<button class="btn ghost" style="flex:1 1 110px" onclick="openMeetView(\''+m.id+'\')">Details</button>'
     +(ro?'':(over?'<button class="btn" style="flex:1 1 140px" onclick="openRecap(\''+m.id+'\')">Save recap &amp; next step</button>':'')+'<button class="btn ghost" style="flex:1 1 110px" onclick="openMeeting(\''+m.id+'\')">'+(over?'Edit':'Reschedule')+'</button>')
     +'</div>';
@@ -10867,11 +10916,13 @@ function renderMeetView(){const el=document.getElementById('mv-body');const m=ME
   let h='<div class="grab"></div><div class="row" style="gap:6px;flex-wrap:wrap"><span class="pill wave">'+esc((MEET_TYPE_LABEL[m.type]||'Meeting').toUpperCase())+'</span>'+(m.restricted?'<span class="pill dim">🔒 PRIVATE</span>':'')+(canc?'<span class="pill amber">CANCELLED</span>':m.status==='done'?'<span class="pill good">DONE</span>':m.callNotes?'<span class="pill good">NOTES '+(m.callNotes.emailed?'SENT':'SAVED')+'</span>':over?'<span class="pill amber">NEEDS RECAP</span>':'')+'</div>'
     +'<h1 style="font-size:20px;margin:10px 0 4px">'+esc(m.title)+'</h1>'
     +'<div class="d" style="color:var(--text);font-weight:600">'+esc(new Date(m.start).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:m.tz||undefined}))+'</div><div class="d">'+esc(meetTimeRange(m))+'</div>';
-  if(meetJoinable(m))h+=meetJoinBtn(m,'btn','margin-top:12px;display:flex;justify-content:center;width:100%',meetHasRoom(m)?'Join video call':'Join meeting');
+  if(meetNeedsRsvp(m))h+='<div class="rsvp-ask"><b>Can you make it?</b> '+esc((m.organizer||m.createdBy||'The organizer').split(' ')[0])+' gets your answer.'+meetRsvpBtns(m)+'</div>';
+  else if(meetJoinable(m)&&meetRsvp(m)!=='no')h+=meetJoinBtn(m,'btn','margin-top:12px;display:flex;justify-content:center;width:100%',meetHasRoom(m)?'Join video call':'Join meeting');
+  if(!meetIsOrganizer(m)&&meetRsvp(m)&&!over&&!canc&&!isObserver())h+='<div class="d" style="margin-top:8px">You '+(meetRsvp(m)==='yes'?'accepted':'declined')+' · <a style="color:var(--wave);cursor:pointer" onclick="meetRespond(\''+esc(m.id)+'\',\''+(meetRsvp(m)==='yes'?'no':'yes')+'\')">'+(meetRsvp(m)==='yes'?'Can’t make it after all':'Accept instead')+'</a></div>';
   if(meetHasRoom(m)&&!canc&&!over&&!ro&&m.roomKey)h+='<button class="btn ghost" style="margin-top:8px" onclick="copyMeetGuestLink(\''+esc(m.id)+'\')">Copy guest link</button><div class="d" style="font-size:12.5px;color:var(--faint);margin-top:6px">Anyone with the guest link can ask to join — someone in the call lets them in.'+((m.guests||[]).some(g=>g.email)?' Emailed invites to the guests below already carry it.':'')+'</div>';
   h+='<div class="mv-kv">'
     +'<div class="kv"><span>Organizer</span><b>'+esc(m.organizer||m.createdBy||'—')+'</b></div>'
-    +'<div class="kv"><span>Participants</span><b>'+esc(meetPeople(m))+'</b></div>'
+    +'<div class="kv"><span>Participants</span><b class="going-list">'+meetGoingHTML(m)+'</b></div>'
     +((m.guests||[]).length?'<div class="kv"><span>Guests</span><b>'+esc((m.guests||[]).map(g=>g.name||g.email).join(', '))+'</b></div>':'')
     +(m.acctId?'<div class="kv"><span>Account</span><b><a style="color:var(--wave);cursor:pointer" onclick="closeSheets();goto(\'s-crm:'+esc(m.acctId)+'\')">'+esc(m.acctName||(a?displayName(a):'Open account'))+' ›</a></b></div>':'')
     +(m.link?'<div class="kv"><span>Link</span><b style="word-break:break-all"><a href="'+esc(m.link)+'" target="_blank" rel="noopener" style="color:var(--wave)">'+esc(m.link.replace(/^https?:\/\//,'').slice(0,48))+'</a></b></div>':meetHasRoom(m)?'<div class="kv"><span>Video</span><b>Safewave video room</b></div>':'')
@@ -10935,12 +10986,12 @@ function saveRecap(){const m=MEETINGS.find(x=>x.id===rcId);if(!m)return;const a=
   closeSheets();if(typeof renderCrmMain==='function')renderCrmMain();refreshPulse();toast('✓ Recap saved'+(step?' · follow-up assigned':''))}
 // Home: meetings I'm on (or organizing) in the next 2 weeks.
 function myUpcomingMeetings(){const now=Date.now(),soon=now+14*864e5;
-  return MEETINGS.filter(m=>meetLive(m)&&m.status!=='done'&&meetMine(m)&&meetEndMs(m)>=now&&Date.parse(m.start)<=soon)}
+  return MEETINGS.filter(m=>meetLive(m)&&m.status!=='done'&&!meetEnded(m)&&meetRsvp(m)!=='no'&&meetMine(m)&&meetEndMs(m)>=now&&Date.parse(m.start)<=soon)}
 function meetDayLabel(ms,tz){const d=new Date(ms);const ymd=x=>x.toLocaleDateString('en-CA',{timeZone:tz||undefined});const t=new Date();const tm=new Date(Date.now()+864e5);
   return ymd(d)===ymd(t)?'Today':ymd(d)===ymd(tm)?'Tomorrow':d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:tz||undefined})}
 function meetHomeCard(m){const st=Date.parse(m.start),live=st-Date.now()<15*6e4&&!meetOver(m);
   return '<div class="card tap meet-card" tabindex="0" onclick="openMeetView(\''+esc(m.id)+'\')"><div class="row" style="align-items:flex-start"><div class="meet-date"><b>'+esc(meetDayLabel(st,m.tz))+'</b><span>'+esc(new Date(st).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:m.tz||undefined}))+'</span></div><div class="grow" style="min-width:0"><div class="t">'+esc(m.title)+'</div><div class="d">'+(m.acctName?esc(m.acctName)+' · ':'')+esc(meetPeople(m))+'</div></div>'
-    +(meetJoinable(m)?meetJoinBtn(m,'btn'+(live?'':' ghost'),'width:auto;margin:0 0 0 8px;padding:6px 12px;font-size:13px','Join'):'<span class="pill dim">'+esc(MEET_TYPE_LABEL[m.type]||'MEETING')+'</span>')+'</div></div>'}
+    +(meetCardAction(m,'btn'+(live?'':' ghost'),'width:auto;margin:0 0 0 8px;padding:6px 12px;font-size:13px','Join')||'<span class="pill dim">'+esc(MEET_TYPE_LABEL[m.type]||'MEETING')+'</span>')+'</div></div>'}
 /* ================= CALENDAR =================
    One meeting record (meetings/{id}) shows here, on the linked account and on
    each participant's Home. Tabs: Upcoming (chronological, join + details),
@@ -10952,7 +11003,7 @@ function calVisible(){return MEETINGS.filter(m=>meetLive(m)&&(calScope==='all'||
 function calDayKey(ms){return new Date(ms).toLocaleDateString('en-CA')}
 function calRow(m){const st=Date.parse(m.start),over=meetOver(m);
   return '<div class="card tap cal-row'+(over?' past':'')+'" tabindex="0" onclick="openMeetView(\''+esc(m.id)+'\')"><div class="row" style="align-items:flex-start;gap:10px"><div class="cal-time"><b>'+esc(new Date(st).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))+'</b><span>'+(Number(m.durMin)||60)+' min</span></div><div class="grow" style="min-width:0"><div class="t">'+(m.restricted?'🔒 ':'')+esc(m.title)+'</div><div class="d">'+(m.acctName?esc(m.acctName)+' · ':'')+esc(meetPeople(m))+'</div></div>'
-    +(meetJoinable(m)?meetJoinBtn(m,'btn ghost','width:auto;margin:0;padding:6px 12px;font-size:13px','Join'):m.callNotes?'<span class="pill good">NOTES</span>':over&&m.status!=='done'?'<span class="pill amber">RECAP</span>':'<span class="pill dim">'+esc((MEET_TYPE_LABEL[m.type]||'').toUpperCase())+'</span>')+'</div></div>'}
+    +(meetNeedsRsvp(m)||meetJoinable(m)||(meetRsvp(m)==='no'&&!meetOver(m))?meetCardAction(m,'btn ghost','width:auto;margin:0;padding:6px 12px;font-size:13px','Join'):m.callNotes?'<span class="pill good">NOTES</span>':over&&m.status!=='done'&&!m.instant?'<span class="pill amber">RECAP</span>':'<span class="pill dim">'+esc((MEET_TYPE_LABEL[m.type]||'').toUpperCase())+'</span>')+'</div></div>'}
 function calGrouped(list,emptyMsg){if(!list.length)return '<div class="empty"><div class="t">'+emptyMsg+'</div>'+(isObserver()?'':'<button class="btn" style="width:auto;margin:10px auto 0" onclick="openMeeting(null,null)">＋ Schedule a meeting</button>')+'</div>';
   let h='',last='';list.forEach(m=>{const k=calDayKey(Date.parse(m.start));if(k!==last){last=k;h+='<div class="cal-day-h">'+esc(meetDayLabel(Date.parse(m.start)))+(meetDayLabel(Date.parse(m.start)).length<10?' · '+esc(new Date(Date.parse(m.start)).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})):'')+'</div>'}h+=calRow(m)});return h}
 function renderCalendar(){const tb=document.getElementById('cal-tabs'),body=document.getElementById('cal-body');if(!tb||!body)return;
@@ -10963,8 +11014,8 @@ function renderCalendar(){const tb=document.getElementById('cal-tabs'),body=docu
   if(calTab!=='team')h+='<div class="seg cal-scope"><button class="'+(calScope==='mine'?'on':'')+'" onclick="calScope=\'mine\';renderCalendar()">My meetings</button><button class="'+(calScope==='all'?'on':'')+'" onclick="calScope=\'all\';renderCalendar()">All company</button></div>';
   const vis=calVisible();
   const sub=document.getElementById('cal-sub');if(sub){const up=vis.filter(m=>meetEndMs(m)>=now&&m.status!=='done');sub.textContent=up.length+' upcoming'+(calScope==='mine'?' for you':' across Safewave')}
-  if(calTab==='upcoming'){h+=calGrouped(vis.filter(m=>meetEndMs(m)>=now&&m.status!=='done'),calScope==='mine'?'No upcoming meetings for you':'No upcoming meetings')}
-  else if(calTab==='past'){const past=vis.filter(m=>meetEndMs(m)<now||m.status==='done').reverse();const need=past.filter(m=>m.status!=='done'&&!m.callNotes);
+  if(calTab==='upcoming'){h+=calGrouped(vis.filter(m=>meetEndMs(m)>=now&&m.status!=='done'&&!meetEnded(m)),calScope==='mine'?'No upcoming meetings for you':'No upcoming meetings')}
+  else if(calTab==='past'){const past=vis.filter(m=>meetEndMs(m)<now||m.status==='done'||meetEnded(m)).reverse();const need=past.filter(m=>m.status!=='done'&&!m.callNotes&&!m.instant);
     if(need.length)h+='<div class="note" style="margin-bottom:10px">'+need.length+' meeting'+(need.length>1?'s':'')+' still need'+(need.length>1?'':'s')+' notes — open one and tap <b>Save notes &amp; follow-up</b>.</div>';
     h+=calGrouped(past,'No past meetings yet')}
   else if(calTab==='team'){const names=teamNames();if(!calPerson)calPerson=(CURRENT_USER&&CURRENT_USER.name)||names[0]||'';

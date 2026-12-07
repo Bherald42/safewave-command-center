@@ -987,6 +987,75 @@ async function pollInbox() {
   return out;
 }
 
+/* Packing slip (shipping brief, phase 1): a branded slip drawn from the order
+ * as Shopify has it right now — ship-to address, items, sizes, quantities.
+ * The street address is fetched for the PDF only and never stored here
+ * (orders/ keeps city/state only). No prices or internal QA on the slip. */
+exports.packingSlip = onCall({ region: REGION, timeoutSeconds: 60, memory: "512MiB" }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  if (request.auth.token.email === "jared@safewavetech.com") throw new HttpsError("permission-denied", "View-only.");
+  const n = String((request.data || {}).n || "").trim();
+  if (!/^#?\d{3,10}$/.test(n)) throw new HttpsError("invalid-argument", "Which order?");
+  const num = n.startsWith("#") ? n : "#" + n;
+  const qs = await db.collection("orders").where("n", "==", num).limit(1).get();
+  if (qs.empty) throw new HttpsError("not-found", "That order isn't synced yet.");
+  await loadShopifyKeys();
+  if (!shopifyCreds().ok) throw new HttpsError("failed-precondition", "Shopify isn't connected.");
+  const c = shopifyCreds(), token = await shopifyToken();
+  const r = await fetch("https://" + c.domain + "/admin/api/" + SHOPIFY_API_VERSION + "/orders/" + encodeURIComponent(qs.docs[0].id) + ".json?fields=name,created_at,shipping_address,line_items,shipping_lines,note",
+    { headers: { "X-Shopify-Access-Token": token } });
+  if (!r.ok) throw new HttpsError("unavailable", "Shopify didn't return the order (" + r.status + ").");
+  const o = ((await r.json()) || {}).order || {};
+  const pdf = await renderPackingSlip(o);
+  return { name: (o.name || num).replace("#", ""), pdf: pdf.toString("base64") };
+});
+function renderPackingSlip(o) {
+  const PDFDocument = require("pdfkit");
+  const WAVE = "#0a8fa6", INK = "#14212b", MUTED = "#5b6b78", LINE = "#dfe6ea", SOFT = "#f3f7f9";
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: "LETTER", margin: 50, info: { Title: "Packing slip " + (o.name || ""), Author: "Safewave Technology" } });
+    const out = []; doc.on("data", (x) => out.push(x)); doc.on("end", () => resolve(Buffer.concat(out))); doc.on("error", reject);
+    const L = 50, R = doc.page.width - 50, W = R - L;
+    const logo = invLogoBuffer({});
+    if (logo) { try { doc.image(logo, L, 44, { fit: [170, 54] }); } catch (e) { doc.fillColor(WAVE).font("Helvetica-Bold").fontSize(20).text("Safewave", L, 50); } }
+    doc.fillColor(INK).font("Helvetica-Bold").fontSize(24).text("PACKING SLIP", L + W / 2, 50, { width: W / 2, align: "right" });
+    doc.font("Helvetica").fontSize(10).fillColor(MUTED).text("Order " + (o.name || "") + "\n" + (o.created_at ? new Date(o.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" }) : ""), L + W / 2, 82, { width: W / 2, align: "right" });
+    let y = 132;
+    const a = o.shipping_address || {};
+    doc.font("Helvetica-Bold").fontSize(8).fillColor(MUTED).text("SHIP TO", L, y, { characterSpacing: 0.8 });
+    const lines = [a.name, a.company, a.address1, a.address2, [a.city, a.province_code, a.zip].filter(Boolean).join(", ").replace(/, (\S+)$/, " $1"), a.country_code && a.country_code !== "US" ? a.country : ""].map((x) => (x || "").trim()).filter(Boolean);
+    doc.font("Helvetica").fontSize(11).fillColor(INK).text(lines.join("\n") || "—", L, y + 13, { width: W / 2, lineGap: 2 });
+    const sl = (o.shipping_lines || [])[0];
+    if (sl && sl.title) { doc.font("Helvetica-Bold").fontSize(8).fillColor(MUTED).text("SHIPPING", L + W / 2, y, { width: W / 2, align: "right", characterSpacing: 0.8 }); doc.font("Helvetica").fontSize(11).fillColor(INK).text(sl.title, L + W / 2, y + 13, { width: W / 2, align: "right" }); }
+    y = Math.max(doc.y, y + 60) + 26;
+    doc.rect(L, y, W, 22).fill(SOFT);
+    doc.fillColor(MUTED).font("Helvetica-Bold").fontSize(8.5);
+    doc.text("ITEM", L + 8, y + 7, { width: W * 0.5, characterSpacing: 0.6 });
+    doc.text("SIZE", L + W * 0.55, y + 7, { width: W * 0.15, characterSpacing: 0.6 });
+    doc.text("SKU", L + W * 0.7, y + 7, { width: W * 0.18, characterSpacing: 0.6 });
+    doc.text("QTY", L + W * 0.88, y + 7, { width: W * 0.12 - 8, align: "right", characterSpacing: 0.6 });
+    y += 30;
+    let units = 0;
+    (o.line_items || []).filter((li) => (Number(li.quantity) || 0) > 0).forEach((li) => {
+      const qty = Number(li.quantity) || 0; units += qty;
+      doc.fillColor(INK).font("Helvetica").fontSize(10.5).text(li.title || "Item", L + 8, y, { width: W * 0.5 - 8 });
+      const h = doc.y - y;
+      doc.text(li.variant_title || "—", L + W * 0.55, y, { width: W * 0.15 });
+      doc.fillColor(MUTED).fontSize(9.5).text(li.sku || "—", L + W * 0.7, y + 1, { width: W * 0.18 });
+      doc.fillColor(INK).font("Helvetica-Bold").fontSize(10.5).text(String(qty), L + W * 0.88, y, { width: W * 0.12 - 8, align: "right" });
+      y += Math.max(h, 14) + 10;
+      doc.moveTo(L, y - 5).lineTo(R, y - 5).strokeColor(LINE).lineWidth(0.7).stroke();
+    });
+    doc.fillColor(MUTED).font("Helvetica").fontSize(9.5).text(units + " item" + (units === 1 ? "" : "s") + " in this package", L, y + 4, { width: W, align: "right" });
+    y += 40;
+    doc.fillColor(INK).font("Helvetica-Bold").fontSize(12).text("Thank you for choosing Safewave.", L, y, { width: W });
+    doc.font("Helvetica").fontSize(10).fillColor(MUTED).text("Charge your band fully before first use, then pair it in the Safewave app. Questions or a return? Write to sales@safewavetech.com or visit safewavetech.com.", L, doc.y + 4, { width: W, lineGap: 2 });
+    doc.moveTo(L, doc.page.height - 70).lineTo(R, doc.page.height - 70).strokeColor(WAVE).lineWidth(1.5).stroke();
+    doc.fillColor(MUTED).fontSize(8.5).text("Safewave Technology · vibration alerts for the Deaf & hard-of-hearing · safewavetech.com", L, doc.page.height - 60, { width: W, align: "center" });
+    doc.end();
+  });
+}
+
 exports.syncShopifyOrders = onCall({ region: REGION, timeoutSeconds: 120 }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in to sync orders.");
   await loadShopifyKeys();
@@ -2563,7 +2632,10 @@ exports.finishMeeting = onCall({ region: REGION, timeoutSeconds: 180, memory: "5
     const prof = await getProfile(request.auth.uid);
     if (prof.role !== "superadmin") throw new HttpsError("permission-denied", "Not on this meeting.");
   }
-  if ((request.data || {}).end) await db.collection("call_rooms").doc(id).set({ endedAt: Date.now() }, { merge: true });
+  if ((request.data || {}).end) {
+    await db.collection("call_rooms").doc(id).set({ endedAt: Date.now() }, { merge: true });
+    await ms.ref.set({ endedAt: new Date().toISOString() }, { merge: true });
+  }
   // Give everyone's last captions a moment to land.
   await new Promise((r) => setTimeout(r, 5000));
   return await summarizeCall(id, "finish");
@@ -2575,9 +2647,14 @@ exports.sweepCalls = onSchedule({ schedule: "every 5 minutes", region: REGION, t
   const rooms = await db.collection("call_rooms").where("lastActive", ">=", now - 24 * 3600e3).get();
   for (const r of rooms.docs) {
     const d = r.data();
-    if (!((d.lastLogAt || 0) > (d.lastSummaryAt || 0))) continue;
     const live = await r.ref.collection("peers").where("lastSeen", ">", now - 3 * 60e3).get();
     if (live.docs.some((p) => p.data().status === "in")) continue;
+    // An instant call ("Meet now") is over once nobody's in it: it drops off Upcoming.
+    if (!d.endedAt) {
+      const m = await db.collection("meetings").doc(r.id).get().catch(() => null);
+      if (m && m.exists && m.data().instant && !m.data().endedAt) { await m.ref.set({ endedAt: new Date().toISOString() }, { merge: true }); await r.ref.set({ endedAt: now }, { merge: true }); }
+    }
+    if (!((d.lastLogAt || 0) > (d.lastSummaryAt || 0))) continue;
     try { await summarizeCall(r.id, "sweep"); } catch (e) { logger.error("sweepCalls", r.id, e && e.message); }
   }
 });
