@@ -807,7 +807,7 @@ details.meet-log{border-top:1px solid var(--line);padding:8px 0}details.meet-log
 /* nav — 4-item bar on mobile (Home · My work · Messages · Menu),
    grouped left sidebar on desktop (Home · Customers · Operations · Product ·
    Finance · Resources … Settings). Pages inside a group switch on .subnav. */
-.nav{position:fixed;bottom:0;left:0;right:0;z-index:50;background:var(--bar-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);will-change:transform;
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:50;background:var(--bar-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   border-top:1px solid var(--line);display:flex;padding:6px 2px calc(9px + env(safe-area-inset-bottom))}
 .tab{flex:1 1 0;min-width:0;background:none;border:0;color:var(--faint);font-family:var(--font-b);font-size:10.5px;font-weight:600;
   display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;cursor:pointer;position:relative;text-decoration:none}
@@ -8421,7 +8421,7 @@ function tactBar(t,max){const w=max?Math.round(t.open/max*100):0,a=t.open?Math.r
   return '<div class="tact-bar" title="'+esc(tactDur(t.active)+' active of '+tactDur(t.open)+' open')+'"><i style="width:'+w+'%"><b style="width:'+a+'%"></b></i></div>'}
 function tabActivityCard(list){
   let h='<div class="card"><div class="row" style="align-items:baseline;gap:10px;flex-wrap:wrap"><div class="grow" style="flex:1 1 300px;min-width:0"><div class="t" style="font-size:16px">Tab activity</div>'
-    +'<div class="d" style="margin:2px 0 8px">Which tab each teammate is on right now, and how they spent their time. <b>Active</b> means they clicked, tapped, typed or scrolled within the last minute; <b>open</b> is time the tab was on screen. Actions are clicks, taps and typing (at most one a second). Only you can see this.</div></div>'
+    +'<div class="d" style="margin:2px 0 8px">Which tab each teammate is on right now, and how they spent their time. <b>Active</b> means they clicked, tapped, typed or scrolled within the last minute; <b>open</b> is time the tab was on screen. Actions are clicks, taps and typing (at most one a second). Only Brad and Trey can see this.</div></div>'
     +'<div class="chips" style="margin:0">'+[['today','Today'],['7d','Last 7 days']].map(r=>'<button class="chip'+(tactRange===r[0]?' on':'')+'" onclick="tactSetRange(\''+r[0]+'\')">'+r[1]+'</button>').join('')+'</div></div>';
   if(!TACT)return h+'<div class="d qs-sub">'+(tactErr?'Activity unavailable ('+esc(tactErr)+').':'Loading activity…')+'</div></div>';
   const rows=list.map(u=>{const a=TACT[u.uid]||null,st=tactStatus(a),sm=tactSum(u.uid);return {u:u,a:a,st:st,sm:sm}});
@@ -8431,7 +8431,7 @@ function tabActivityCard(list){
   h+='<div class="d qs-sub" style="margin-bottom:6px">'+live+' using it now · '+idle+' open but idle · tracking started '+esc(TACT_START)+'</div>';
   h+='<div style="overflow-x:auto"><table class="qa-tbl" style="min-width:760px"><tr><th>Teammate</th><th>Right now</th><th>Last click or keypress</th><th>Active '+(tactRange==='today'?'today':'· 7 days')+'</th><th>Open</th><th>Actions</th><th>Tabs</th></tr>';
   rows.forEach(r=>{const u=r.u,a=r.a,sm=r.sm,open=!!tactOpen[u.uid],inp=tactMs(a&&a.lastInputAt);
-    h+='<tr><td><b>'+esc(u.name||u.email||u.uid)+'</b><div class="d qs-sub">'+esc(u.email||'')+'</div></td>'
+    h+='<tr><td><b>'+esc(u.name||u.email||'Account without a profile')+'</b><div class="d qs-sub">'+esc(u.email||(u.name?'':'id '+String(u.uid||'').slice(0,6)+'…'))+'</div></td>'
       +'<td><span class="pill '+r.st.c+'"><span class="dot"></span>'+esc(r.st.t)+'</span>'+(a&&a.tab&&r.st.k!=='off'?'<div class="d qs-sub" style="margin-top:4px"><b style="color:var(--text)">'+esc(a.tab)+'</b></div>':a&&a.tab?'<div class="d qs-sub" style="margin-top:4px">last on '+esc(a.tab)+'</div>':'')+'</td>'
       +'<td>'+(inp?siCell(new Date(inp)):siCell(null))+'</td>'
       +'<td><b style="font-weight:700;font-size:15px">'+tactDur(sm.active)+'</b>'+(sm.open?'<div class="d qs-sub">'+Math.round(sm.active/sm.open*100)+'% of open time</div>':'')+'</td>'
@@ -9373,22 +9373,25 @@ function isTextField(el){if(!el||!el.tagName)return false;if(el.isContentEditabl
   return el.tagName==='INPUT'&&!/^(button|submit|reset|checkbox|radio|range|file|color|image|hidden)$/i.test(el.type||'')}
 let kbWasUp=false;
 function kbReseat(){requestAnimationFrame(()=>{const x=window.scrollX,y=window.scrollY;window.scrollTo(x,y+1);window.scrollTo(x,y);
-  // Force iOS to re-place the fixed bar against the current viewport.
-  const nav=document.querySelector('.nav');if(nav&&window.innerWidth<860&&!nav.classList.contains('kb-hide')){nav.style.display='none';void nav.offsetHeight;nav.style.display=''}
   if(typeof navSeat==='function')navSeat()})}
-/* iPhone Home Screen apps: after the keyboard (or a PDF / another app) closes,
-   iOS can keep the shorter "keyboard up" layout height, so a bottom:0 tab bar
-   sits where the keyboard's top was and drifts while scrolling. Measure the
-   real visible area (VisualViewport) and pull the bar down to the true bottom
-   whenever the two disagree. No effect anywhere they agree (desktop, Android). */
+/* iPhone Home Screen app: after the keyboard, a PDF or another app, iOS can keep
+   a stale (shorter) layout height, so a bottom:0 tab bar strands mid-screen and
+   gets nudged around while scrolling. There, the bar is pinned from the TOP of
+   the screen — top = visible height − bar height — which iOS always gets right;
+   it only changes when the visible area really changes (keyboard, rotation),
+   never on scroll. Everywhere else (Safari, Chrome, Android, desktop) the bar is
+   plain CSS bottom:0 and no script moves it. */
+const NAV_PIN=/iPhone|iPad|iPod/.test(navigator.userAgent)&&(navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 let navSeatRaf=0;
 function navSeat(){if(navSeatRaf)return;navSeatRaf=requestAnimationFrame(()=>{navSeatRaf=0;const nav=document.querySelector('.nav');if(!nav)return;
   const vv=window.visualViewport;
-  if(!vv||window.innerWidth>=860||nav.classList.contains('kb-hide')||isTextField(document.activeElement)||vv.scale>1.01){if(nav.style.transform)nav.style.transform='';return}
-  const gap=Math.round(vv.height+vv.offsetTop-window.innerHeight);
-  const t=gap>1?'translate3d(0,'+gap+'px,0)':'';if(nav.style.transform!==t)nav.style.transform=t})}
-(function(){try{if(window.visualViewport){window.visualViewport.addEventListener('resize',navSeat);window.visualViewport.addEventListener('scroll',navSeat)}
-  window.addEventListener('scroll',navSeat,{passive:true});window.addEventListener('resize',navSeat);window.addEventListener('pageshow',()=>setTimeout(navSeat,60));
+  if(nav.style.transform)nav.style.transform='';
+  if(!NAV_PIN||!vv||window.innerWidth>=860){if(nav.style.top){nav.style.top='';nav.style.bottom=''}return}
+  if(nav.classList.contains('kb-hide')||isTextField(document.activeElement)||vv.scale>1.01)return;
+  const h=Math.max(document.documentElement.clientHeight,Math.round(vv.height+vv.offsetTop));
+  const top=Math.round(h-nav.offsetHeight)+'px';if(nav.style.top!==top){nav.style.top=top;nav.style.bottom='auto'}})}
+(function(){try{if(window.visualViewport){window.visualViewport.addEventListener('resize',navSeat)}
+  window.addEventListener('resize',navSeat);window.addEventListener('orientationchange',()=>setTimeout(navSeat,300));navSeat();window.addEventListener('pageshow',()=>setTimeout(navSeat,60));
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){setTimeout(navSeat,60);setTimeout(navSeat,500)}})}catch(e){}})();
 function kbFit(){const nav=document.querySelector('.nav');if(!nav)return;const ch=document.getElementById('s-chat');if(ch&&ch.classList.contains('on'))return;
   if(window.innerWidth>=860){nav.classList.remove('kb-hide');kbWasUp=false;return}

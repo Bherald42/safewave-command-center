@@ -121,7 +121,9 @@ pulse, feedback, and an in-app AI assistant ("Ask Safewave").
   case filter, `tkSegment`) · Operations (Orders → To ship · All orders · Returns;
   Inventory; Stock Forecast) · Product & Quality (Priorities · Projects · Roadmap ·
   Release Checks · Field Testing · Feedback) · Fundraising · Finance · Resources ·
-  Settings. A group's `pills` can point at views inside a page (`navPill`); screens
+  Settings. Phone bottom bar: plain CSS `bottom:0` everywhere except the iPhone Home Screen
+  app (`NAV_PIN`), where `navSeat()` pins it from the top (visible height − bar height) on
+  real viewport changes only — never move it on scroll. A group's `pills` can point at views inside a page (`navPill`); screens
   that switch their own view call `refreshSubnav()`.
   Build projects/tasks are live (`onSnapshot`). Their `updates`, update `replies`
   and project `attachments` change only by append (`buildAppend`, arrayUnion) or a
