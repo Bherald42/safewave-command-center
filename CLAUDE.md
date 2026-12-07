@@ -68,7 +68,11 @@ pulse, feedback, and an in-app AI assistant ("Ask Safewave").
   Orders keep what was ordered (`orders.items`: size × qty) and where shipped ones
   are (`orders.ship`: carrier status, ETA, delivered date — `refreshShipments` on
   every sync); Orders → To ship shows the sizes, shipped ones split into On the
-  way / Delivered.
+  way / Delivered. Opening Orders runs a quiet sync when the last is >2 min old
+  (`autoSyncOrders`); sync status is one quiet line, Backfill / Demo / Manage sit under
+  More (super admins). **Packing slip** (`packingSlip` callable → pdfkit): drawn from the
+  order as Shopify has it at print time — the street address is fetched for the PDF only,
+  never stored; no prices or QA on it.
   Orders also keep where they ship: `city`, `region` (state/province code),
   `country`, and `lat`/`lng` rounded to ~1 km (never the street) — shown beside
   the customer name (`placeTag`) and on **Orders → Map**, a d3-geo orthographic
@@ -125,6 +129,7 @@ pulse, feedback, and an in-app AI assistant ("Ask Safewave").
   fields, so a stale screen can't overwrite what others posted.
   Home / My Work cards carry an exact `link` (`deepOpen`): Build task, ticket,
   CRM account, investor, data-room row (`s-raise:dataroom:<id>`), raise task (`s-raise:task:<id>`).
+  The data room checklist is live (`onSnapshot`), so an upload shows for everyone at once.
   **Raise tasks** open a thread (`openRaiseTaskView`): notes, feedback and files posted
   append-only to `raise_tasks/{id}.updates` (arrayUnion), files in Storage `raise/<task>/<random>/`
   (unlisted, not Jared); posting alerts the owner, the assigner and anyone who posted
@@ -148,7 +153,15 @@ pulse, feedback, and an in-app AI assistant ("Ask Safewave").
   someone lets them in. Screen share, chat, raised hand, live captions (Web Speech, each
   browser captions its own mic) ride an RTCDataChannel. The screen is its own video
   channel (audio, camera, screen transceivers in that order), so a sharer's camera stays
-  in the lineup. **Captions (CC)** are one switch for the whole room (`setCC`, `{t:'cc'}` on
+  in the lineup. Call controls: labeled bar Mute · Video · Captions · People · More · End
+  (End is amber — red stays life-safety only); More = share screen, chat, raise hand, copy
+  guest link, audio & video devices, waiting room on/off, minimize; End asks End for everyone /
+  Leave / Cancel. People lists participants (host marked) and **Invite** for teammates (adds
+  them to the meeting + alert). **RSVP:** invitees answer ✓ Accept / ✕ Decline
+  (`meetings.rsvp.{uid}`) before Join shows; the organizer is alerted; declined meetings
+  leave the invitee's Upcoming. **Instant calls** get `endedAt` when the last teammate leaves,
+  someone backs out before anyone joined, End for everyone, or `sweepCalls` finds the room
+  empty — then they drop off Upcoming. **Captions (CC)** are one switch for the whole room (`setCC`, `{t:'cc'}` on
 the data channel) and speech recognition runs ONLY while CC is on, and never on phones
 (`MOBILE`: on iPhone/Android it grabs the mic and breaks call audio; phones still see
 others' captions). **Meeting notes:** each person saves their OWN finished caption lines and
