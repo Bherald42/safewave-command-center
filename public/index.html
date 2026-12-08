@@ -8400,7 +8400,9 @@ function subscribeTabActivity(){if(!canSeeUsers()||!hasFirestore()||tactUnsub)re
   tactUnsub=firebase.firestore().collection('user_activity').onSnapshot(qs=>{TACT={};qs.docs.forEach(d=>{TACT[d.id]=d.data()});loadTabDays();tactRefresh()},e=>{tactErr=(e&&e.code)||'unavailable';TACT={};tactRefresh()});
   setInterval(tactRefresh,30000)}
 function tactRefresh(){const s=document.getElementById('s-users');if(s&&s.classList.contains('on'))renderUsersList()}
-function tactRangeStart(){const d=new Date();if(tactRange==='7d')d.setDate(d.getDate()-6);return actDay(d)}
+const TACT_RANGES=[['today','Today','today','today'],['7d','Last 7 days','last 7 days','· 7 days'],['30d','Last 30 days','last 30 days','· 30 days'],['90d','Last 90 days','last 90 days','· 90 days']];
+function tactRangeStart(){const d=new Date();const n={'7d':6,'30d':29,'90d':89}[tactRange]||0;if(n)d.setDate(d.getDate()-n);return actDay(d)}
+function tactRangeWords(i){const r=TACT_RANGES.find(x=>x[0]===tactRange)||TACT_RANGES[0];return r[i]}
 let tactDaysAt=0;
 function loadTabDays(force){if(!TACT||!hasFirestore())return;if(!force&&Date.now()-tactDaysAt<60000)return;tactDaysAt=Date.now();
   const from=tactRangeStart(),fs=firebase.firestore();
@@ -8425,7 +8427,7 @@ function tactBar(t,max){const w=max?Math.round(t.open/max*100):0,a=t.open?Math.r
 function tabActivityCard(list){
   let h='<div class="card"><div class="row" style="align-items:baseline;gap:10px;flex-wrap:wrap"><div class="grow" style="flex:1 1 300px;min-width:0"><div class="t" style="font-size:16px">Tab activity</div>'
     +'<div class="d" style="margin:2px 0 8px">Which tab each teammate is on right now, and how they spent their time. <b>Active</b> means they clicked, tapped, typed or scrolled within the last minute; <b>open</b> is time the tab was on screen. Actions are clicks, taps and typing (at most one a second). Only Brad and Trey can see this.</div></div>'
-    +'<div class="chips" style="margin:0">'+[['today','Today'],['7d','Last 7 days']].map(r=>'<button class="chip'+(tactRange===r[0]?' on':'')+'" onclick="tactSetRange(\''+r[0]+'\')">'+r[1]+'</button>').join('')+'</div></div>';
+    +'<div class="chips" style="margin:0;flex-wrap:wrap;overflow:visible">'+TACT_RANGES.map(r=>'<button class="chip'+(tactRange===r[0]?' on':'')+'" onclick="tactSetRange(\''+r[0]+'\')">'+r[1]+'</button>').join('')+'</div></div>';
   if(!TACT)return h+'<div class="d qs-sub">'+(tactErr?'Activity unavailable ('+esc(tactErr)+').':'Loading activity…')+'</div></div>';
   const rows=list.map(u=>{const a=TACT[u.uid]||null,st=tactStatus(a),sm=tactSum(u.uid);return {u:u,a:a,st:st,sm:sm}});
   const order={active:0,idle:1,away:2,off:3};
@@ -8438,15 +8440,15 @@ function tabActivityCard(list){
       h+='<div class="tact-card"><div class="row" style="align-items:flex-start;gap:8px"><div class="grow" style="min-width:0"><b>'+esc(u.name||u.email||'Account without a profile')+'</b>'
         +(a&&a.tab?'<div class="d qs-sub">'+(r.st.k!=='off'?'On <b style="color:var(--text)">'+esc(a.tab)+'</b>':'Last on '+esc(a.tab))+'</div>':'')+'</div><span class="pill '+r.st.c+'"><span class="dot"></span>'+esc(r.st.t)+'</span></div>'
         +'<div class="tact-nums"><span><b>'+tactDur(sm.active)+'</b> active</span><span><b>'+tactDur(sm.open)+'</b> open</span><span><b>'+(sm.actions||0)+'</b> actions</span></div>'
-        +'<div class="d qs-sub">Last tap or keypress: '+(inp?esc(siAgo(new Date(inp))):'—')+' · '+(tactRange==='today'?'today':'last 7 days')+'</div>'
+        +'<div class="d qs-sub">Last tap or keypress: '+(inp?esc(siAgo(new Date(inp))):'—')+' · '+tactRangeWords(2)+'</div>'
         +(sm.tabs.length?'<table class="qa-tbl tact-tabs tact-m">'+(open?sm.tabs:sm.tabs.slice(0,3)).map(t=>'<tr><td>'+esc(t.label)+'</td><td>'+tactBar(t,max)+'</td><td><b style="font-weight:600">'+tactDur(t.active)+'</b> / '+tactDur(t.open)+(t.actions?' · '+t.actions:'')+'</td></tr>').join('')+'</table>'
           +((sm.tabs.length>3||sm.visits.length)?'<button class="rg-link" style="padding:4px 0" onclick="tactOpen['+ocjson(u.uid)+']=!tactOpen['+ocjson(u.uid)+'];renderUsersList()">'+(open?'Show less':'Show all '+sm.tabs.length+' tabs & visits')+'</button>':'')
-          :'<div class="d qs-sub" style="margin-top:6px">No time in the Command Center '+(tactRange==='today'?'today':'in the last 7 days')+'.</div>')
+          :'<div class="d qs-sub" style="margin-top:6px">No time in the Command Center '+(tactRange==='today'?'today':'in the '+tactRangeWords(2))+'.</div>')
         +(open&&sm.visits.length?'<div class="d" style="line-height:1.7;margin-top:6px">'+sm.visits.slice(0,40).map(v=>esc(siWhen(new Date(v.start)))+' · <b style="color:var(--text);font-weight:600">'+esc(v.tab)+'</b> · '+tactDur(v.secs)+(v.active?' ('+tactDur(v.active)+' active)':'')).join('<br>')+'</div>':'')
         +'</div>'});
     return h+'</div>';
   }
-  h+='<div style="overflow-x:auto"><table class="qa-tbl" style="min-width:760px"><tr><th>Teammate</th><th>Right now</th><th>Last click or keypress</th><th>Active '+(tactRange==='today'?'today':'· 7 days')+'</th><th>Open</th><th>Actions</th><th>Tabs</th></tr>';
+  h+='<div style="overflow-x:auto"><table class="qa-tbl" style="min-width:760px"><tr><th>Teammate</th><th>Right now</th><th>Last click or keypress</th><th>Active '+tactRangeWords(3)+'</th><th>Open</th><th>Actions</th><th>Tabs</th></tr>';
   rows.forEach(r=>{const u=r.u,a=r.a,sm=r.sm,open=!!tactOpen[u.uid],inp=tactMs(a&&a.lastInputAt);
     h+='<tr><td><b>'+esc(u.name||u.email||'Account without a profile')+'</b><div class="d qs-sub">'+esc(u.email||(u.name?'':'id '+String(u.uid||'').slice(0,6)+'…'))+'</div></td>'
       +'<td><span class="pill '+r.st.c+'"><span class="dot"></span>'+esc(r.st.t)+'</span>'+(a&&a.tab&&r.st.k!=='off'?'<div class="d qs-sub" style="margin-top:4px"><b style="color:var(--text)">'+esc(a.tab)+'</b></div>':a&&a.tab?'<div class="d qs-sub" style="margin-top:4px">last on '+esc(a.tab)+'</div>':'')+'</td>'
