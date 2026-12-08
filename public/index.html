@@ -721,6 +721,30 @@ details.meet-log{border-top:1px solid var(--line);padding:8px 0}details.meet-log
 .dr-file{display:block;color:var(--wave);font-weight:600;font-size:13px;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dr-file small{display:block;color:var(--faint);font-weight:500;font-size:11px}
 .dr-up{flex-shrink:0;cursor:pointer;margin:0;padding:7px 13px;font-size:13px;width:auto}
+.dr-row{display:flex;align-items:center;gap:11px;padding:11px 2px 11px 22px;border-top:1px dashed var(--line);cursor:pointer}
+.dr-row:hover .dr-t{color:var(--wave)}
+.dr-st{font-size:12.5px;color:var(--muted);margin-top:2px}
+.dr-st.ok{color:var(--good)}.dr-st.late{color:var(--amber)}
+.dr-who{color:var(--faint)}
+.dr-chev{color:var(--faint);font-size:22px;line-height:1;flex-shrink:0}
+.drv-crumb{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.drv-title{font:800 19px var(--font-d);margin-top:4px;text-wrap:balance}
+.drv-sec{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 6px}
+.drv-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2,var(--panel))}
+.drv-card.empty{border-style:dashed}.drv-card.warn{border-color:var(--amber)}
+.drv-card+.drv-card{margin-top:10px}
+.drv-h{font-weight:800;font-size:14px;margin-bottom:3px}
+.drv-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.drv-btns .btn{width:auto;padding:8px 14px;font-size:13px}
+.drv-file{padding:9px 0;border-top:1px dashed var(--line)}.drv-card .drv-file{border-top:0;padding:0}
+.drv-fname{display:block;color:var(--wave);font-weight:700;font-size:13.5px;text-decoration:none;overflow-wrap:anywhere}
+.drv-fmeta{font-size:11.5px;color:var(--faint);margin-top:2px}
+.drv-acts{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+.drv-act{background:none;border:0;padding:0;color:var(--wave);font:600 12.5px var(--font-b);cursor:pointer}
+.drv-add{color:var(--wave);font-weight:700;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px}
+.drv-arch{margin-top:16px}.drv-arch>summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--muted)}
+.drv-org{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.drv-chip{border:1px solid var(--line);background:none;border-radius:999px;padding:5px 11px;font:600 12px var(--font-b);color:var(--muted);cursor:pointer}
+.drv-chip.on{background:var(--wave-dim);border-color:var(--wave);color:var(--wave)}
 .dr-add{background:none;border:0;color:var(--wave);font:600 13px var(--font-b);cursor:pointer;padding:8px 2px 12px 22px}
 .pulse-more{margin-top:22px;border-top:1px solid var(--line);padding-top:6px}
 .pulse-more>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:12px 2px;font:700 16px var(--font-d);color:var(--text)}
@@ -1613,6 +1637,7 @@ h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
 </div>
 
 <div class="sheet" id="sh-rtview" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="rtv-body"></div></div>
+<div class="sheet" id="sh-drview" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="drv-body"></div></div>
 <div class="sheet" id="sh-raisetask" onclick="if(event.target===this)closeSheets()">
   <div class="sheet-body">
     <div class="grab"></div>
@@ -7379,7 +7404,7 @@ function deepOpen(link){const p=link.split(':'),scr=p[0],a=p[1]||'',b=p.slice(2)
   if(scr==='s-crm'){goto('s-crm');if(a&&findAcct(a))openAcct(a);return}
   if(scr==='s-raise'){meetOpenId=null;
     if(a==='investor'&&b&&findAcct(b)){openInvestor(b);return}
-    if(a==='dataroom'){raiseSec='dataroom';raiseAcctId=null;const it=b&&(DR||[]).find(x=>x.id===b);if(it)drOpen[it.folder]=true;goto('s-raise');if(it)later(()=>{deepFlash('dr-'+b);const up=document.querySelector('#dr-'+b+' .dr-up');if(up)up.classList.add('deep-hit')});return}
+    if(a==='dataroom'){raiseSec='dataroom';raiseAcctId=null;const it=b&&(DR||[]).find(x=>x.id===b);if(it)drOpen[it.folder]=true;goto('s-raise');if(it)later(()=>{deepFlash('dr-'+b);openDrItem(b)});return}
     if(a==='task'&&b){raiseSec='overview';raiseAcctId=null;goto('s-raise');later(()=>openRaiseTaskView(b));return}
     if(a==='meeting'){raiseSec='meetings';if(b&&RAISE_MEETINGS.some(m=>m.id===b))meetOpenId=b}
     else if(RAISE_SECS.some(x=>x[0]===a))raiseSec=a;
@@ -10322,11 +10347,28 @@ async function loadDataroom(force){
     if(canEditRaise()){const fix=DR.filter(it=>/\$(?:1\.5|2)M/.test((it.title||'')+(it.help||'')));if(fix.length){const b2=firebase.firestore().batch();fix.forEach(it=>{const to2=t=>(t||'').replace(/\$(?:1\.5|2)M/g,()=>'$2.1M');it.title=to2(it.title);it.help=to2(it.help);b2.update(col.doc(it.id),{title:it.title,help:it.help})});b2.commit().catch(e=>console.warn('dataroom wording update failed',e))}}
     // Live from here on: an upload by Brad or Trey shows up on everyone's screen right away.
     if(drUnsub){try{drUnsub()}catch(x){}}
-    drUnsub=col.onSnapshot(s2=>{DR=s2.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.order||0)-(b.order||0));raiseRerender();refreshPulse()},()=>{});
+    drUnsub=col.onSnapshot(s2=>{DR=s2.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.order||0)-(b.order||0));raiseRerender();refreshPulse();const sv=document.getElementById('sh-drview');if(sv&&sv.classList.contains('on')&&!drOrganize)drRenderView()},()=>{});
   }catch(e){console.warn('dataroom load failed',e)}
   raiseRerender();
 }
-function drReady(it){return (it.files||[]).length>0}
+// Each file has a role: current (the primary submission), history (earlier versions), supporting, draft
+// (a new version waiting for "Set as current") or archived. Older files have no role yet: the newest one
+// is treated as current and the rest as history until someone organizes them. Nothing is ever deleted
+// from Storage; Delete only takes an archived file's record off the list.
+function drKey(f){return f.path||((f.at||'')+'|'+(f.name||''))}
+function drFiles(it){const fs=(it.files||[]).slice().sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+  const hasCur=fs.some(f=>f.role==='current');let promoted=false;
+  return fs.map(f=>{let role=f.role;if(!role){if(!hasCur&&!promoted){role='current';promoted=true}else role='history'}return Object.assign({},f,{role:role,legacy:!f.role})})}
+function drCurrent(it){return drFiles(it).find(f=>f.role==='current')||null}
+function drReady(it){return !!drCurrent(it)}
+function drCanEdit(){return canEditRaise()&&!isObserver()}
+function drStatus(it){const fs=drFiles(it),today=new Date().toISOString().slice(0,10);const n=r=>fs.filter(f=>f.role===r).length;
+  const dt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  if(drReady(it)){const bits=[];const hi=n('history'),su=n('supporting'),dr=n('draft');
+    if(dr)bits.push(dr+' draft'+(dr>1?'s':'')+' waiting');if(hi)bits.push(hi+' earlier version'+(hi>1?'s':''));if(su)bits.push(su+' supporting file'+(su>1?'s':''));
+    return {ok:true,late:false,text:'Ready'+(bits.length?' · '+bits.join(' · '):'')}}
+  const late=!!(it.due&&it.due<today);const su=n('supporting');
+  return {ok:false,late:late,text:'Missing'+(it.due?(late?' · Overdue '+dt(it.due):' · Due '+dt(it.due)):'')+(su?' · '+su+' supporting file'+(su>1?'s':''):'')}}
 function drWho(w){return w==='brad'?'Brad provides':w==='both'?'Brad + Trey':'Trey'}
 function drFileSize(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
 function dataRoomCard(){
@@ -10334,34 +10376,94 @@ function dataRoomCard(){
   const done=DR.filter(drReady).length,total=DR.length,pct=total?Math.round(done/total*100):0;const today=new Date().toISOString().slice(0,10);
   let h='<div class="card"><div class="sec-head"><h2>Data room</h2><span class="pill dim">'+done+' of '+total+' ready</span></div>'
     +'<div class="progress" style="height:10px;margin:2px 0 10px"><i style="width:'+pct+'%;background:var(--good)"></i></div>'
-    +'<div class="d" style="margin-bottom:10px">Everything investors expect, folder by folder. Tap <b>Upload</b> on an item to add its file; tap a file to open it. Uploading a newer version keeps the old one.</div>';
+    +'<div class="d" style="margin-bottom:10px">Everything investors expect, folder by folder. Tap a document to see its current file, supporting files and earlier versions. An item counts as ready once it has a current file.</div>';
   DR_FOLDERS.forEach(f=>{const items=DR.filter(i=>i.folder===f[0]);if(!items.length)return;const fd=items.filter(drReady).length;
     h+='<details class="dr-folder"'+(drOpen[f[0]]?' open':'')+' ontoggle="drOpen[\''+f[0]+'\']=this.open"><summary><span class="dr-fname">'+esc(f[1])+'</span><span class="dr-fcount'+(fd===items.length?' ok':'')+'">'+fd+'/'+items.length+'</span></summary>';
-    items.forEach(it=>{const ok=drReady(it);const late=!ok&&it.due&&it.due<today;const files=(it.files||[]).slice().sort((a,b)=>(b.at||'').localeCompare(a.at||''));
-      h+='<div class="dr-item" id="dr-'+esc(it.id)+'"><div class="dr-dot'+(ok?' ok':'')+'">'+(ok?'✓':'')+'</div><div class="dr-main"><div class="dr-t">'+esc(it.title)+'</div>'
-        +'<div class="dr-h">'+esc(it.help||'')+'</div>'
-        +'<div class="dr-meta"><span class="pill '+(it.who==='brad'?'wave':'dim')+'">'+esc(drWho(it.who))+'</span>'+(it.due?'<span class="pill '+(late?'amber':'dim')+'">'+(late?'Overdue · ':'Due ')+esc(new Date(it.due+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</span>':'')+'</div>'
-        +(files.length?'<div class="dr-files">'+files.map((fl,i)=>'<a href="'+esc(fl.url)+'" target="_blank" rel="noopener" class="dr-file">'+esc(fl.name)+'<small>'+(i===0?'current · ':'')+esc(drFileSize(fl.size||0))+' · '+esc(fl.by||'')+'</small></a>').join('')+'</div>':'')
-        +'</div><label class="btn ghost dr-up">Upload<input type="file" hidden onchange="uploadDataroomFile(\''+it.id+'\',this)"></label></div>';});
-    h+='<button class="dr-add" onclick="addDataroomItem(\''+f[0]+'\')">＋ Add a document to this folder</button></details>';});
+    items.forEach(it=>{const st=drStatus(it);
+      h+='<div class="dr-row" id="dr-'+esc(it.id)+'" onclick="openDrItem(\''+it.id+'\')"><div class="dr-dot'+(st.ok?' ok':'')+'">'+(st.ok?'✓':'')+'</div><div class="dr-main"><div class="dr-t">'+esc(it.title)+'</div>'
+        +'<div class="dr-st'+(st.ok?' ok':st.late?' late':'')+'">'+esc(st.text)+' <span class="dr-who">· '+esc(drWho(it.who))+'</span></div></div><span class="dr-chev">›</span></div>';});
+    h+=(drCanEdit()?'<button class="dr-add" onclick="addDataroomItem(\''+f[0]+'\')">＋ Add a document to this folder</button>':'')+'</details>';});
   const links=RAISE.docs||[];
   if(links.length)h+='<div class="pulse-sub-h" style="margin-top:12px">Saved links</div>'+links.map((d,i)=>'<div class="kv"><span><a href="'+esc(d.url)+'" target="_blank" rel="noopener" style="color:var(--wave);font-weight:600">'+esc(d.label||d.url)+' ↗</a></span><a onclick="rmRaiseDoc('+i+')" style="color:var(--faint);cursor:pointer">✕</a></div>').join('');
   h+='<div class="row" style="justify-content:flex-end;margin-top:8px"><a onclick="addRaiseDoc()" style="font-size:13px">＋ Save a link instead</a></div></div>';
   return h;}
-async function uploadDataroomFile(id,input){const f=input.files&&input.files[0];input.value='';if(!f)return;
-  const it=DR.find(x=>x.id===id);if(!it)return;
+let drViewId=null, drPending=null, drOrganize=null;
+function openDrItem(id){const it=DR.find(x=>x.id===id);if(!it)return;drViewId=id;drPending=null;drOrganize=null;drOpen[it.folder]=true;drRenderView();openSheet('sh-drview')}
+function drWhen(f){const d=f.at?new Date(f.at):null;return (d&&!isNaN(d)?d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'')+(f.by?' · '+f.by:'')}
+function drFileRow(f,acts){return '<div class="drv-file"><a href="'+esc(f.url)+'" target="_blank" rel="noopener" class="drv-fname">'+esc(f.name)+'</a>'
+  +'<div class="drv-fmeta">'+esc(drWhen(f))+(f.size?' · '+esc(drFileSize(f.size)):'')+'</div>'+(acts?'<div class="drv-acts">'+acts+'</div>':'')+'</div>'}
+function drAct(label,fn,k){return '<button class="drv-act" onclick="'+fn+'(\''+drViewId+'\',\''+encodeURIComponent(k)+'\')">'+label+'</button>'}
+function drRenderView(){const el=document.getElementById('drv-body');if(!el)return;const it=DR.find(x=>x.id===drViewId);if(!it){el.innerHTML='';return}
+  const ed=drCanEdit(),fs=drFiles(it),cur=fs.find(f=>f.role==='current'),by=r=>fs.filter(f=>f.role===r);
+  const drafts=by('draft'),hist=by('history'),sup=by('supporting'),arch=by('archived'),st=drStatus(it);
+  const folder=(DR_FOLDERS.find(f=>f[0]===it.folder)||[])[1]||'';
+  let h='<div class="sheet-grab"></div><div class="drv-crumb">Data room'+(folder?' · '+esc(folder):'')+'</div>'
+    +'<div class="drv-title">'+esc(it.title)+'</div>'+(it.help?'<div class="d" style="margin-top:4px">'+esc(it.help)+'</div>':'')
+    +'<div class="dr-meta"><span class="pill '+(st.ok?'good':st.late?'amber':'dim')+'">'+(st.ok?'Ready':'Missing')+'</span><span class="pill '+(it.who==='brad'?'wave':'dim')+'">'+esc(drWho(it.who))+'</span>'
+    +(it.due&&!st.ok?'<span class="pill '+(st.late?'amber':'dim')+'">'+(st.late?'Overdue · ':'Due ')+esc(new Date(it.due+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</span>':'')+'</div>';
+  if(drPending){const p=drPending;
+    if(p.state==='uploading')h+='<div class="drv-card"><div class="drv-h">Uploading</div><div class="d">'+esc(p.file.name)+'…</div></div>';
+    else if(p.state==='failed')h+='<div class="drv-card warn"><div class="drv-h">Upload didn’t finish</div><div class="d">'+esc(p.file.name)+' wasn’t saved'+(p.err?' ('+esc(p.err)+')':'')+'. Nothing changed in the data room.</div>'
+      +'<div class="drv-btns"><button class="btn" onclick="drRetry()">Retry</button><button class="btn ghost" onclick="drPending=null;drRenderView()">Cancel</button></div></div>';
+    else if(p.state==='review'){const d=fs.find(f=>drKey(f)===p.key);
+      if(d&&d.role==='draft')h+='<div class="drv-card"><div class="drv-h">New version uploaded</div><div class="d"><b>'+esc(d.name)+'</b> is saved as a draft.'+(cur?' <b>'+esc(cur.name)+'</b> is still current.':'')+'</div>'
+        +'<div class="drv-btns"><button class="btn" onclick="drSetCurrent(\''+it.id+'\',\''+encodeURIComponent(p.key)+'\')">Set as current</button><button class="btn ghost" onclick="drPending=null;drRenderView()">Keep as draft</button></div></div>';}}
+  if(drOrganize){h+='<div class="drv-sec">Organize existing files</div><div class="d" style="margin-bottom:8px">Pick one current file. Put the rest in supporting files or version history. No files are deleted.</div>';
+    fs.filter(f=>f.role!=='archived').forEach(f=>{const k=drKey(f),v=drOrganize[k]||f.role;
+      h+='<div class="drv-file"><span class="drv-fname" style="color:var(--text)">'+esc(f.name)+'</span><div class="drv-fmeta">'+esc(drWhen(f))+'</div><div class="drv-org">'
+        +[['current','Current'],['supporting','Supporting'],['history','History']].map(o=>'<button class="drv-chip'+(v===o[0]?' on':'')+'" onclick="drOrgPick(\''+encodeURIComponent(k)+'\',\''+o[0]+'\')">'+o[1]+'</button>').join('')+'</div></div>'});
+    h+='<div class="drv-btns"><button class="btn" onclick="drOrgSave()">Save</button><button class="btn ghost" onclick="drOrganize=null;drRenderView()">Cancel</button></div>';
+    el.innerHTML=h;return}
+  // Primary submission
+  h+='<div class="drv-sec">Primary submission</div>';
+  if(cur)h+='<div class="drv-card"><div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1;min-width:0">'+drFileRow(cur,'')+'</div><span class="pill good">Current</span></div>'
+    +(ed?'<div class="drv-btns"><label class="btn ghost" style="margin:0">Upload new version<input type="file" hidden onchange="drUpload(\''+it.id+'\',this,\'draft\')"></label></div>':'')+'</div>';
+  else h+='<div class="drv-card empty"><div class="drv-h">No primary file yet</div><div class="d">Upload the file investors should see for this item. Supporting files don’t count as ready.</div>'
+    +(ed?'<div class="drv-btns"><label class="btn" style="margin:0">Upload primary file<input type="file" hidden onchange="drUpload(\''+it.id+'\',this,\'current\')"></label></div>':'')+'</div>';
+  if(drafts.length)h+='<div class="drv-sec">Drafts ('+drafts.length+')</div>'+drafts.map(f=>drFileRow(f,ed?drAct('Set as current','drSetCurrent',drKey(f))+drAct('Archive','drArchive',drKey(f)):'')).join('');
+  h+='<div class="drv-sec row" style="justify-content:space-between"><span>Supporting documents ('+sup.length+')</span>'+(ed?'<label class="drv-add">＋ Add file<input type="file" hidden onchange="drUpload(\''+it.id+'\',this,\'supporting\')"></label>':'')+'</div>';
+  h+=sup.length?sup.map(f=>drFileRow(f,ed?drAct('Make primary','drSetCurrent',drKey(f))+drAct('Archive','drArchive',drKey(f)):'')).join(''):'<div class="d" style="color:var(--faint)">None yet. Supporting files sit beside the primary file and never replace it.</div>';
+  h+='<div class="drv-sec">Version history ('+hist.length+')</div>';
+  h+=hist.length?hist.map(f=>drFileRow(f,ed?drAct('Mark as current','drSetCurrent',drKey(f))+drAct('Archive','drArchive',drKey(f)):'')).join(''):'<div class="d" style="color:var(--faint)">Earlier versions show here when a new one is set as current.</div>';
+  if(arch.length)h+='<details class="drv-arch"><summary>Archived ('+arch.length+')</summary>'+arch.map(f=>drFileRow(f,ed?drAct('Restore','drRestore',drKey(f))+drAct('Delete','drDelete',drKey(f)):'')).join('')+'</details>';
+  if(ed&&fs.filter(f=>f.role!=='archived').length>1)h+='<div class="row" style="justify-content:flex-end;margin-top:12px"><a onclick="drOrgStart()" style="font-size:13px;cursor:pointer;color:var(--wave);font-weight:600">Organize existing files</a></div>';
+  el.innerHTML=h}
+// Role changes run in a transaction on the saved list (so two people editing never lose a file); every file is written with its role.
+function drRoles(id,fn){const it=DR.find(x=>x.id===id);if(!it)return Promise.resolve();
+  const apply=list=>{const norm=drFiles({files:list}).map(f=>{const o=Object.assign({},f);delete o.legacy;return o});return fn(norm)};
+  if(!hasFirestore()){const n=apply(it.files||[]);if(n)it.files=n;drRenderView();raiseRerender();return Promise.resolve()}
+  return buildEditArray('dataroom',id,'files',cur=>{const n=apply(cur);if(n)it.files=n;return n}).then(()=>{firebase.firestore().collection('dataroom').doc(id).update({updatedAt:new Date().toISOString()}).catch(()=>{});drRenderView();raiseRerender();refreshPulse()}).catch(()=>{})}
+function drSetCurrent(id,k){k=decodeURIComponent(k);drPending=null;
+  drRoles(id,fs=>{if(!fs.some(f=>drKey(f)===k))return null;return fs.map(f=>drKey(f)===k?Object.assign(f,{role:'current',setAt:new Date().toISOString(),setBy:(CURRENT_USER&&CURRENT_USER.name)||''}):(f.role==='current'?Object.assign(f,{role:'history'}):f))}).then(()=>toast('✓ Set as current'))}
+function drArchive(id,k){k=decodeURIComponent(k);drRoles(id,fs=>fs.map(f=>drKey(f)===k&&f.role!=='current'?Object.assign(f,{role:'archived',prevRole:f.role}):f)).then(()=>toast('Archived — it’s under Archived if you need it back'))}
+function drRestore(id,k){k=decodeURIComponent(k);drRoles(id,fs=>fs.map(f=>{if(drKey(f)!==k)return f;const r=(f.prevRole&&f.prevRole!=='current')?f.prevRole:'history';const o=Object.assign(f,{role:r});delete o.prevRole;return o}))}
+function drDelete(id,k){k=decodeURIComponent(k);if(!confirm('Remove this archived file from the data room? It no longer shows anywhere here.'))return;
+  drRoles(id,fs=>fs.filter(f=>!(drKey(f)===k&&f.role==='archived'))).then(()=>toast('Removed'))}
+function drOrgStart(){const it=DR.find(x=>x.id===drViewId);if(!it)return;drOrganize={};drFiles(it).forEach(f=>{if(f.role!=='archived')drOrganize[drKey(f)]=f.role==='draft'?'history':f.role});drRenderView()}
+function drOrgPick(k,r){k=decodeURIComponent(k);if(!drOrganize)return;if(r==='current')Object.keys(drOrganize).forEach(x=>{if(drOrganize[x]==='current')drOrganize[x]='history'});drOrganize[k]=r;drRenderView()}
+function drOrgSave(){const m=drOrganize;if(!m)return;if(!Object.values(m).includes('current')&&!confirm('No file is marked current, so this item will show as missing. Save anyway?'))return;
+  drOrganize=null;drRoles(drViewId,fs=>fs.map(f=>{const k=drKey(f);return m[k]?Object.assign(f,{role:m[k]}):f})).then(()=>toast('✓ Files organized'))}
+function drRetry(){const p=drPending;if(!p||!p.file)return;drSend(p.id,p.file,p.role)}
+function drUpload(id,input,role){const f=input.files&&input.files[0];input.value='';if(!f)return;
   if(f.size>50*1024*1024){toast('That file is over 50 MB — compress it or save a link instead');return}
   if(!hasFirestore()){toast('Uploads work on the live site');return}
+  drSend(id,f,role)}
+async function drSend(id,f,role){const it=DR.find(x=>x.id===id);if(!it)return;
+  // A new version waits as a draft only when there is a current file to compare against.
+  if(role==='draft'&&!drCurrent(it))role='current';
+  drPending={id:id,file:f,role:role,state:'uploading'};if(drViewId===id)drRenderView();
   const rand=(crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));
   const safe=f.name.replace(/[^A-Za-z0-9._-]+/g,'_').slice(-80);
   const path='dataroom/'+rand+'/'+safe;
-  toast('Uploading '+f.name+'…');
   try{const ref=firebase.storage().ref(path);await ref.put(f,{contentType:f.type||'application/octet-stream'});const url=await ref.getDownloadURL();
-    const rec={name:f.name,path:path,url:url,size:f.size,type:f.type||'',by:(CURRENT_USER&&CURRENT_USER.name)||'',at:new Date().toISOString()};
-    it.files=(it.files||[]).concat([rec]);
-    await firebase.firestore().collection('dataroom').doc(id).set({files:firebase.firestore.FieldValue.arrayUnion(rec),updatedAt:rec.at},{merge:true});
-    toast('✓ '+it.title+' uploaded');raiseRerender();refreshPulse();
-  }catch(e){toast('Upload failed — '+((e&&e.code)||'try again'))}}
+    const rec={name:f.name,path:path,url:url,size:f.size,type:f.type||'',by:(CURRENT_USER&&CURRENT_USER.name)||'',uid:(CURRENT_USER&&CURRENT_USER.uid)||'',at:new Date().toISOString(),role:role};
+    await buildEditArray('dataroom',id,'files',cur=>{let list=drFiles({files:cur}).map(x=>{const o=Object.assign({},x);delete o.legacy;return o});
+      if(role==='current')list=list.map(x=>x.role==='current'?Object.assign(x,{role:'history'}):x);return list.concat([rec])});
+    firebase.firestore().collection('dataroom').doc(id).update({updatedAt:rec.at}).catch(()=>{});
+    drPending=role==='draft'?{id:id,state:'review',key:drKey(rec)}:null;
+    toast(role==='supporting'?'✓ Supporting file added':role==='draft'?'✓ New version uploaded as a draft':'✓ '+it.title+' uploaded');
+    if(drViewId===id)drRenderView();raiseRerender();refreshPulse();
+  }catch(e){drPending={id:id,file:f,role:role,state:'failed',err:(e&&e.code)||''};if(drViewId===id)drRenderView();toast('Upload failed — nothing changed')}}
 function addDataroomItem(folder){const t=prompt('Document name (for example: Letter of intent from Acme):','');if(!t||!t.trim())return;const help=prompt('One line on what it is (optional):','')||'';
   const id='x'+Date.now().toString(36);const rec={folder:folder,title:t.trim(),help:help.trim(),who:'trey',due:'',order:1000+DR.length,files:[],createdAt:new Date().toISOString()};
   DR.push(Object.assign({id:id},rec));drOpen[folder]=true;
