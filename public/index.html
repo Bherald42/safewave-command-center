@@ -10284,11 +10284,11 @@ const DR_SEED=[
  ['overview','one-pager','One-pager','The company on one page: problem, product, traction (Amazon), team, the ask.','trey','2026-12-05'],
  ['overview','exec-summary','Executive summary','A 2-page memo version of the deck.','trey','2026-12-08'],
  ['legal','formation','Formation documents and bylaws','Certificate of incorporation (or organization) and bylaws or operating agreement.','brad','2026-12-19'],
- ['legal','cap-table','Cap table, today and after the $1.5M','Who owns what now and after the round.','brad','2026-12-12'],
+ ['legal','cap-table','Cap table, today and after the $2M','Who owns what now and after the round.','brad','2026-12-12'],
  ['legal','prior-financing','Earlier investment agreements','Any SAFEs, notes or side letters signed so far.','brad','2026-12-19'],
  ['legal','ip-assignments','IP assignment agreements','Signed by everyone who built the product, including contractors.','brad','2026-12-19'],
  ['financials','statements','P&L, balance sheet and cash flow (2025 and 2026 to date)','Exported from Financials.','brad','2026-12-12'],
- ['financials','model','24-month financial model and use of funds','How the $1.5M is spent and how long it lasts.','both','2026-12-12'],
+ ['financials','model','24-month financial model and use of funds','How the $2M is spent and how long it lasts.','both','2026-12-12'],
  ['financials','unit-economics','Unit economics','What one band costs to make and ship vs. what it sells for.','brad','2026-12-12'],
  ['product','product-overview','Product overview','Band, watch kit, phone app, customer dashboard and Aware, with photos.','trey','2026-12-12'],
  ['product','patent','Patent summary','What the utility patent covers and where it stands.','brad','2026-12-15'],
@@ -10301,7 +10301,7 @@ const DR_SEED=[
  ['operations','supply-chain','Supply chain summary','China factory, Pace, Covington, lead times.','brad','2026-12-15'],
  ['operations','supplier-agreements','Key supplier agreements','Factory and Pace agreements.','brad','2026-12-19'],
  ['team','bios','Team bios and org chart','One paragraph each.','trey','2026-12-08'],
- ['team','hiring','Hiring plan','The roles the $1.5M pays for.','both','2026-12-12'],
+ ['team','hiring','Hiring plan','The roles the $2M pays for.','both','2026-12-12'],
  ['team','advisors','Advisors','Names and what they help with.','trey','2026-12-12'],
  ['round','faq','Investor FAQ','Answers to what every investor asks: why now, competition, risks, use of funds.','trey','2026-12-15'],
  ['round','targets','Target investor list','The first 30 names, with who can introduce you. Start from the Target Investor Profile in Drive.','trey','2026-12-15'],
@@ -10317,6 +10317,8 @@ async function loadDataroom(force){
     let snap=await col.get();
     if(snap.empty){let b=firebase.firestore().batch();DR_SEED.forEach((r,i)=>b.set(col.doc(r[1]),{folder:r[0],title:r[2],help:r[3],who:r[4],due:r[5],order:i,files:[],createdAt:new Date().toISOString()}));await b.commit();snap=await col.get()}
     DR=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.order||0)-(b.order||0));drLoaded=true;
+    // The round grew from $1.5M to $2M (Dec 2026): bring checklist wording already saved in Firestore up to date.
+    if(canEditRaise()){const fix=DR.filter(it=>/\$1\.5M/.test((it.title||'')+(it.help||'')));if(fix.length){const b2=firebase.firestore().batch();fix.forEach(it=>{const to2=t=>(t||'').replace(/\$1\.5M/g,()=>'$2M');it.title=to2(it.title);it.help=to2(it.help);b2.update(col.doc(it.id),{title:it.title,help:it.help})});b2.commit().catch(e=>console.warn('dataroom wording update failed',e))}}
     // Live from here on: an upload by Brad or Trey shows up on everyone's screen right away.
     if(drUnsub){try{drUnsub()}catch(x){}}
     drUnsub=col.onSnapshot(s2=>{DR=s2.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.order||0)-(b.order||0));raiseRerender();refreshPulse()},()=>{});
