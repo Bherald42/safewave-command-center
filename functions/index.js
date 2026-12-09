@@ -2844,6 +2844,13 @@ function ruleDiagnosis(t, logs) {
       cause = "The band's battery was too low to update — the app needs at least 40% before it will start."; conf = "high";
       steps.push("Charge the band to 40% or more (about 30 minutes on the charger).", "Open the app with the band close by and run the update again.");
       reply = "Hi " + hi + ",\n\nThanks for reaching out. The update stopped because the band's battery was under 40% — the app won't start a firmware update below that, so the band can't run flat partway through.\n\nPlease charge the band for about 30 minutes, then open the Safewave app with the band next to your phone and tap Update again. Let me know if it still gives you trouble.";
+    } else if (/^(handshake|discovery)$/i.test(String(otaFail.m.otaPhase || "")) || /(handshake|discovery) phase/i.test(err)) {
+      // The band never answered the app's first update request (NVDS_TYPE), so no firmware was sent.
+      // Retrying closer to the phone doesn't help: this band's firmware isn't answering the updater
+      // (seen on older factory/Pace builds). It needs a wired flash, not another try.
+      cause = "The band never answered the app's update request, so no firmware was sent" + (otaFail.m.otaFromVersion ? " (band reports firmware " + otaFail.m.otaFromVersion + ")" : "") + ". This is the band's firmware not responding to the updater, not a weak connection; retrying won't fix it."; conf = "high";
+      steps.push("Restart the band once (a few seconds on the charger) and try one more time.", "If it fails at handshake again, the band needs a wired (J-Link) firmware flash. Don't ship it; promote this ticket to Build with the band's serial.");
+      reply = "Hi " + hi + ",\n\nThanks for letting us know. Your band didn't respond when the app tried to start the update, so nothing was changed. The band keeps working on its current firmware.\n\nThis one needs a quick update on our side rather than another try in the app. We'll follow up with how to get it updated (or swapped) — no need to keep retrying.";
     } else if (/not connected|disconnect|connection|gatt|133|timed out/i.test(err)) {
       cause = "The band lost its Bluetooth connection partway through the update."; conf = "high";
       steps.push("Place the band on its charger for a few seconds to restart it.", "Keep the phone right next to the band, keep the app open and the screen on during the update.", "Run the update again — the app restarts the transfer automatically.");
