@@ -3390,3 +3390,63 @@ exports.raiseRollout = onCall({ region: REGION, timeoutSeconds: 120 }, async (re
   if (RAISE_OBSERVERS.includes(em)) throw new HttpsError("permission-denied", "View-only — Brad or Trey send the rollout.");
   return sendRaiseRollout();
 });
+
+/* ------------------------------------------------------------------ *
+ * ARGUS READ-ONLY STATUS (added for Argus, the founder's private
+ * command center). Additive only: reads, never writes, no names,
+ * emails or customer details, just counts and short status lines.
+ *
+ *   GET https://us-central1-<project>.cloudfunctions.net/argusStatus
+ *   header x-argus-key: <key>
+ *
+ * Only the SHA-256 hash of the key is stored, in server_keys/argus
+ * (field keyHash), which no client can read. No doc or wrong key: 404.
+ * To revoke: delete server_keys/argus. To remove entirely: revert the
+ * commit that added this block.
+ * ------------------------------------------------------------------ */
+exports.argusStatus = onRequest({ region: REGION, maxInstances: 2 }, async (req, res) => {
+  try {
+    if (req.method !== "GET") { res.status(404).send("Not found"); return; }
+    const key = String(req.get("x-argus-key") || "");
+    const kd = await db.collection("server_keys").doc("argus").get();
+    const want = kd.exists ? String(kd.data().keyHash || "") : "";
+    const got = crypto.createHash("sha256").update(key).digest("hex");
+    if (!key || want.length !== 64 || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) { res.status(404).send("Not found"); return; }
+    const today = new Date().toISOString().slice(0, 10);
+    const safe = (p) => p.catch(() => null);
+    const [orders, invoices, tickets, nudges, relQc, releases] = await Promise.all([
+      safe(db.collection("orders").orderBy("at", "desc").limit(200).get()),
+      safe(db.collection("invoices").where("status", "==", "sent").get()),
+      safe(db.collection("tickets").where("status", "==", "open").get()),
+      safe(db.collection("nudges").doc("summary").get()),
+      safe(db.collection("nudges").doc("releaseQc").get()),
+      safe(db.collection("releases").get()),
+    ]);
+    const openOrders = orders ? orders.docs.filter((d) => /^\d+$/.test(d.id) && !((d.data().ship || {}).status === "DELIVERED")).length : null;
+    let overdue = 0;
+    if (invoices) invoices.forEach((d) => { const i = d.data(); if (i.dueDate && i.dueDate < today) overdue++; });
+    const open = tickets ? tickets.size : null;
+    const safety = tickets ? tickets.docs.filter((d) => d.data().sev === "safety").length : 0;
+    const n = nudges && nudges.exists ? nudges.data() : {};
+    const q = relQc && relQc.exists ? relQc.data() : {};
+    const needs = [];
+    if (safety) needs.push(safety + " open safety ticket" + (safety > 1 ? "s" : ""));
+    if (n.breachedCount) needs.push(n.breachedCount + " ticket" + (n.breachedCount > 1 ? "s" : "") + " past SLA");
+    if (overdue) needs.push(overdue + " overdue invoice" + (overdue > 1 ? "s" : ""));
+    (q.flags || []).slice(0, 3).forEach((f) => needs.push(f.title + ": " + f.body));
+    const recent = [];
+    if (releases) releases.docs.map((d) => d.data()).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, 3)
+      .forEach((r) => recent.push((r.product || "Build") + " " + (r.version || "") + " · " + (r.status || "")));
+    const red = safety > 0 || (q.flags || []).some((f) => f.sev === "gap");
+    res.set("Cache-Control", "no-store").json({
+      asOf: new Date().toISOString(),
+      flag: red ? ["f-r", "Needs you"] : needs.length ? ["f-y", "Watch"] : ["f-g", "On track"],
+      summary: needs.length ? needs.slice(0, 2).join(". ") + "." : "Orders, invoices and tickets are normal.",
+      kpis: [[openOrders == null ? "?" : String(openOrders), "Open orders"], [String(overdue), "Overdue invoices"], [open == null ? "?" : String(open), "Open tickets"], [String(n.staleCount || 0), "Stale accounts"]],
+      needs, recent,
+    });
+  } catch (e) {
+    logger.warn("argusStatus failed", e && e.message);
+    res.status(500).json({ error: "unavailable" });
+  }
+});
