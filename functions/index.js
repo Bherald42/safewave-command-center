@@ -1980,6 +1980,9 @@ exports.scanOverdue = onSchedule({ schedule: "every day 13:00", region: REGION }
   });
   const overdueInv = await scanOverdueInvoices().catch((e) => { logger.warn("invoice scan failed", e && e.message); return 0; });
   const overdueTasks = await scanOverdueTasks().catch((e) => { logger.warn("task scan failed", e && e.message); return 0; });
+  // Investor data room portal: sweep old codes / sessions / file tickets (see cleanupDataroomPortal).
+  try { const swept = await cleanupDataroomPortal(); if (swept) logger.info(`scanOverdue: swept ${swept} old data room portal records`); }
+  catch (e) { logger.warn("data room portal cleanup failed", e && e.message); }
   logger.info(`scanOverdue: ${overdueTasks} tasks newly overdue`);
   logger.info(`scanOverdue: ${staleAccounts.length} stale, ${breached.length} breached, ${overdueInv} invoices newly overdue`);
   return null;
@@ -3390,3 +3393,538 @@ exports.raiseRollout = onCall({ region: REGION, timeoutSeconds: 120 }, async (re
   if (RAISE_OBSERVERS.includes(em)) throw new HttpsError("permission-denied", "View-only — Brad or Trey send the rollout.");
   return sendRaiseRollout();
 });
+
+/* ------------------------------------------------------------------ *
+ * INVESTOR DATA ROOM PORTAL — secure external sharing.
+ *
+ * The finance group shares chosen data room documents with one investor at a
+ * time (Fundraising → Data room → Share). Each share is a grant in
+ * `dr_grants/{grantId}` (server-written only; the finance group and Jared can
+ * read it for the audit trail). The investor gets a link to /portal/ holding
+ * the grant id and a random token; only the token's sha256 is stored, so the
+ * link can't be rebuilt from the database.
+ *
+ * Opening the portal takes three steps, all through `dataroomPortal` (a
+ * hosting rewrite at /portal/api):
+ *   info   → link is valid? (welcome name + masked email only)
+ *   code   → emails a 6-digit code from sales@ if the typed email matches
+ *            (identical reply either way, so emails can't be probed)
+ *   verify → code ok → a 12-hour session token (sessionStorage in the browser)
+ * With a session, `open` mints a one-time, 60-second ticket and the browser
+ * fetches /portal/file?k=<ticket> (`dataroomFile`), which streams the file from
+ * Storage. Storage paths and URLs never reach the investor's browser, and the
+ * grant is re-read on every request, so revoke / expiry / doc changes take
+ * effect at once. Every step lands in dr_grants/{id}/events.
+ *
+ * Server-only collections (no client access in firestore.rules):
+ *   dr_codes/{grantId}        code hash, expiry, attempts, recent sends
+ *   dr_sessions/{sha256(tok)} grantId, expiresAt (ms)
+ *   dr_tickets/{sha256(tik)}  one-time file ticket
+ * Old ones are swept daily by scanOverdue (cleanupDataroomPortal).
+ * ------------------------------------------------------------------ */
+const DR_PORTAL_URL = "https://safewave-command-center.web.app/portal/";
+const DR_EXPIRY_DAYS = [7, 30, 90];
+const DR_SESSION_MS = 12 * 3600e3;
+const DR_CODE_MS = 10 * 60e3;
+const DR_TICKET_MS = 60e3;
+const DR_CODES_PER_HOUR = 5;
+const DR_CODE_TRIES = 5;
+const DR_CONTACT = "sales@safewavetech.com";
+
+function drHash(s) { return crypto.createHash("sha256").update(String(s)).digest("hex"); }
+// Constant-time compare of a presented token against a stored sha256 hex.
+function drTokenOk(token, storedHash) {
+  if (!token || !storedHash) return false;
+  const a = Buffer.from(drHash(token), "hex"), b = Buffer.from(String(storedHash), "hex");
+  return a.length === b.length && a.length === 32 && crypto.timingSafeEqual(a, b);
+}
+function drNewToken(bytes) { return crypto.randomBytes(bytes || 24).toString("base64url"); }
+function drLink(grantId, token) { return DR_PORTAL_URL + "?g=" + encodeURIComponent(grantId) + "&t=" + encodeURIComponent(token); }
+function drValidEmail(e) { return /^[^@\s<>,;"]+@[^@\s<>,;"]+\.[^@\s<>,;"]+$/.test(e); }
+// "jane@example.com" → "j***@ex***.com"
+function drMaskEmail(email) {
+  const e = String(email || "");
+  const at = e.lastIndexOf("@");
+  if (at < 1) return "***";
+  const local = e.slice(0, at), domain = e.slice(at + 1);
+  const dot = domain.lastIndexOf(".");
+  const host = dot > 0 ? domain.slice(0, dot) : domain, tld = dot > 0 ? domain.slice(dot) : "";
+  return local.slice(0, 1) + "***@" + host.slice(0, Math.min(2, host.length)) + "***" + tld;
+}
+function drFirstName(name) { return String(name || "").trim().split(/\s+/)[0] || "there"; }
+// 'active' | 'expired' | 'revoked' — always computed here, never trusted from a client.
+function drGrantState(g, now) {
+  if (!g) return "revoked";
+  if (g.status === "revoked") return "revoked";
+  if (g.expiresAt) { const t = Date.parse(g.expiresAt); if (isNaN(t) || t <= (now ?? Date.now())) return "expired"; }
+  return "active";
+}
+// expiresDays: 7 | 30 | 90, or null with noExpiryConfirmed === true → ISO string | null.
+function drExpiry(expiresDays, noExpiryConfirmed, now) {
+  if (expiresDays === null || expiresDays === undefined || expiresDays === "" || expiresDays === 0) {
+    if (noExpiryConfirmed === true) return null;
+    throw new HttpsError("invalid-argument", "Pick how long access lasts (7, 30 or 90 days), or confirm sharing with no expiry.");
+  }
+  const n = Number(expiresDays);
+  if (!DR_EXPIRY_DAYS.includes(n)) throw new HttpsError("invalid-argument", "Access can last 7, 30 or 90 days.");
+  return new Date((now ?? Date.now()) + n * 86400e3).toISOString();
+}
+function drFileTime(f) { const v = f && f.at; if (typeof v === "number") return v; if (v && typeof v.toMillis === "function") return v.toMillis(); const t = Date.parse(v || ""); return isNaN(t) ? 0 : t; }
+// The approved primary version of a data room item: the newest file marked
+// role 'current'; for older items with no roles at all, the newest file that
+// has no role. Drafts, history, supporting and archived files never qualify.
+function drCurrentFile(files) {
+  const list = (Array.isArray(files) ? files : []).filter((f) => f && f.path);
+  const newest = (arr) => arr.slice().sort((a, b) => drFileTime(b) - drFileTime(a))[0] || null;
+  const cur = list.filter((f) => f.role === "current");
+  if (cur.length) return newest(cur);
+  return newest(list.filter((f) => !f.role));
+}
+// Validate the docs being shared against the live data room → grant doc entries.
+async function drResolveDocs(docs) {
+  if (!Array.isArray(docs) || !docs.length) throw new HttpsError("invalid-argument", "Choose at least one document to share.");
+  if (docs.length > 60) throw new HttpsError("invalid-argument", "Share at most 60 documents at a time.");
+  const out = [], seen = new Set();
+  for (const d of docs) {
+    const itemId = String((d && d.itemId) || "").slice(0, 128), path = String((d && d.path) || "");
+    if (!itemId || !path || /[\/]/.test(itemId)) throw new HttpsError("invalid-argument", "A document in the list is missing.");
+    if (seen.has(itemId)) continue;
+    const snap = await db.collection("dataroom").doc(itemId).get();
+    if (!snap.exists) throw new HttpsError("not-found", "A document in the list is no longer in the data room.");
+    const it = snap.data() || {};
+    const files = Array.isArray(it.files) ? it.files : [];
+    const f = files.find((x) => x && x.path === path);
+    if (!f) throw new HttpsError("not-found", "“" + (it.title || itemId) + "”: that file is no longer in the data room.");
+    const cur = drCurrentFile(files);
+    if (!cur || cur.path !== path) throw new HttpsError("failed-precondition", "“" + (it.title || itemId) + "”: only the approved current version can be shared (not drafts, history, supporting or archived files).");
+    seen.add(itemId);
+    out.push({ itemId, title: String(it.title || f.name || "Document").slice(0, 200), path, name: String(f.name || "document").slice(0, 200), type: String(f.type || "").slice(0, 100), size: Number(f.size) || 0 });
+  }
+  return out;
+}
+async function drEvent(grantId, ev) {
+  try { await db.collection("dr_grants").doc(grantId).collection("events").add(Object.assign({ at: new Date().toISOString() }, ev)); }
+  catch (e) { logger.warn("dataroom event failed", e && e.message); }
+}
+async function drCaller(request) {
+  let email;
+  try { email = await requireFinanceGroup(request); }
+  catch (e) {
+    if (e && e.code === "permission-denied") throw new HttpsError("permission-denied", "Only the finance group can share the data room.");
+    throw e;
+  }
+  const prof = await getProfile(request.auth.uid);
+  return { email, uid: request.auth.uid, name: prof.name || email, prof };
+}
+function drExpiryText(iso) {
+  if (!iso) return "no set expiry";
+  return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+}
+function drDlText(allow) { return allow ? "view & download" : "view only"; }
+function drDocsSummary(docs) { return (docs || []).map((d) => d.title).join(", "); }
+// Mail for the share email: sales@ when connected, else the sharer's own mailbox.
+async function drShareMailer(uid, prof) {
+  const ib = await inboxCreds();
+  if (ib && ib.email && ib.pass) {
+    const creds = { email: ib.email, pass: ib.pass, smtp: ib.smtpHost, port: ib.smtpPort };
+    const sender = senderFrom(creds, prof);
+    sender.name = (prof.name || "Safewave") + " · Safewave";
+    return { creds, sender };
+  }
+  const own = await getCreds(uid);
+  return own ? { creds: own, sender: senderFrom(own, prof) } : null;
+}
+async function drSendShareEmail(grant, link, caller, message) {
+  const mail = await drShareMailer(caller.uid, caller.prof);
+  if (!mail) return { emailed: false, emailError: "No mailbox connected — connect sales@ (Support → Connect) or your own email, or copy the link instead." };
+  const first = drFirstName(grant.name);
+  const lines = [];
+  lines.push("Hi " + first + ",");
+  lines.push("");
+  lines.push(String(message || "").trim() || "Thank you for your interest in Safewave Technology. As promised, here is secure access to our investor data room.");
+  lines.push("");
+  lines.push("Open the data room:");
+  lines.push(link);
+  lines.push("");
+  lines.push("For security, you'll confirm this email address (" + grant.email + ") with a one-time code before the documents open. The link is personal to you — please don't forward it.");
+  lines.push("");
+  lines.push("Documents shared with you:");
+  grant.docs.forEach((d) => lines.push("  • " + d.title));
+  lines.push("");
+  lines.push(grant.expiresAt ? "Access is available until " + drExpiryText(grant.expiresAt) + "." : "Access stays open until we close it.");
+  lines.push(grant.allowDownload ? "You can view and download the documents." : "The documents are view-only.");
+  try {
+    await deliver(mail.creds, mail.sender, { to: grant.email, subject: "Safewave Technology — your investor data room access", text: lines.join("\n") });
+    return { emailed: true, from: mail.creds.email };
+  } catch (e) {
+    logger.error("dataroom share email failed", e && e.message);
+    return { emailed: false, emailError: "The email didn't send — check the mailbox connection, or copy the link instead." };
+  }
+}
+
+exports.createDataroomGrant = onCall({ region: REGION }, async (request) => {
+  const me = await drCaller(request);
+  const d = request.data || {};
+  const name = String(d.name || "").replace(/[<>]/g, "").trim().slice(0, 120);
+  const email = String(d.email || "").trim().toLowerCase();
+  if (!name) throw new HttpsError("invalid-argument", "Add the recipient's name.");
+  if (!drValidEmail(email) || email.length > 200) throw new HttpsError("invalid-argument", "Add a valid email address for the recipient.");
+  let investorId = d.investorId ? String(d.investorId).slice(0, 128) : null;
+  let investorName = String(d.investorName || "").slice(0, 160);
+  if (investorId) {
+    const inv = await db.collection("investors").doc(investorId).get();
+    if (!inv.exists) throw new HttpsError("not-found", "That investor record wasn't found.");
+    if (!investorName) investorName = String((inv.data() || {}).name || "").slice(0, 160);
+  }
+  const docs = await drResolveDocs(d.docs);
+  const nowMs = Date.now(), now = new Date(nowMs).toISOString();
+  const expiresAt = drExpiry(d.expiresDays, d.noExpiryConfirmed, nowMs);
+  const token = drNewToken(24);
+  const ref = db.collection("dr_grants").doc();
+  const grant = {
+    investorId, investorName, name, email, docs, allowDownload: d.allowDownload === true, expiresAt, status: "active",
+    tokenHash: drHash(token), createdBy: me.name, createdByUid: me.uid, createdAt: now, updatedAt: now,
+    verifiedAt: null, lastViewAt: null, viewCount: 0, docViews: {}, revokedAt: null, revokedBy: null, revokeReason: null,
+    history: [{ at: now, by: me.name, text: "Shared " + docs.length + " document" + (docs.length === 1 ? "" : "s") + " with " + name + " (" + email + ") · " + drDlText(d.allowDownload === true) + " · " + (expiresAt ? "expires " + drExpiryText(expiresAt) : "no expiry") }],
+  };
+  await ref.set(grant);
+  await drEvent(ref.id, { type: "granted", by: me.name, detail: drDocsSummary(docs) });
+  const link = drLink(ref.id, token);
+  let mail = { emailed: false };
+  if (d.sendEmail) {
+    mail = await drSendShareEmail(grant, link, me, d.message);
+    if (mail.emailed) {
+      await drEvent(ref.id, { type: "emailed", by: me.name, detail: "Link emailed to " + email + " from " + mail.from });
+      await ref.update({ history: admin.firestore.FieldValue.arrayUnion({ at: new Date().toISOString(), by: me.name, text: "Emailed the link from " + mail.from }) });
+    }
+  }
+  return Object.assign({ grantId: ref.id, link, expiresAt }, d.sendEmail ? mail : {});
+});
+
+exports.updateDataroomGrant = onCall({ region: REGION }, async (request) => {
+  const me = await drCaller(request);
+  const d = request.data || {};
+  const grantId = String(d.grantId || "").replace(/[^\w-]/g, "").slice(0, 64);
+  const ref = db.collection("dr_grants").doc(grantId || "_");
+  const snap = await ref.get();
+  if (!grantId || !snap.exists) throw new HttpsError("not-found", "That share wasn't found.");
+  const g = snap.data();
+  if (g.status === "revoked") throw new HttpsError("failed-precondition", "This access was revoked. Share again to give new access.");
+  const patch = {}, changes = [];
+  if (d.docs !== undefined) {
+    const docs = await drResolveDocs(d.docs);
+    const before = new Set((g.docs || []).map((x) => x.itemId + "|" + x.path)), after = new Set(docs.map((x) => x.itemId + "|" + x.path));
+    const added = docs.filter((x) => !before.has(x.itemId + "|" + x.path)).map((x) => x.title);
+    const removed = (g.docs || []).filter((x) => !after.has(x.itemId + "|" + x.path)).map((x) => x.title);
+    if (added.length || removed.length) {
+      patch.docs = docs;
+      changes.push("Documents: " + [added.length ? "added " + added.join(", ") : "", removed.length ? "removed " + removed.join(", ") : ""].filter(Boolean).join("; "));
+    }
+  }
+  if (typeof d.allowDownload === "boolean" && d.allowDownload !== !!g.allowDownload) {
+    patch.allowDownload = d.allowDownload;
+    changes.push("Downloads: " + drDlText(!!g.allowDownload) + " → " + drDlText(d.allowDownload));
+  }
+  if (d.expiresDays !== undefined || d.noExpiryConfirmed === true) {
+    const exp = drExpiry(d.expiresDays === undefined ? null : d.expiresDays, d.noExpiryConfirmed, Date.now());
+    if (exp !== (g.expiresAt || null)) {
+      patch.expiresAt = exp;
+      changes.push("Expiry: " + (g.expiresAt ? drExpiryText(g.expiresAt) : "none") + " → " + (exp ? drExpiryText(exp) : "none"));
+    }
+  }
+  let link = null;
+  if (d.regenerateLink === true) {
+    const token = drNewToken(24);
+    patch.tokenHash = drHash(token);
+    link = drLink(grantId, token);
+    changes.push("New link issued (the old link and open sessions stopped working)");
+  }
+  if (!changes.length) return { ok: true, changed: false };
+  const now = new Date().toISOString();
+  patch.updatedAt = now;
+  patch.history = admin.firestore.FieldValue.arrayUnion({ at: now, by: me.name, text: changes.join(" · ") });
+  await ref.update(patch);
+  if (link) await drEndAccess(grantId, false);
+  await drEvent(grantId, { type: "updated", by: me.name, detail: changes.join(" · ") });
+  return link ? { ok: true, changed: true, link } : { ok: true, changed: true };
+});
+
+// Delete a grant's sessions and unused file tickets (and any pending code).
+async function drEndAccess(grantId, includeCode) {
+  const dels = [];
+  const [ss, ts] = await Promise.all([
+    db.collection("dr_sessions").where("grantId", "==", grantId).get(),
+    db.collection("dr_tickets").where("grantId", "==", grantId).get(),
+  ]);
+  ss.forEach((d) => dels.push(d.ref));
+  ts.forEach((d) => { if (!d.data().used) dels.push(d.ref); });
+  if (includeCode) dels.push(db.collection("dr_codes").doc(grantId));
+  for (let i = 0; i < dels.length; i += 400) { const b = db.batch(); dels.slice(i, i + 400).forEach((r) => b.delete(r)); await b.commit(); }
+  return dels.length;
+}
+
+exports.revokeDataroomGrant = onCall({ region: REGION }, async (request) => {
+  const me = await drCaller(request);
+  const d = request.data || {};
+  const grantId = String(d.grantId || "").replace(/[^\w-]/g, "").slice(0, 64);
+  const reason = String(d.reason || "").trim().slice(0, 500);
+  const ref = db.collection("dr_grants").doc(grantId || "_");
+  const snap = await ref.get();
+  if (!grantId || !snap.exists) throw new HttpsError("not-found", "That share wasn't found.");
+  if (snap.data().status === "revoked") return { ok: true, already: true };
+  const now = new Date().toISOString();
+  await ref.update({ status: "revoked", revokedAt: now, revokedBy: me.name, revokeReason: reason || null, updatedAt: now, history: admin.firestore.FieldValue.arrayUnion({ at: now, by: me.name, text: "Revoked access" + (reason ? " — " + reason : "") }) });
+  const ended = await drEndAccess(grantId, true);
+  await drEvent(grantId, { type: "revoked", by: me.name, detail: reason || "" });
+  return { ok: true, endedSessions: ended };
+});
+
+// The investor's doc list — titles and file names only, never paths or URLs.
+function drPublicDocs(g) { return (g.docs || []).map((x) => ({ i: x.itemId, title: x.title, name: x.name, type: x.type })); }
+function drBody(req) {
+  let b = req.body;
+  if (typeof b === "string") b = JSON.parse(b); else if (Buffer.isBuffer(b)) b = JSON.parse(b.toString("utf8"));
+  return b && typeof b === "object" ? b : {};
+}
+// Grant + link token check. null = invalid (caller answers with a generic 403).
+async function drGrantFromLink(b) {
+  const g = String(b.g || "").replace(/[^\w-]/g, "").slice(0, 64), t = String(b.t || "").slice(0, 200);
+  if (!g || !t) return null;
+  const snap = await db.collection("dr_grants").doc(g).get();
+  if (!snap.exists || !drTokenOk(t, snap.data().tokenHash)) return null;
+  return { id: g, ref: snap.ref, g: snap.data() };
+}
+async function drGrantFromSession(s) {
+  s = String(s || "").slice(0, 200);
+  if (!s) return null;
+  const ss = await db.collection("dr_sessions").doc(drHash(s)).get();
+  if (!ss.exists) return null;
+  const sd = ss.data();
+  if (!(sd.expiresAt > Date.now())) return null;
+  const snap = await db.collection("dr_grants").doc(String(sd.grantId)).get();
+  if (!snap.exists) return null;
+  return { id: snap.id, ref: snap.ref, g: snap.data(), session: sd };
+}
+const DR_INVALID = "This link isn't valid.";
+const DR_STATE_MSG = { expired: "This access has expired.", revoked: "This access is no longer available." };
+
+exports.dataroomPortal = onRequest({ region: REGION, maxInstances: 20 }, async (req, res) => {
+  const origin = req.get("Origin") || "";
+  res.set("Cache-Control", "no-store");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("Referrer-Policy", "no-referrer");
+  if (VIEW_ORIGINS.includes(origin)) { res.set("Access-Control-Allow-Origin", origin); res.set("Vary", "Origin"); }
+  if (req.method === "OPTIONS") { res.set("Access-Control-Allow-Methods", "POST"); res.set("Access-Control-Allow-Headers", "Content-Type"); res.status(204).send(""); return; }
+  if (req.method !== "POST") { res.status(405).json({ error: "POST only" }); return; }
+  if (origin && !VIEW_ORIGINS.includes(origin)) { res.status(403).json({ error: "origin" }); return; }
+  let b;
+  try { b = drBody(req); } catch (e) { res.status(400).json({ error: "Bad request." }); return; }
+  const a = String(b.a || "");
+  const device = viewDevice(req.get("User-Agent"));
+  try {
+    if (a === "info" || a === "code" || a === "verify") {
+      const G = await drGrantFromLink(b);
+      if (!G) { res.status(403).json({ error: DR_INVALID, state: "invalid" }); return; }
+      const state = drGrantState(G.g);
+      if (a === "info") { res.json({ state, firstName: drFirstName(G.g.name), maskedEmail: drMaskEmail(G.g.email) }); return; }
+      if (state !== "active") { res.status(410).json({ error: DR_STATE_MSG[state], state }); return; }
+
+      if (a === "code") {
+        const typed = String(b.email || "").trim().toLowerCase().slice(0, 200);
+        const ib = await inboxCreds();
+        if (!ib || !ib.email || !ib.pass) { res.status(503).json({ error: "We can't send verification codes right now. Please contact Safewave at " + DR_CONTACT + "." }); return; }
+        const cref = db.collection("dr_codes").doc(G.id);
+        const nowMs = Date.now();
+        const match = typed && typed.length === G.g.email.length && crypto.timingSafeEqual(Buffer.from(typed), Buffer.from(G.g.email));
+        const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+        // Requests count toward the hourly limit whether or not the email matched.
+        const limited = await db.runTransaction(async (t) => {
+          const cs = await t.get(cref);
+          const cd = cs.exists ? cs.data() : {};
+          const recent = (cd.sentAt || []).filter((x) => x > nowMs - 3600e3);
+          if (recent.length >= DR_CODES_PER_HOUR) return true;
+          recent.push(nowMs);
+          const patch = { sentAt: recent, updatedAt: nowMs };
+          if (match) Object.assign(patch, { codeHash: drHash(G.id + code), expiresAt: nowMs + DR_CODE_MS, attempts: 0 });
+          t.set(cref, patch, { merge: true });
+          return false;
+        });
+        if (limited) { res.status(429).json({ error: "Too many codes requested. Please wait an hour and try again." }); return; }
+        if (!match) {
+          await drEvent(G.id, { type: "denied", detail: "Code requested with an email that doesn't match (" + drMaskEmail(typed) + ")", device });
+          res.json({ ok: true });
+          return;
+        }
+        const creds = { email: ib.email, pass: ib.pass, smtp: ib.smtpHost, port: ib.smtpPort };
+        const sender = { email: ib.email, name: "Safewave Technology", title: "", phone: "" };
+        try {
+          await deliver(creds, sender, { to: G.g.email, subject: "Your Safewave Data Room code: " + code, text: "Your Safewave Data Room code: " + code + " — expires in 10 minutes.\n\nIf you didn't ask for this code, you can ignore this email." });
+        } catch (e) {
+          logger.error("dataroom code email failed", e && e.message);
+          res.status(502).json({ error: "We couldn't send the code. Please try again in a minute, or contact Safewave at " + DR_CONTACT + "." });
+          return;
+        }
+        await drEvent(G.id, { type: "code_sent", detail: "Code emailed to " + drMaskEmail(G.g.email), device });
+        res.json({ ok: true });
+        return;
+      }
+
+      // verify
+      const code = String(b.code || "").replace(/\D/g, "").slice(0, 6);
+      const cref = db.collection("dr_codes").doc(G.id);
+      const nowMs = Date.now();
+      const result = await db.runTransaction(async (t) => {
+        const cs = await t.get(cref);
+        const cd = cs.exists ? cs.data() : null;
+        if (!cd) return "none";
+        if ((cd.attempts || 0) >= DR_CODE_TRIES) return "locked";
+        if (!cd.codeHash || !(cd.expiresAt > nowMs)) return "none";
+        const ok = code.length === 6 && drTokenOk(G.id + code, cd.codeHash);
+        if (ok) { t.set(cref, { codeHash: admin.firestore.FieldValue.delete(), expiresAt: admin.firestore.FieldValue.delete(), attempts: 0, updatedAt: nowMs }, { merge: true }); return "ok"; }
+        const attempts = (cd.attempts || 0) + 1;
+        if (attempts >= DR_CODE_TRIES) t.set(cref, { codeHash: admin.firestore.FieldValue.delete(), attempts, updatedAt: nowMs }, { merge: true });
+        else t.set(cref, { attempts, updatedAt: nowMs }, { merge: true });
+        return attempts >= DR_CODE_TRIES ? "locked" : "wrong";
+      });
+      if (result !== "ok") {
+        await drEvent(G.id, { type: "denied", detail: result === "wrong" ? "Wrong code entered" : result === "locked" ? "Too many wrong codes" : "Expired or missing code", device });
+        const msg = result === "wrong" ? "That code isn't right. Check the email and try again." : result === "locked" ? "Too many tries. Request a new code." : "That code has expired. Request a new code.";
+        res.status(400).json({ error: msg, needNewCode: result !== "wrong" });
+        return;
+      }
+      const session = drNewToken(32);
+      const gExp = G.g.expiresAt ? Date.parse(G.g.expiresAt) : Infinity;
+      const sExp = Math.min(nowMs + DR_SESSION_MS, gExp);
+      await db.collection("dr_sessions").doc(drHash(session)).set({ grantId: G.id, expiresAt: sExp, createdAt: nowMs });
+      await G.ref.update({ verifiedAt: new Date(nowMs).toISOString() });
+      await drEvent(G.id, { type: "verified", device });
+      res.json({ session, firstName: drFirstName(G.g.name), docs: drPublicDocs(G.g), allowDownload: !!G.g.allowDownload, expiresAt: G.g.expiresAt || null, sessionExpiresAt: new Date(sExp).toISOString() });
+      return;
+    }
+
+    if (a === "docs" || a === "open") {
+      const S = await drGrantFromSession(b.s);
+      if (!S) { res.status(401).json({ error: "Your session has ended. Verify your email again to continue.", state: "session" }); return; }
+      const state = drGrantState(S.g);
+      if (state !== "active") { res.status(410).json({ error: DR_STATE_MSG[state], state }); return; }
+      if (a === "docs") { res.json({ firstName: drFirstName(S.g.name), docs: drPublicDocs(S.g), allowDownload: !!S.g.allowDownload, expiresAt: S.g.expiresAt || null }); return; }
+      // open
+      const itemId = String(b.i || "").slice(0, 128);
+      const doc = (S.g.docs || []).find((x) => x.itemId === itemId);
+      if (!doc) { res.status(404).json({ error: "That document is no longer shared with you." }); return; }
+      const download = b.download === true;
+      if (download && !S.g.allowDownload) {
+        await drEvent(S.id, { type: "denied", itemId, docTitle: doc.title, detail: "Download not allowed", device });
+        res.status(403).json({ error: "This document is view-only." });
+        return;
+      }
+      // If the team pulled or archived this exact file in the data room, stop serving it.
+      const item = await db.collection("dataroom").doc(itemId).get();
+      const live = item.exists && (item.data().files || []).find((f) => f && f.path === doc.path);
+      if (!live || live.role === "archived") {
+        await drEvent(S.id, { type: "denied", itemId, docTitle: doc.title, detail: "File no longer in the data room", device });
+        res.status(404).json({ error: "This document is no longer available. Please contact Safewave." });
+        return;
+      }
+      const ticket = drNewToken(24);
+      const nowMs = Date.now();
+      await db.collection("dr_tickets").doc(drHash(ticket)).set({ grantId: S.id, itemId, path: doc.path, name: doc.name, type: doc.type || "", download, expiresAt: nowMs + DR_TICKET_MS, used: false, createdAt: nowMs });
+      const FV = admin.firestore.FieldValue;
+      await S.ref.update("viewCount", FV.increment(1), new admin.firestore.FieldPath("docViews", itemId), FV.increment(1), "lastViewAt", new Date(nowMs).toISOString());
+      await drEvent(S.id, { type: download ? "downloaded" : "viewed", itemId, docTitle: doc.title, device });
+      res.json({ url: "/portal/file?k=" + encodeURIComponent(ticket) });
+      return;
+    }
+    res.status(400).json({ error: "Bad request." });
+  } catch (e) {
+    logger.error("dataroomPortal failed", a, e && e.message);
+    res.status(500).json({ error: "Something went wrong. Please try again." });
+  }
+});
+
+// Types a browser may show inline from our origin. Anything else (HTML, SVG,
+// scripts…) is sent as an opaque attachment so it can never run on this origin.
+const DR_INLINE_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp", "text/plain", "text/csv", "video/mp4"];
+function drSafeFileName(name) {
+  const n = String(name || "document").replace(/[\r\n"\\\/]/g, "").replace(/[^\w .()\-]/g, "_").trim().slice(0, 150);
+  return n || "document";
+}
+function drContentDisposition(name, download) {
+  return (download ? "attachment" : "inline") + '; filename="' + drSafeFileName(name) + "\"; filename*=UTF-8''" + encodeURIComponent(String(name || "document").replace(/[\r\n]/g, "").slice(0, 150));
+}
+function drFileGone(res, code) {
+  res.status(code || 410).set("Content-Type", "text/html; charset=utf-8").send(
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Link expired · Safewave</title>' +
+    '<style>body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:#EDF1F5;color:#161B22;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px}' +
+    '.c{max-width:420px;background:#fff;border:1px solid #DCE3EB;border-radius:14px;padding:24px}h1{font-size:18px;margin:0 0 8px}p{margin:0;color:#586471;line-height:1.5}' +
+    '@media (prefers-color-scheme:dark){body{background:#191C22;color:#EEF1F4}.c{background:#242932;border-color:#3A414E}p{color:#A2AAB6}}</style></head>' +
+    '<body><div class="c"><h1>This link has expired.</h1><p>Go back to the data room and open the document again.</p></div></body></html>');
+}
+
+exports.dataroomFile = onRequest({ region: REGION, maxInstances: 20, memory: "512MiB", timeoutSeconds: 300 }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("Referrer-Policy", "no-referrer");
+  res.set("X-Frame-Options", "DENY");
+  if (req.method !== "GET" && req.method !== "HEAD") { drFileGone(res, 405); return; }
+  const k = String(req.query.k || "").slice(0, 200);
+  if (!k) { drFileGone(res, 403); return; }
+  try {
+    const tref = db.collection("dr_tickets").doc(drHash(k));
+    const tk = await db.runTransaction(async (t) => {
+      const s = await t.get(tref);
+      if (!s.exists) return null;
+      const d = s.data();
+      if (d.used || !(d.expiresAt > Date.now())) return null;
+      t.update(tref, { used: true, usedAt: Date.now() });
+      return d;
+    });
+    if (!tk) { drFileGone(res, 410); return; }
+    const gs = await db.collection("dr_grants").doc(String(tk.grantId)).get();
+    if (!gs.exists || drGrantState(gs.data()) !== "active") { drFileGone(res, 410); return; }
+    const g = gs.data();
+    if (!(g.docs || []).some((x) => x.itemId === tk.itemId && x.path === tk.path)) { drFileGone(res, 410); return; }
+    if (tk.download && !g.allowDownload) { drFileGone(res, 403); return; }
+    const file = admin.storage().bucket().file(String(tk.path));
+    const [meta] = await file.getMetadata();
+    const type = String(tk.type || meta.contentType || "").toLowerCase().split(";")[0].trim();
+    const inlineOk = DR_INLINE_TYPES.includes(type);
+    const download = tk.download || !inlineOk;
+    res.set("Content-Type", inlineOk ? (type.startsWith("text/") ? type + "; charset=utf-8" : type) : "application/octet-stream");
+    res.set("Content-Disposition", drContentDisposition(tk.name || meta.name, download));
+    if (meta.size) res.set("Content-Length", String(meta.size));
+    if (type !== "application/pdf") res.set("Content-Security-Policy", "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox");
+    if (req.method === "HEAD") { res.status(200).end(); return; }
+    await new Promise((resolve) => {
+      const rs = file.createReadStream();
+      rs.on("error", (e) => {
+        logger.error("dataroomFile stream failed", e && e.message);
+        if (!res.headersSent) { res.removeHeader("Content-Disposition"); res.removeHeader("Content-Length"); res.removeHeader("Content-Security-Policy"); drFileGone(res, 410); }
+        else res.destroy();
+        resolve();
+      });
+      rs.on("end", resolve);
+      res.on("close", resolve);
+      rs.pipe(res);
+    });
+  } catch (e) {
+    logger.error("dataroomFile failed", e && e.message);
+    if (!res.headersSent) { res.removeHeader("Content-Disposition"); res.removeHeader("Content-Length"); res.removeHeader("Content-Security-Policy"); drFileGone(res, 410); }
+  }
+});
+
+// Daily sweep (from scanOverdue): drop portal codes, sessions and file tickets
+// more than a day past their expiry.
+async function cleanupDataroomPortal() {
+  const cutoff = Date.now() - 86400e3;
+  let n = 0;
+  for (const [col, field] of [["dr_tickets", "expiresAt"], ["dr_sessions", "expiresAt"], ["dr_codes", "updatedAt"]]) {
+    const qs = await db.collection(col).where(field, "<", cutoff).limit(450).get();
+    if (qs.empty) continue;
+    const b = db.batch();
+    qs.forEach((d) => b.delete(d.ref));
+    await b.commit();
+    n += qs.size;
+  }
+  return n;
+}

@@ -416,6 +416,21 @@ service cloud.firestore {
       allow read: if canSeeRaise();
       allow write: if canRaise();
     }
+    // Investor data room shares (external portal). Written only by Cloud
+    // Functions (createDataroomGrant / updateDataroomGrant / revokeDataroomGrant
+    // and the portal itself); the raise group reads them for the audit trail.
+    match /dr_grants/{id} {
+      allow read: if canSeeRaise();
+      allow write: if false;
+      match /events/{e} {
+        allow read: if canSeeRaise();
+        allow write: if false;
+      }
+    }
+    // Portal verification codes, sessions and one-time file tickets: server only.
+    match /dr_codes/{id} { allow read, write: if false; }
+    match /dr_sessions/{id} { allow read, write: if false; }
+    match /dr_tickets/{id} { allow read, write: if false; }
     // Leadership tools (vault) keep their previous audience. Jared can read
     // and use the shared logins; only the decision group changes them.
     function canVault() {

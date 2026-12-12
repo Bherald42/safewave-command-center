@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Investor Data Room · Safewave</title>
+<link rel="icon" type="image/png" href="/brand/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Investor Data Room — standalone page for people outside Safewave.
+   Talks only to /portal/api and /portal/file; no Firebase SDK, no links into
+   the Command Center. Tokens mirror the Command Center's :root palette. */
+:root{
+  --bg:#EDF1F5;--bg-grad:radial-gradient(1200px 620px at 50% -12%,#FFFFFF 0%,#EDF1F5 62%);
+  --surface:#FFFFFF;--surface-2:#EEF2F7;--line:#DCE3EB;
+  --text:#161B22;--muted:#586471;--faint:#8792A0;
+  --wave:#0A8FA6;--wave-dim:rgba(10,143,166,.12);--wave-ink:#FFFFFF;
+  --amber:#B26A12;--amber-dim:rgba(206,138,36,.16);
+  --good:#1C9968;--good-dim:rgba(28,153,104,.13);
+  --shadow:0 1px 2px rgba(20,30,50,.05),0 10px 30px rgba(20,30,50,.08);
+  --r:14px;
+  --font-d:'Space Grotesk','Inter',system-ui,sans-serif;
+  --font-b:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191C22;--bg-grad:radial-gradient(1200px 600px at 50% -10%,#21252D 0%,#191C22 60%);
+    --surface:#242932;--surface-2:#2C323D;--line:#3A414E;
+    --text:#EEF1F4;--muted:#A2AAB6;--faint:#727B89;
+    --wave:#4FD8EC;--wave-dim:rgba(79,216,236,.14);--wave-ink:#053540;
+    --amber:#F2B04E;--amber-dim:rgba(242,176,78,.14);
+    --good:#54D9A0;--good-dim:rgba(84,217,160,.14);
+    --shadow:0 1px 2px rgba(0,0,0,.28),0 10px 30px rgba(0,0,0,.34);
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);background-image:var(--bg-grad);background-attachment:fixed;color:var(--text);
+  font-family:var(--font-b);font-size:15px;line-height:1.5;min-height:100vh;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:560px;margin:0 auto;padding:28px 16px 24px;flex:1}
+header{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin-bottom:22px}
+header img{height:34px;width:auto;display:block}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:7px}
+.eyebrow svg{width:13px;height:13px;color:var(--wave)}
+h1{font-family:var(--font-d);font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+h2{font-family:var(--font-d);font-size:19px;font-weight:700;letter-spacing:-.01em;margin-bottom:6px;outline:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px 20px;box-shadow:var(--shadow)}
+.lead{color:var(--muted);margin-bottom:18px}
+.lead b{color:var(--text);font-weight:600}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+input{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--surface-2);border:1px solid var(--line);
+  border-radius:10px;padding:12px 13px;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus{border-color:var(--wave);box-shadow:0 0 0 3px var(--wave-dim)}
+input.code{font-size:24px;letter-spacing:.4em;text-align:center;font-variant-numeric:tabular-nums;padding:12px 8px 12px calc(8px + .4em)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-weight:600;font-size:15px;
+  border-radius:10px;padding:12px 18px;border:1px solid transparent;cursor:pointer;text-decoration:none;min-height:44px}
+.btn.primary{background:var(--wave);color:var(--wave-ink);width:100%;margin-top:14px}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.ghost{background:transparent;color:var(--wave);border-color:var(--line)}
+.btn.ghost:hover{background:var(--wave-dim)}
+.btn[disabled]{opacity:.6;cursor:default}
+.btn:focus-visible,.linkbtn:focus-visible{outline:3px solid var(--wave-dim);outline-offset:2px;box-shadow:0 0 0 1px var(--wave)}
+.linkbtn{background:none;border:0;font:inherit;font-size:13.5px;color:var(--wave);font-weight:600;cursor:pointer;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
+.row{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+.msg{margin-top:12px;font-size:13.5px;border-radius:10px;padding:10px 12px;display:none}
+.msg.show{display:block}
+.msg.warn{background:var(--amber-dim);color:var(--amber)}
+.msg.info{background:var(--wave-dim);color:var(--text)}
+.hint{font-size:12.5px;color:var(--faint);margin-top:8px}
+.docs{list-style:none;margin-top:6px}
+.doc{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.doc:first-child{border-top:0}
+.ficon{flex:none;width:40px;height:40px;border-radius:10px;background:var(--wave-dim);color:var(--wave);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;letter-spacing:.04em}
+.dmeta{flex:1;min-width:0}
+.dtitle{font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.dname{font-size:12.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dact{display:flex;gap:8px;flex:none}
+.dact .btn{padding:9px 13px;font-size:14px;min-height:40px}
+.dact .btn.view{background:var(--wave);color:var(--wave-ink)}
+.note{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);background:var(--surface-2);border-radius:10px;padding:10px 12px;margin-top:16px}
+.note svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--wave)}
+.state-ico{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;background:var(--amber-dim);color:var(--amber)}
+.state-ico svg{width:22px;height:22px}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--wave-dim);border-top-color:var(--wave);animation:sp 0.8s linear infinite;margin:6px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+footer{max-width:560px;margin:0 auto;width:100%;padding:8px 16px calc(24px + env(safe-area-inset-bottom));font-size:12.5px;color:var(--faint);text-align:center}
+footer a{color:var(--wave);text-decoration:none;font-weight:600}
+footer a:hover{text-decoration:underline}
+footer p+p{margin-top:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+@media (max-width:420px){
+  .doc{flex-wrap:wrap}
+  .dact{width:100%;padding-left:52px}
+  .dact .btn{flex:1}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <picture>
+      <source srcset="/brand/safewave-logo-light.png" media="(prefers-color-scheme: dark)">
+      <img src="/brand/safewave-logo.png" alt="Safewave">
+    </picture>
+    <div>
+      <div class="eyebrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Secure access · Confidential</div>
+      <h1>Investor Data Room</h1>
+    </div>
+  </header>
+
+  <main class="card" id="main" aria-live="polite">
+    <!-- loading -->
+    <section id="v-loading" aria-label="Loading"><div class="spin" role="status"><span class="sr">Loading…</span></div></section>
+
+    <!-- step 1: email -->
+    <section id="v-email" hidden>
+      <h2 tabindex="-1">Welcome, <span class="js-first"></span>.</h2>
+      <p class="lead">Thank you for your interest in Safewave Technology. To keep these materials secure, we'll send a one-time code to your email.</p>
+      <form id="f-email" novalidate>
+        <label for="in-email">Enter the email this link was sent to (<span class="js-mask"></span>)</label>
+        <input id="in-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required aria-describedby="m-email">
+        <button class="btn primary" type="submit">Send my code</button>
+        <div class="msg" id="m-email" role="alert"></div>
+      </form>
+    </section>
+
+    <!-- step 2: code -->
+    <section id="v-code" hidden>
+      <h2 tabindex="-1">Check your email</h2>
+      <p class="lead">If that address matches, we've sent a 6-digit code to <b class="js-mask"></b>. It expires in 10 minutes.</p>
+      <form id="f-code" novalidate>
+        <label for="in-code">6-digit code</label>
+        <input id="in-code" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-describedby="m-code">
+        <button class="btn primary" type="submit">Verify and continue</button>
+        <div class="msg" id="m-code" role="alert"></div>
+      </form>
+      <div class="row">
+        <button class="linkbtn" type="button" id="b-resend">Send a new code</button>
+        <button class="linkbtn" type="button" id="b-other">Use a different email</button>
+      </div>
+      <p class="hint">Don't see it? Check your spam or promotions folder. The email comes from Safewave.</p>
+    </section>
+
+    <!-- step 3: documents -->
+    <section id="v-docs" hidden>
+      <h2 tabindex="-1">Investment materials</h2>
+      <p class="lead">Welcome, <b class="js-first"></b>. These documents were shared with you personally.</p>
+      <ul class="docs" id="docs"></ul>
+      <div class="msg" id="m-docs" role="alert"></div>
+      <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span id="docs-note"></span></div>
+    </section>
+
+    <!-- end states -->
+    <section id="v-state" hidden>
+      <div class="state-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg></div>
+      <h2 tabindex="-1" id="state-h"></h2>
+      <p class="lead" id="state-p"></p>
+    </section>
+  </main>
+</div>
+<footer>
+  <p>Questions? Contact Safewave — <a href="mailto:sales@safewavetech.com">sales@safewavetech.com</a></p>
+  <p>Confidential · Authorized access only</p>
+</footer>
+<script>
+(function(){
+  'use strict';
+  var API='/portal/api';
+  var SS={get:function(k){try{return sessionStorage.getItem(k)}catch(e){return null}},
+          set:function(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},
+          del:function(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+  var link=null, session=SS.get('dr_session'), info={};
+  var MOBILE=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+
+  // The link's grant id + token: take them from the URL, then strip the URL
+  // right away so they don't linger in history, screenshots or referrers.
+  (function(){
+    var q=new URLSearchParams(location.search), g=q.get('g'), t=q.get('t');
+    if(g&&t){
+      link={g:g,t:t};
+      var prev=null;try{prev=JSON.parse(SS.get('dr_link')||'null')}catch(e){}
+      // A different link than the one this tab verified → start over.
+      if(!prev||prev.g!==g||prev.t!==t){SS.del('dr_session');session=null}
+      SS.set('dr_link',JSON.stringify(link));
+    }else{try{link=JSON.parse(SS.get('dr_link')||'null')}catch(e){link=null}}
+    if(location.search||location.hash)history.replaceState(null,'',location.pathname);
+  })();
+
+  function $(id){return document.getElementById(id)}
+  function setText(sel,txt){var els=document.querySelectorAll(sel);for(var i=0;i<els.length;i++)els[i].textContent=txt}
+  function show(id){
+    ['v-loading','v-email','v-code','v-docs','v-state'].forEach(function(v){$(v).hidden=(v!==id)});
+    var h=$(id).querySelector('h2');if(h)setTimeout(function(){h.focus({preventScroll:true})},0);
+  }
+  function msg(id,text,kind){var m=$(id);m.textContent=text||'';m.className='msg'+(text?' show '+(kind||'warn'):'')}
+  function busy(btn,on,label){if(!btn)return;if(on){btn.dataset.l=btn.textContent;btn.textContent=label||'Please wait…';btn.disabled=true}else{btn.textContent=btn.dataset.l||btn.textContent;btn.disabled=false}}
+
+  function api(body){
+    return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',cache:'no-store'})
+      .then(function(r){return r.json().catch(function(){return{}}).then(function(j){j=j||{};j._status=r.status;return j})})
+      .catch(function(){return{_status:0,error:"We couldn't reach the data room. Check your connection and try again."}});
+  }
+
+  var STATES={
+    invalid:["This link isn't valid","Please use the exact link from your email. If it still doesn't work, contact Safewave and we'll send a new one."],
+    expired:["This access has expired","The time window for this data room link has ended. If you'd like continued access, contact Safewave and we'll be glad to help."],
+    revoked:["This access is no longer available","This data room link has been closed. If you think this is a mistake, please contact Safewave."]
+  };
+  function endState(kind){
+    SS.del('dr_session');session=null;
+    if(kind==='invalid')SS.del('dr_link');
+    var s=STATES[kind]||STATES.invalid;$('state-h').textContent=s[0];$('state-p').textContent=s[1];show('v-state');
+  }
+  // Server said the grant ended (410) → the matching end state.
+  function handleEnd(r){if(r&&(r.state==='expired'||r.state==='revoked')){endState(r.state);return true}if(r&&r._status===403&&r.state==='invalid'){endState('invalid');return true}return false}
+
+  function start(){
+    if(session){
+      api({a:'docs',s:session}).then(function(r){
+        if(r._status===200&&r.docs){renderDocs(r);return}
+        if(handleEnd(r))return;
+        SS.del('dr_session');session=null;startLink();
+      });
+      return;
+    }
+    startLink();
+  }
+  function startLink(){
+    if(!link){endState('invalid');return}
+    api({a:'info',g:link.g,t:link.t}).then(function(r){
+      if(r._status!==200||!r.state){
+        if(r._status===0||r._status>=500){$('state-h').textContent="We couldn't load the data room";$('state-p').textContent=r.error||'Please try again in a moment.';show('v-state');return}
+        endState('invalid');return;
+      }
+      if(r.state!=='active'){endState(r.state);return}
+      info=r;setText('.js-first',r.firstName||'there');setText('.js-mask',r.maskedEmail||'');show('v-email');
+    });
+  }
+
+  $('f-email').addEventListener('submit',function(e){
+    e.preventDefault();
+    var email=$('in-email').value.trim();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg('m-email','Enter a full email address, like name@company.com.');$('in-email').focus();return}
+    sendCode(email,e.submitter||this.querySelector('button'));
+  });
+  var lastEmail='';
+  function sendCode(email,btn,resend){
+    msg('m-email','');msg('m-code','');busy(btn,true,'Sending…');
+    api({a:'code',g:link.g,t:link.t,email:email}).then(function(r){
+      busy(btn,false);
+      if(r._status===200&&r.ok){
+        lastEmail=email;$('in-code').value='';
+        if(resend){msg('m-code','A new code is on its way. Earlier codes no longer work.','info');$('in-code').focus()}else show('v-code');
+        return;
+      }
+      if(handleEnd(r))return;
+      var box=$('v-code').hidden?'m-email':'m-code';
+      msg(box,r.error||'Something went wrong. Please try again.');
+    });
+  }
+  $('b-resend').addEventListener('click',function(){sendCode(lastEmail,this,true)});
+  $('b-other').addEventListener('click',function(){msg('m-email','');show('v-email');$('in-email').select()});
+  $('in-code').addEventListener('input',function(){
+    var v=this.value.replace(/\D/g,'').slice(0,6);if(v!==this.value)this.value=v;
+    if(v.length===6)$('f-code').requestSubmit?$('f-code').requestSubmit():null;
+  });
+  var verifying=false;
+  $('f-code').addEventListener('submit',function(e){
+    e.preventDefault();if(verifying)return;
+    var code=$('in-code').value.replace(/\D/g,'');
+    if(code.length!==6){msg('m-code','Enter the 6-digit code from the email.');$('in-code').focus();return}
+    var btn=this.querySelector('button');verifying=true;busy(btn,true,'Verifying…');msg('m-code','');
+    api({a:'verify',g:link.g,t:link.t,code:code}).then(function(r){
+      verifying=false;busy(btn,false);
+      if(r._status===200&&r.session){session=r.session;SS.set('dr_session',session);renderDocs(r);return}
+      if(handleEnd(r))return;
+      msg('m-code',r.error||'That code didn\'t work. Please try again.');$('in-code').select();
+    });
+  });
+
+  var DOCS={};
+  function kindOf(d){
+    var t=String(d.type||'').toLowerCase(),n=String(d.name||'').toLowerCase(),ext=(n.match(/\.([a-z0-9]{1,5})$/)||[])[1]||'';
+    if(t==='application/pdf'||ext==='pdf')return'PDF';
+    if(/^image\//.test(t))return'IMG';
+    if(/sheet|excel|csv/.test(t)||/^(xlsx?|csv|numbers)$/.test(ext))return'XLS';
+    if(/presentation|powerpoint/.test(t)||/^(pptx?|key)$/.test(ext))return'PPT';
+    if(/word|document/.test(t)||/^(docx?|pages|rtf)$/.test(ext))return'DOC';
+    if(/^video\//.test(t))return'VID';
+    return(ext||'FILE').toUpperCase().slice(0,4);
+  }
+  function fmtDate(iso){try{return new Date(iso).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}catch(e){return''}}
+  function renderDocs(r){
+    if(r.firstName)setText('.js-first',r.firstName);
+    var ul=$('docs');ul.textContent='';DOCS={};
+    (r.docs||[]).forEach(function(d){
+      DOCS[d.i]=d;
+      var li=document.createElement('li');li.className='doc';
+      var ic=document.createElement('div');ic.className='ficon';ic.setAttribute('aria-hidden','true');ic.textContent=kindOf(d);
+      var m=document.createElement('div');m.className='dmeta';
+      var t=document.createElement('div');t.className='dtitle';t.textContent=d.title||d.name||'Document';
+      var n=document.createElement('div');n.className='dname';n.textContent=d.name||'';
+      m.appendChild(t);if(d.name&&d.name!==d.title)m.appendChild(n);
+      var act=document.createElement('div');act.className='dact';
+      var v=document.createElement('button');v.type='button';v.className='btn view';v.textContent='View';
+      v.setAttribute('aria-label','View '+(d.title||d.name||'document'));
+      v.addEventListener('click',function(){openDoc(d.i,false,v)});act.appendChild(v);
+      if(r.allowDownload){
+        var dl=document.createElement('button');dl.type='button';dl.className='btn ghost';dl.textContent='Download';
+        dl.setAttribute('aria-label','Download '+(d.title||d.name||'document'));
+        dl.addEventListener('click',function(){openDoc(d.i,true,dl)});act.appendChild(dl);
+      }
+      li.appendChild(ic);li.appendChild(m);li.appendChild(act);ul.appendChild(li);
+    });
+    if(!(r.docs||[]).length){var e=document.createElement('li');e.className='doc';e.textContent='No documents are shared with you right now.';ul.appendChild(e)}
+    $('docs-note').textContent=(r.allowDownload?'You can view and download these documents.':'These documents are view-only.')+
+      (r.expiresAt?' Access is available until '+fmtDate(r.expiresAt)+'.':'')+' Please keep them confidential.';
+    msg('m-docs','');show('v-docs');
+  }
+  function openDoc(i,download,btn){
+    // Open the window synchronously, inside the click, so popup blockers allow
+    // it; point it at the file once the server hands back a one-time link.
+    var w=null;
+    if(!download&&!MOBILE){
+      try{w=window.open('','_blank');if(w){w.document.title='Opening…';w.document.body.style.cssText='font-family:system-ui,sans-serif;color:#586471;padding:24px';w.document.body.textContent='Opening the document…'}}catch(e){w=null}
+    }
+    busy(btn,true,download?'Preparing…':'Opening…');msg('m-docs','');
+    api({a:'open',s:session,i:i,download:!!download}).then(function(r){
+      busy(btn,false);
+      if(r._status===200&&r.url){
+        if(w&&!w.closed){try{w.opener=null}catch(e){}w.location.replace(r.url)}
+        else location.href=r.url; // downloads (attachment) keep this page; mobile views open in this tab
+        return;
+      }
+      if(w)try{w.close()}catch(e){}
+      if(handleEnd(r))return;
+      if(r._status===401){SS.del('dr_session');session=null;if(link){msg('m-email','Your session ended. Verify your email again to continue.','info');startLink()}else endState('invalid');return}
+      msg('m-docs',r.error||'That document couldn\'t be opened. Please try again.');
+    });
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
