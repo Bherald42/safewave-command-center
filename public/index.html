@@ -1264,6 +1264,38 @@ h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
 .tk-logs li.warn{border-left-color:var(--amber)}
 .tk-logs li span{color:var(--faint);font-size:12px}
 .tk-more summary{cursor:pointer;color:var(--wave);font-size:13px;margin-top:6px}
+
+/* Fundraising V1 */
+:root{--c1:#14A3B8;--c2:#3FB98A;--c3:#7C8CF5;--c4:#E0A33B;--c5:#9A7BD8;--c6:#6B8A99;--line2:rgba(120,140,150,.25)}
+:root[data-theme="dark"]{--c1:#3CC6D9;--c2:#54D9A0;--c3:#8E9BFF;--c4:#F0B54F;--c5:#B39BF0;--c6:#89A6B4;--line2:rgba(160,180,190,.22)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--c1:#3CC6D9;--c2:#54D9A0;--c3:#8E9BFF;--c4:#F0B54F;--c5:#B39BF0;--c6:#89A6B4;--line2:rgba(160,180,190,.22)}}
+.raise-prim{flex-wrap:nowrap;overflow-x:auto}.raise-subp{flex-wrap:nowrap;overflow-x:auto}
+.chip.sm{padding:5px 11px;font-size:12px}
+.raise-goal{font:800 30px var(--font-d);letter-spacing:-.01em;margin:4px 0 2px}.raise-goal.sm{font-size:22px}
+.raise-bar{display:flex;overflow:hidden}.raise-bar i{display:block;height:100%}
+.raise-funnel{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.raise-fn{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:var(--text);font-family:var(--font-b)}
+.raise-fn b{font:800 18px var(--font-d)}.raise-fn span{font-size:11px;color:var(--muted);text-align:center;line-height:1.2}
+.raise-stage{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:9px 2px;font:600 13.5px var(--font-b);color:var(--text);cursor:pointer;text-align:left}
+.raise-stage:first-of-type{border-top:0}.raise-stage.on{color:var(--wave)}.raise-stage b{font-family:var(--font-d)}
+.chip-sel{flex-shrink:0;background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:99px;padding:7px 12px;font-family:var(--font-b);font-size:12px;font-weight:600}
+.inv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.pend{color:var(--faint);font-weight:600;font-size:.82em;font-style:italic}
+.exp-cat{border-top:1px solid var(--line);padding:8px 0}.exp-cat>summary{display:flex;justify-content:space-between;cursor:pointer;list-style:none;font-weight:600;font-size:13.5px}.exp-cat>summary::-webkit-details-marker{display:none}
+.fc-leg{display:flex;flex-direction:column;gap:5px;margin-top:8px}.fc-leg>div{display:flex;align-items:center;gap:8px;font-size:12.5px}.fc-leg i{width:14px;height:4px;border-radius:2px;flex-shrink:0}.fc-leg b{margin-left:auto;font-weight:600;color:var(--muted)}
+.alloc-top{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.alloc-sum{flex:1;min-width:180px}
+.donut{width:140px;height:140px;flex-shrink:0}.donut-n{font:800 17px var(--font-d);fill:var(--text)}.donut-l{font:600 9.5px var(--font-b);fill:var(--muted)}
+.alloc-row{padding:8px 0;border-top:1px solid var(--line)}.alloc-row .sw{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.alloc-in{margin:0;max-width:120px;padding:7px 9px;text-align:right}
+.ms-row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}.ms-row:first-of-type{border-top:0}
+.eq-in{margin-top:10px}
+.drs-steps{display:flex;gap:6px;margin:10px 0 14px;flex-wrap:wrap}.drs-steps span{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:99px;background:var(--surface);color:var(--faint);border:1px solid var(--line)}
+.drs-steps span.on{color:var(--wave);border-color:var(--wave);background:var(--wave-dim)}.drs-steps span.done{color:var(--good)}
+.drs-doc{display:flex;gap:10px;align-items:flex-start;padding:8px 2px;border-top:1px solid var(--line);cursor:pointer;font-size:13.5px}.drs-doc input{margin-top:3px;width:18px;height:18px;accent-color:var(--wave);flex-shrink:0}
+.drs-docs{max-height:46vh;overflow:auto}
+.drs-preview{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)}
+.drv-hist{margin-top:14px}.drv-hist>summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);list-style:none}.drv-hist>summary::-webkit-details-marker{display:none}
+.drv-hist>summary span:first-child::before{content:'▸ ';color:var(--wave)}.drv-hist[open]>summary span:first-child::before{content:'▾ '}
 </style>
 </head>
 <body>
@@ -1638,6 +1670,9 @@ h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
 
 <div class="sheet" id="sh-rtview" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="rtv-body"></div></div>
 <div class="sheet" id="sh-drview" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="drv-body"></div></div>
+<div class="sheet" id="sh-drshare" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="drs-body"></div></div>
+<div class="sheet" id="sh-drgrant" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="drg-body"></div></div>
+<div class="sheet" id="sh-msview" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="msv-body"></div></div>
 <div class="sheet" id="sh-raisetask" onclick="if(event.target===this)closeSheets()">
   <div class="sheet-body">
     <div class="grab"></div>
@@ -7404,10 +7439,10 @@ function deepOpen(link){const p=link.split(':'),scr=p[0],a=p[1]||'',b=p.slice(2)
   if(scr==='s-crm'){goto('s-crm');if(a&&findAcct(a))openAcct(a);return}
   if(scr==='s-raise'){meetOpenId=null;
     if(a==='investor'&&b&&findAcct(b)){openInvestor(b);return}
-    if(a==='dataroom'){raiseSec='dataroom';raiseAcctId=null;const it=b&&(DR||[]).find(x=>x.id===b);if(it)drOpen[it.folder]=true;goto('s-raise');if(it)later(()=>{deepFlash('dr-'+b);openDrItem(b)});return}
+    if(a==='dataroom'){raiseSec='dataroom';raiseSub.dataroom='documents';raiseAcctId=null;const it=b&&(DR||[]).find(x=>x.id===b);if(it)drOpen[it.folder]=true;goto('s-raise');if(it)later(()=>{deepFlash('dr-'+b);openDrItem(b)});return}
     if(a==='task'&&b){raiseSec='overview';raiseAcctId=null;goto('s-raise');later(()=>openRaiseTaskView(b));return}
-    if(a==='meeting'){raiseSec='meetings';if(b&&RAISE_MEETINGS.some(m=>m.id===b))meetOpenId=b}
-    else if(RAISE_SECS.some(x=>x[0]===a))raiseSec=a;
+    if(a==='meeting'){raiseSec='sync';if(b&&RAISE_MEETINGS.some(m=>m.id===b))meetOpenId=b}
+    else if(RAISE_ALIAS[a]||RAISE_SECS.some(x=>x[0]===a)){const al=RAISE_ALIAS[a];raiseSec=al?al[0]:a;if(al&&al[1])raiseSub[raiseSec]=al[1];if(b&&RAISE_SUBS[raiseSec]&&RAISE_SUBS[raiseSec].some(x=>x[0]===b))raiseSub[raiseSec]=b}
     goto('s-raise');return}
   if(scr==='s-stock'){
     if(a==='order'){const n='#'+b,o=ordersList().find(x=>x.n===n);stockTab=o&&!isFulfilled(o)?'fulfill':'orders';goto('s-stock');if(o)later(()=>openFulfill(n));return}
@@ -9726,7 +9761,640 @@ function hideMentions(){const el=document.getElementById('chat-mentions');if(el)
 
 /* ================= CRM — enterprise sales pipeline (pre-loaded; Firestore-shared) ================= */
 const STAGES=['New','Contacted','Engaged','Meeting','Proposal','Won','Lost'];
-const RAISE_STAGES=['Prospect','Pitched','Diligence','Committed','Wired','Passed'];
+/* ================= FUNDRAISING V1 (Dec 2026 blueprint) =================
+   Five primary pills, each with its own secondary pills:
+     Overview · Investors (Pipeline/Outreach/Updates) · Financials (Summary/Revenue/Expenses/Forecast)
+     · Strategy (Round/Allocation/Milestones/Equity) · Data Room (Documents/Readiness/Access/Activity).
+   One round record (settings/raise): RAISE.phases = bridge + remaining raise; the target is their sum.
+   Investor money is kept mutually exclusive: soft interest, signed (outstanding) and received never
+   double count — a partial receipt reduces what's outstanding on the signed amount. */
+const RAISE_SECS=[['overview','Overview'],['investors','Investors'],['financials','Financials'],['strategy','Strategy'],['dataroom','Data Room']];
+const RAISE_SUBS={investors:[['pipeline','Pipeline'],['outreach','Outreach'],['updates','Updates']],
+  financials:[['summary','Summary'],['revenue','Revenue'],['expenses','Expenses'],['forecast','Forecast']],
+  strategy:[['round','Round'],['allocation','Allocation'],['milestones','Milestones'],['equity','Equity']],
+  dataroom:[['documents','Documents'],['readiness','Readiness'],['access','Access'],['activity','Activity']]};
+// Older links and pills: Meetings lives in Overview, Traction merged into Financials, Plan renamed Strategy.
+const RAISE_ALIAS={meetings:['sync'],traction:['financials','summary'],plan:['strategy','round'],financials:['financials']};
+let raiseSub={investors:'pipeline',financials:'summary',strategy:'round',dataroom:'documents'};
+function raiseGo(sec,sub){const al=RAISE_ALIAS[sec];if(al&&al[0]!==sec){sec=al[0];sub=sub||al[1]}
+  raiseSec=sec;if(sub&&RAISE_SUBS[sec]&&RAISE_SUBS[sec].some(x=>x[0]===sub))raiseSub[sec]=sub;
+  raiseAcctId=null;if(sec!=='sync')meetOpenId=null;if(!raiseOn())goto('s-raise');else renderRaise();window.scrollTo(0,0)}
+function raiseSecChips(){const prim=RAISE_SECS.map(s=>'<button class="chip'+(raiseSec===s[0]?' on':'')+'" onclick="raiseGo(\''+s[0]+'\')">'+s[1]+'</button>').join('');
+  const subs=RAISE_SUBS[raiseSec];const cur=raiseSub[raiseSec];
+  return '<div class="chips raise-prim" style="margin-bottom:'+(subs?'8':'14')+'px">'+prim+'</div>'
+    +(subs?'<div class="chips raise-subp" style="margin-bottom:14px">'+subs.map(s=>'<button class="chip sm'+(cur===s[0]?' on':'')+'" onclick="raiseGo(\''+raiseSec+'\',\''+s[0]+'\')">'+s[1]+'</button>').join('')+'</div>':'')}
+
+/* ---- Round record ---- */
+const RAISE_PHASE_DEFAULT=[
+  {id:'bridge',label:'Bridge round',target:200000,when:'December 2026',instrument:'SAFE',cap:6000000,purpose:'Initiate Adapt development and production.'},
+  {id:'remaining',label:'Remaining raise',target:1800000,when:'Q1 2027',instrument:'SAFE',cap:10000000,purpose:'Enterprise commercialization and product growth.'}];
+function raisePhases(){return (RAISE.phases&&RAISE.phases.length)?RAISE.phases:RAISE_PHASE_DEFAULT}
+function raisePhase(id){return raisePhases().find(p=>p.id===id)||null}
+function raiseTarget(){return raisePhases().reduce((s,p)=>s+(Number(p.target)||0),0)}
+function raiseName(){return RAISE.roundName||'2026-2027 Capital Raise'}
+let raiseMigrated=false;
+// One-time move to the two-phase round ($2M: $200K bridge + $1.8M remaining). Only the decision
+// group writes; everyone else just sees the defaults until it's saved.
+function raiseMigrate(){if(raiseMigrated||!canEditRaise()||!hasFirestore())return;raiseMigrated=true;let ch=false;const now=new Date().toISOString(),by=(CURRENT_USER&&CURRENT_USER.name)||'';
+  if(!RAISE.phases||!RAISE.phases.length){RAISE.phases=JSON.parse(JSON.stringify(RAISE_PHASE_DEFAULT));ch=true}
+  const t=raiseTarget();if(Number(RAISE.target)!==t){RAISE.target=t;ch=true}
+  if(!RAISE.roundName){RAISE.roundName='2026-2027 Capital Raise';ch=true}
+  if(!RAISE.milestones2){RAISE.milestones2=MS_DEFAULT.map((m,i)=>Object.assign({id:'ms'+(i+1),status:'planned',owner:'',due:'',budget:'',criteria:''},m)).concat((RAISE.milestones||[]).map((m,i)=>({id:'msx'+i,title:m.text,phase:'remaining',status:'planned',owner:'',due:'',budget:'',criteria:'',note:m.by?'Target '+m.by:''})));ch=true}
+  if(ch){RAISE.history=(RAISE.history||[]).concat([{at:now,by:by,text:'Round set to '+fmtMoney(t)+' in two phases (bridge + remaining raise), per the Dec 2026 Fundraising blueprint'}]).slice(-60);saveRaise()}}
+function raiseLog(text){RAISE.history=(RAISE.history||[]).concat([{at:new Date().toISOString(),by:(CURRENT_USER&&CURRENT_USER.name)||'',text:text}]).slice(-60)}
+
+/* ---- Investors: stages and money ---- */
+const RAISE_FLOW=['Prospecting','Contacted','Meeting scheduled','In conversation','Due diligence','Soft commitment','Signed commitment','Funded'];
+const RAISE_STAGES=RAISE_FLOW.concat(['On hold','Passed']);
+const RAISE_STAGE_OLD={Prospect:'Prospecting',Pitched:'In conversation',Diligence:'Due diligence',Committed:'Signed commitment',Wired:'Funded',Passed:'Passed'};
+const RAISE_STAGE_HELP={'Prospecting':'Identify the investor and find an introduction.','Contacted':'Introduction or first outreach sent.','Meeting scheduled':'A first meeting is on the calendar.',
+  'In conversation':'Pitched; notes and a next action recorded.','Due diligence':'Approved data room materials shared.','Soft commitment':'Non-binding interest recorded.',
+  'Signed commitment':'Executed agreement; funds still outstanding.','Funded':'Capital received and verified.','On hold':'Paused — record why and when to revisit.','Passed':'Declined — record the reason; history stays searchable.'};
+function raiseStageOf(a){const s=a.raiseStage;if(s&&RAISE_STAGES.includes(s))return s;if(s&&RAISE_STAGE_OLD[s])return RAISE_STAGE_OLD[s];
+  const m={wired:'Funded',hard:'Signed commitment',passed:'Passed',soft:'Soft commitment'};return m[a.commitStatus||'']||'Prospecting'}
+function raiseStagePill(s){return s==='Funded'?'good':s==='Signed commitment'||s==='Soft commitment'?'wave':s==='Passed'||s==='On hold'?'dim':s==='Due diligence'?'amber':'dim'}
+const INV_TYPES=['Angel','Venture capital','Strategic','Family office','Accelerator','Other'];
+// Money for one investor. Older records only have commit + commitStatus; read those until edited.
+function invMoney(a){let soft=a.invSoft,signed=a.invSigned,rec=a.invReceived;
+  if(soft==null&&signed==null&&rec==null){const c=Number(a.commit)||0,st=a.commitStatus||'';soft=st==='soft'?c:0;signed=(st==='hard'||st==='wired')?c:0;rec=st==='wired'?c:0}
+  soft=Number(soft)||0;signed=Number(signed)||0;rec=Number(rec)||0;
+  return {soft:(signed>0||rec>0)?0:soft,signed:signed,received:rec,outstanding:Math.max(0,signed-rec),potential:Number(a.invPotential)||0}}
+function raiseStats(){let soft=0,out=0,rec=0,inv=0,pot=0;const byPhase={};raisePhases().forEach(p=>byPhase[p.id]={received:0,outstanding:0,soft:0,investors:0});
+  raiseAccounts().forEach(a=>{inv++;const m=invMoney(a);soft+=m.soft;out+=m.outstanding;rec+=m.received;pot+=m.potential;const ph=byPhase[a.invPhase];if(ph){ph.received+=m.received;ph.outstanding+=m.outstanding;ph.soft+=m.soft;ph.investors++}});
+  // Older callers read wired/hard/committed: wired = received, hard = signed but not yet received.
+  return {soft:soft,hard:out,wired:rec,received:rec,outstanding:out,committed:out+rec,target:raiseTarget()||Number(RAISE.target)||0,investors:inv,potential:pot,byPhase:byPhase}}
+function raiseStageCounts(){const c={};RAISE_STAGES.forEach(s=>c[s]=0);raiseAccounts().forEach(a=>{c[raiseStageOf(a)]++});return c}
+function setRaiseStage(id,s,btn){const a=findAcct(id);if(!a)return;const from=raiseStageOf(a);if(from===s)return;
+  const ev={at:new Date().toISOString(),by:(CURRENT_USER&&CURRENT_USER.name)||'',from:from,to:s};
+  const patch={raiseStage:s,stageLog:(a.stageLog||[]).concat([ev]).slice(-40)};
+  if(s==='Passed')patch.commitStatus='passed';
+  if((s==='Passed'||s==='On hold')){const why=prompt(s==='Passed'?'Why did they pass? (kept on their profile)':'Why on hold, and when should we revisit?','');if(why===null)return;patch.holdReason=why.trim();ev.note=why.trim()}
+  updateAccount(id,patch);if(btn){btn.closest('.rolepick').querySelectorAll('button').forEach(b=>b.classList.remove('on'));btn.classList.add('on')}
+  if(raiseOn()&&raiseAcctId)invProfileRefresh();refreshPulse();toast('✓ Moved to '+s)}
+function fundraiseCard(a){const st=raiseStageOf(a),m=invMoney(a);const dm=dueMeta(dayMs(a.dueAt));const ph=raisePhase(a.invPhase);
+  const amt=m.received?m.received:m.signed?m.signed:m.soft?m.soft:m.potential;const lbl=m.received?'received':m.signed?'signed':m.soft?'soft':m.potential?'potential':'';
+  return '<div class="card tap" tabindex="0" onclick="openInvestor(\''+a.id+'\')"><div class="row"><div class="grow" style="min-width:0"><div class="t">'+esc(displayName(a))+'</div>'
+    +'<div class="d">'+[a.owner&&a.owner!=='Unassigned'?'Owner: '+esc(a.owner):'',ph?esc(ph.label):'',a.nextStep?esc(a.nextStep):'',dm.label].filter(Boolean).join(' · ')+'</div></div>'
+    +'<div style="text-align:right;flex-shrink:0"><div class="mono" style="font-weight:600">'+(amt?fmtMoney(amt):'—')+'</div>'+(lbl?'<div class="d" style="font-size:11px">'+lbl+'</div>':'')+'<span class="pill '+raiseStagePill(st)+'">'+esc(st)+'</span></div></div></div>'}
+
+/* ---- Investor profile (shown inside the existing account view) ---- */
+function fundraiseEditorCard(){const a=findAcct(acctId);if(!a)return '';return '<div id="inv-prof">'+invProfileHTML(a)+'</div>'}
+function invProfileRefresh(){const el=document.getElementById('inv-prof');const a=findAcct(acctId);if(el&&a)el.innerHTML=invProfileHTML(a)}
+function populateCommit(a){invProfileRefresh()}
+function invProfileHTML(a){subscribeDrGrants();const ro=!canEditRaise();const m=invMoney(a);const st=raiseStageOf(a);const ph=raisePhase(a.invPhase);
+  const mine=(RAISE_TASKS||[]).filter(x=>x.investorId===a.id);const grants=drGrantsFor(a.id);
+  const sel=(id,opts,cur,ph0)=>'<select class="field" id="'+id+'" style="margin:0"'+(ro?' disabled':'')+'><option value="">'+ph0+'</option>'+opts.map(o=>'<option value="'+esc(o[0])+'"'+(cur===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>';
+  let h='<div class="card"><div class="sec-head"><h2>Investor</h2><span class="pill '+raiseStagePill(st)+'">'+esc(st)+'</span></div>'
+    +'<div class="d" style="margin-bottom:8px">'+esc(RAISE_STAGE_HELP[st]||'')+(a.holdReason&&(st==='Passed'||st==='On hold')?' <b>Reason:</b> '+esc(a.holdReason):'')+'</div>'
+    +'<div class="inv-grid"><div><label class="flabel" for="inv-type">Type</label>'+sel('inv-type',INV_TYPES.map(t=>[t,t]),a.invType||'','Choose…')+'</div>'
+    +'<div><label class="flabel" for="inv-phase">Phase</label>'+sel('inv-phase',raisePhases().map(p=>[p.id,p.label+' · '+fmtMoney(p.target)]),a.invPhase||'','Not assigned')+'</div>'
+    +'<div><label class="flabel" for="inv-source">Source / introduced by</label><input class="field" id="inv-source" style="margin:0" value="'+esc(a.invSource||'')+'" placeholder="e.g. intro from Jane"'+(ro?' disabled':'')+'></div>'
+    +'<div><label class="flabel" for="inv-pot">Potential check ($)</label><input class="field" id="inv-pot" type="number" inputmode="decimal" style="margin:0" value="'+(m.potential||'')+'" placeholder="Estimate"'+(ro?' disabled':'')+'></div></div>'
+    +(ro?'':'<button class="btn ghost" style="margin-top:10px;width:auto" onclick="invSaveProfile()">Save investor details</button>')+'</div>';
+  // Investment details — mutually exclusive amounts.
+  h+='<div class="card"><div class="sec-head"><h2>Investment details</h2>'+(ph?'<span class="pill dim">'+esc(ph.label)+'</span>':'')+'</div>'
+    +'<div class="tiles"><div class="tile"><div class="n" style="color:var(--muted)">'+fmtMoney(m.soft)+'</div><div class="l">Soft interest</div></div><div class="tile"><div class="n">'+fmtMoney(m.outstanding)+'</div><div class="l">Signed, outstanding</div></div><div class="tile"><div class="n" style="color:var(--good)">'+fmtMoney(m.received)+'</div><div class="l">Received</div></div></div>'
+    +(ro?'':'<div class="inv-grid" style="margin-top:10px"><div><label class="flabel" for="inv-soft">Soft interest ($)</label><input class="field" id="inv-soft" type="number" inputmode="decimal" style="margin:0" value="'+(a.invSoft!=null?a.invSoft:(m.soft||''))+'"></div>'
+      +'<div><label class="flabel" for="inv-signed">Signed agreement ($)</label><input class="field" id="inv-signed" type="number" inputmode="decimal" style="margin:0" value="'+(a.invSigned!=null?a.invSigned:(m.signed||''))+'"></div>'
+      +'<div><label class="flabel" for="inv-rec">Received, verified ($)</label><input class="field" id="inv-rec" type="number" inputmode="decimal" style="margin:0" value="'+(a.invReceived!=null?a.invReceived:(m.received||''))+'"></div></div>'
+      +'<button class="btn ghost" style="margin-top:10px;width:auto" onclick="invSaveMoney()">Save amounts</button>')
+    +'<div class="note" style="margin-top:9px">Soft interest drops out of totals once an agreement is signed. Received money reduces what\'s outstanding on the signed amount, so nothing counts twice. Log receipts only once the money has cleared.</div></div>';
+  // Data room access
+  h+='<div class="card"><div class="sec-head"><h2>Data Room access</h2>'+(ro?'':'<a onclick="drShareOpen(\''+a.id+'\')">Share Data Room</a>')+'</div>'
+    +(grants.length?grants.map(g=>drGrantRow(g)).join(''):'<div class="d" style="color:var(--faint)">Not shared yet.</div>')+'</div>';
+  // Raise tasks for this investor
+  h+='<div class="card"><div class="sec-head"><h2>Raise tasks for this investor</h2><a class="ro-hide" onclick="openRaiseTask(acctId)">＋ Assign</a></div>'
+    +(mine.length?mine.map(x=>'<div class="kv"><span>'+esc(x.title)+'</span><b>'+esc(x.ownerName||'')+(x.due?' · '+esc(x.due):'')+'</b></div>').join(''):'<div class="d" style="color:var(--faint)">None yet — assign a follow-up, deck send or diligence item.</div>')+'</div>';
+  // Stage history
+  const log=(a.stageLog||[]).slice().reverse();
+  if(log.length)h+='<details class="acct-sec"><summary>Stage history</summary><div class="acct-sec-b">'+log.map(e=>'<div class="kv"><span>'+esc(e.from||'')+' → '+esc(e.to||'')+(e.note?' · '+esc(e.note):'')+'</span><b>'+esc(new Date(e.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+(e.by?' · '+esc(e.by):'')+'</b></div>').join('')+'</div></details>';
+  return h}
+function invSaveProfile(){const a=findAcct(acctId);if(!a)return;const v=id=>(document.getElementById(id)||{}).value||'';
+  updateAccount(a.id,{invType:v('inv-type'),invPhase:v('inv-phase'),invSource:v('inv-source').trim(),invPotential:Number(v('inv-pot'))||0});invProfileRefresh();refreshPulse();toast('✓ Investor details saved')}
+function invSaveMoney(){const a=findAcct(acctId);if(!a)return;const n=id=>Math.max(0,Number((''+((document.getElementById(id)||{}).value||'')).replace(/[^0-9.]/g,''))||0);
+  const soft=n('inv-soft'),signed=n('inv-signed'),rec=n('inv-rec');
+  if(rec>signed&&signed>0&&!confirm('Received ('+fmtMoney(rec)+') is more than the signed amount ('+fmtMoney(signed)+'). Save anyway?'))return;
+  const patch={invSoft:soft,invSigned:Math.max(signed,rec),invReceived:rec};
+  // Keep the older fields in step for anything that still reads them.
+  patch.commit=rec||signed||soft;patch.commitStatus=rec?'wired':signed?'hard':soft?'soft':'';
+  const st=raiseStageOf(a);let to=null;if(rec&&rec>=Math.max(signed,rec))to='Funded';else if(signed&&!['Signed commitment','Funded'].includes(st))to='Signed commitment';else if(soft&&!signed&&RAISE_FLOW.indexOf(st)<RAISE_FLOW.indexOf('Soft commitment'))to='Soft commitment';
+  if(to&&to!==st){patch.raiseStage=to;patch.stageLog=(a.stageLog||[]).concat([{at:new Date().toISOString(),by:(CURRENT_USER&&CURRENT_USER.name)||'',from:st,to:to,note:'from investment amounts'}]).slice(-40)}
+  updateAccount(a.id,patch);invProfileRefresh();refreshPulse();toast('✓ Amounts saved'+(to&&to!==st?' · moved to '+to:''))}
+
+/* ---- Screen router ---- */
+function renderFundraise(v){raiseMigrate();
+  const s=raiseStats();
+  document.getElementById('raise-sub').innerHTML=esc(raiseName())+' · '+fmtMoney(s.received)+' of '+fmtMoney(s.target)+' received';
+  if(raiseSec==='sync'){v.innerHTML='<div class="chips" style="margin-bottom:12px"><button class="chip" onclick="raiseGo(\'overview\')">‹ Overview</button></div>'+raiseMeetingsHTML();return}
+  if(!RAISE_SECS.some(x=>x[0]===raiseSec)){const al=RAISE_ALIAS[raiseSec];raiseSec=al?al[0]:'overview';if(al&&al[1])raiseSub[raiseSec]=al[1]}
+  let html=raiseSecChips();const sub=raiseSub[raiseSec];
+  if(raiseSec==='overview')html+=raiseOverviewHTML(s);
+  else if(raiseSec==='investors')html+=sub==='outreach'?raiseOutreachHTML():sub==='updates'?raiseUpdatesHTML():raisePipelineHTML(s);
+  else if(raiseSec==='financials')html+=sub==='revenue'?finRevenueHTML():sub==='expenses'?finExpensesHTML():sub==='forecast'?finForecastHTML():finSummaryHTML();
+  else if(raiseSec==='strategy')html+=sub==='allocation'?stratAllocHTML():sub==='milestones'?stratMilestonesHTML():sub==='equity'?stratEquityHTML():stratRoundHTML(s);
+  else if(raiseSec==='dataroom')html+=sub==='readiness'?drReadinessHTML():sub==='access'?drAccessHTML():sub==='activity'?drActivityHTML():dataRoomCard();
+  v.innerHTML=html;
+  if(raiseSec==='financials'&&sub==='forecast')fcDraw()}
+
+/* ---- Overview ---- */
+function raisePhaseBar(p,s){const b=s.byPhase[p.id]||{received:0,outstanding:0,soft:0};const t=Number(p.target)||0;const rp=t?Math.min(100,b.received/t*100):0,op=t?Math.min(100-rp,b.outstanding/t*100):0;
+  return '<div style="margin-top:10px"><div class="row" style="justify-content:space-between"><span class="d" style="color:var(--text);font-weight:600">'+esc(p.label)+' · '+fmtMoney(t)+'</span><span class="d">'+esc(p.when||'')+'</span></div>'
+    +'<div class="progress raise-bar" style="height:8px;margin-top:5px"><i style="width:'+rp+'%;background:var(--good)"></i><i style="width:'+op+'%;background:var(--wave);opacity:.55"></i></div>'
+    +'<div class="d" style="font-size:12px;margin-top:3px">'+fmtMoney(b.received)+' received'+(b.outstanding?' · '+fmtMoney(b.outstanding)+' signed, outstanding':'')+(b.soft?' · '+fmtMoney(b.soft)+' soft':'')+'</div></div>'}
+function raiseInvestorMeetings(){const now=Date.now();const ids=new Set(raiseAccounts().map(a=>a.id));
+  return (MEETINGS||[]).filter(m=>meetLive(m)&&!m.endedAt&&meetEndMs(m)>now&&(m.type==='investor'||(m.acctId&&ids.has(m.acctId)))).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))}
+function raiseOverviewHTML(s){if(!RAISE_ORDERS)loadRaiseOrders();if(!financeData)loadFinance().then(raiseRerender);
+  const pct=s.target?Math.round(s.received/s.target*100):0;const ro=!canEditRaise();
+  let h='<div class="card tap" tabindex="0" onclick="raiseGo(\'strategy\',\'round\')"><div class="d" style="font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:11.5px">Total fundraising goal</div>'
+    +'<div class="raise-goal">'+fmtMoney(s.target)+'</div>'
+    +'<div class="progress" style="height:10px;margin-top:6px"><i style="width:'+Math.min(100,pct)+'%;background:var(--good)"></i></div>'
+    +'<div class="d" style="margin-top:5px">'+fmtMoney(s.received)+' received · '+pct+'% funded</div>'
+    +raisePhases().map(p=>raisePhaseBar(p,s)).join('')+'</div>';
+  h+='<div class="card tap" tabindex="0" onclick="raiseGo(\'investors\',\'pipeline\')"><div class="sec-head"><h2>Capital status</h2></div><div class="tiles">'
+    +'<div class="tile"><div class="n" style="color:var(--good)">'+fmtMoney(s.received)+'</div><div class="l">Received</div></div>'
+    +'<div class="tile"><div class="n">'+fmtMoney(s.outstanding)+'</div><div class="l">Committed (signed, outstanding)</div></div>'
+    +'<div class="tile"><div class="n" style="color:var(--muted)">'+fmtMoney(s.soft)+'</div><div class="l">Soft interest</div></div></div></div>';
+  const c=raiseStageCounts();const grp=[['Prospects',c['Prospecting']+c['Contacted']],['Conversations',c['Meeting scheduled']+c['In conversation']],['Due diligence',c['Due diligence']],['Committed',c['Soft commitment']+c['Signed commitment']],['Funded',c['Funded']]];
+  h+='<div class="card"><div class="sec-head"><h2>Investor pipeline</h2><a onclick="raiseGo(\'investors\',\'pipeline\')">View all ›</a></div><div class="raise-funnel">'
+    +grp.map(g=>'<button class="raise-fn" onclick="raiseGo(\'investors\',\'pipeline\')"><b>'+g[1]+'</b><span>'+g[0]+'</span></button>').join('')+'</div></div>';
+  // Meetings & priority tasks
+  const nx=nextRaiseSync();const im=raiseInvestorMeetings().slice(0,4);const today=ymdLocal(new Date());
+  const tasks=(RAISE_TASKS||[]).slice().sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')).slice(0,5);
+  h+='<div class="card"><div class="sec-head"><h2>Upcoming meetings &amp; priority tasks</h2><a onclick="raiseGo(\'sync\')">Raise sync ›</a></div>'
+    +'<div class="kv tap" onclick="raiseGo(\'sync\')"><span>Internal raise sync</span><b>'+(nx?esc(niceDay(nx))+(RAISE.meetTime?' · '+esc(RAISE.meetTime):''):'<span style="color:var(--faint)">not scheduled</span>')+'</b></div>'
+    +im.map(m=>{const a=m.acctId&&findAcct(m.acctId);return '<div class="kv tap" onclick="openMeetView(\''+m.id+'\')"><span>'+esc(m.title||'Investor meeting')+(a?' · '+esc(displayName(a)):'')+'</span><b>'+esc(new Date(m.start).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</b></div>'}).join('')
+    +(tasks.length?tasks.map(t=>{const late=t.due&&t.due<today;return '<div class="kv tap" onclick="openRaiseTaskView(\''+t.id+'\')"><span>'+esc(t.title)+'</span><b'+(late?' style="color:var(--amber)"':'')+'>'+esc(t.ownerName||'')+(t.due?(late?' · overdue ':' · ')+esc(niceDay(t.due)):'')+'</b></div>'}).join(''):'<div class="d" style="color:var(--faint);padding:6px 0">No open raise tasks.</div>')
+    +'<div class="row ro-hide" style="gap:14px;margin-top:8px"><a onclick="openRaiseTask(\'\')" style="font-weight:600;cursor:pointer">＋ Assign a task</a><a onclick="openMeeting(null,null,{type:\'investor\'})" style="font-weight:600;cursor:pointer">＋ Schedule meeting</a></div></div>';
+  const dr=(DR||[]);const done=dr.filter(drReady).length;const dp=dr.length?Math.round(done/dr.length*100):0;
+  h+='<div class="card tap" tabindex="0" onclick="raiseGo(\'dataroom\',\'readiness\')"><div class="sec-head"><h2>Data Room readiness</h2><span class="pill '+(done===dr.length&&dr.length?'good':'dim')+'">'+done+' of '+dr.length+' ready</span></div>'
+    +'<div class="progress" style="height:8px"><i style="width:'+dp+'%;background:var(--good)"></i></div><div class="d" style="margin-top:5px">'+(dr.length-done)+' outstanding · Open Data Room ›</div></div>';
+  if(!ro)h+='<button class="btn" onclick="openAddInvestor()">＋ Add investor</button>';
+  return h}
+
+/* ---- Investors / Pipeline ---- */
+let invStageFilter='',invsQ='',invOwner='all',invPhaseF='all';
+function raisePipelineHTML(s){const all=raiseAccounts();const ro=!canEditRaise();const c=raiseStageCounts();
+  const active=c['Meeting scheduled']+c['In conversation']+c['Due diligence'];
+  let h='<div class="card"><div class="sec-head"><h2>Investor metrics</h2></div><div class="tiles">'
+    +'<div class="tile"><div class="n">'+all.length+'</div><div class="l">Investors</div></div>'
+    +'<div class="tile"><div class="n">'+active+'</div><div class="l">Active conversations</div></div>'
+    +'<div class="tile"><div class="n">'+fmtMoney(s.potential)+'</div><div class="l">Potential (estimates)</div></div>'
+    +'<div class="tile"><div class="n">'+fmtMoney(s.committed)+'</div><div class="l">Signed</div></div></div></div>';
+  h+='<div class="card"><div class="sec-head"><h2>Investor pipeline</h2>'+(invStageFilter?'<a onclick="invStageFilter=\'\';renderRaise()">Show all</a>':'')+'</div>'
+    +RAISE_STAGES.map(st=>'<button class="raise-stage'+(invStageFilter===st?' on':'')+'" onclick="invStageFilter=invStageFilter===\''+st+'\'?\'\':\''+st+'\';renderRaise()"><span>'+esc(st)+'</span><b>'+c[st]+'</b></button>').join('')+'</div>';
+  const owners=Array.from(new Set(all.map(a=>a.owner||'Unassigned'))).sort();
+  h+='<div class="searchbar"><svg viewBox="0 0 24 24" width="16" height="16" style="stroke:var(--faint);fill:none;stroke-width:2;stroke-linecap:round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg><input type="search" placeholder="Search investors or firms" value="'+esc(invsQ)+'" oninput="invsQ=this.value;invListRefresh()" aria-label="Search investors"></div>'
+    +'<div class="chips" style="margin-bottom:10px">'+sel2('Owner',invOwner,owners,'invOwner')+sel2('Phase',invPhaseF,raisePhases().map(p=>p.id),'invPhaseF',raisePhases().map(p=>p.label))+'</div>'
+    +(ro?'':'<button class="btn" style="margin-bottom:12px" onclick="openAddInvestor()">＋ Add investor</button>')
+    +'<div id="inv-list">'+invListHTML()+'</div>';
+  const today=Date.now(),wk=today+7*864e5;const fu=all.filter(a=>{const d=dayMs(a.dueAt);return d&&d<=wk&&!['Funded','Passed'].includes(raiseStageOf(a))}).sort((a,b)=>dayMs(a.dueAt)-dayMs(b.dueAt));
+  h+='<div class="card"><div class="sec-head"><h2>Follow-ups due</h2><span class="pill '+(fu.some(a=>dayMs(a.dueAt)<today)?'amber':'dim')+'">'+fu.length+'</span></div>'
+    +(fu.length?fu.map(a=>{const dm=dueMeta(dayMs(a.dueAt));return '<div class="kv tap" onclick="openInvestor(\''+a.id+'\')"><span>'+esc(displayName(a))+(a.nextStep?' · '+esc(a.nextStep):'')+'</span><b>'+esc(dm.label||'')+'</b></div>'}).join(''):'<div class="d" style="color:var(--faint)">No follow-ups in the next 7 days.</div>')+'</div>';
+  return h}
+function sel2(label,cur,vals,varn,labels){return '<select onchange="'+varn+'=this.value;invListRefresh()" class="chip-sel" aria-label="'+esc(label)+'"><option value="all"'+(cur==='all'?' selected':'')+'>'+label+': All</option>'+vals.map((o,i)=>'<option value="'+esc(o)+'"'+(cur===o?' selected':'')+'>'+esc(labels?labels[i]:o)+'</option>').join('')+'</select>'}
+function invListHTML(){let all=raiseAccounts();if(invStageFilter)all=all.filter(a=>raiseStageOf(a)===invStageFilter);
+  if(invOwner!=='all')all=all.filter(a=>(a.owner||'Unassigned')===invOwner);if(invPhaseF!=='all')all=all.filter(a=>a.invPhase===invPhaseF);
+  if(invsQ){const q=invsQ.toLowerCase();all=all.filter(a=>[a.name,a.company,a.contact,a.email,a.invSource].some(v=>(v||'').toLowerCase().includes(q)))}
+  if(!raiseAccounts().length)return '<div class="empty"><div class="ico">💰</div><div class="t">No investors yet</div><div class="d">Add an investor to start the pipeline: owner, source, phase and next action live on their profile.</div></div>';
+  if(!all.length)return '<div class="d" style="color:var(--faint);padding:8px 2px">No investors match.</div>';
+  const rank=a=>{const i=RAISE_FLOW.indexOf(raiseStageOf(a));return i<0?-1:i};
+  return all.slice().sort((a,b)=>rank(b)-rank(a)||(invMoney(b).signed-invMoney(a).signed)).map(fundraiseCard).join('')}
+function invListRefresh(){const el=document.getElementById('inv-list');if(el)el.innerHTML=invListHTML()}
+
+/* ---- Investors / Outreach ---- */
+function invEmailNotes(){const out=[];raiseAccounts().forEach(a=>(a.notes||[]).forEach(n=>{const t=n.text||'';if(/^✉️|^📨|^↩️|^Email to|replied/i.test(t))out.push({a:a,n:n,reply:/^↩️|replied/i.test(t)})}));
+  return out.sort((x,y)=>(Date.parse(y.n.at)||0)-(Date.parse(x.n.at)||0))}
+function raiseOutreachHTML(){if(!CAMP.length&&hasFirestore()&&!raiseCampLoaded){raiseCampLoaded=true;loadCampaigns().then(raiseRerender)}
+  const ro=!canEditRaise();const notes=invEmailNotes();const sent=notes.filter(x=>!x.reply).length,replies=notes.filter(x=>x.reply).length;
+  const fu=raiseAccounts().filter(a=>{const d=dayMs(a.dueAt);return d&&d<=Date.now()+7*864e5&&!['Funded','Passed'].includes(raiseStageOf(a))}).length;
+  let h='<div class="card"><div class="sec-head"><h2>Outreach metrics</h2></div><div class="tiles"><div class="tile"><div class="n">'+sent+'</div><div class="l">Emails sent</div></div><div class="tile"><div class="n">'+replies+'</div><div class="l">Responses received</div></div><div class="tile"><div class="n">'+fu+'</div><div class="l">Follow-ups due</div></div></div></div>';
+  if(!ro){const list=raiseAccounts().filter(a=>a.email||(a.contacts&&a.contacts[0]&&a.contacts[0].email)).sort((a,b)=>displayName(a).localeCompare(displayName(b)));
+    h+='<div class="card"><div class="sec-head"><h2>Compose outreach</h2></div><div class="d" style="margin-bottom:8px">Pick the investor or the person making the introduction, review the draft, then send. The email is logged on their profile.</div>'
+      +'<select class="field" id="out-to" style="margin:0 0 8px" aria-label="Recipient"><option value="">Choose recipient…</option>'+list.map(a=>'<option value="'+a.id+'">'+esc(displayName(a))+' · '+esc(raiseStageOf(a))+'</option>').join('')+'</select>'
+      +'<div class="rolepick" id="out-tpl" style="margin-bottom:8px">'+OUT_TPL.map((t,i)=>'<button class="'+(i===0?'on':'')+'" data-i="'+i+'" onclick="this.parentNode.querySelectorAll(\'button\').forEach(b=>b.classList.remove(\'on\'));this.classList.add(\'on\')">'+esc(t.name)+'</button>').join('')+'</div>'
+      +'<button class="btn" onclick="outCompose()">Personalize &amp; preview</button></div>'}
+  const camps=(CAMP||[]).filter(c=>c.useCase==='investor_seed'||(c.segment&&c.segment.board==='Fundraise'));
+  h+='<div class="card"><div class="sec-head"><h2>Templates &amp; sequences</h2>'+(ro?'':'<a onclick="newInvestorCampaign()">＋ New sequence</a>')+'</div>'
+    +OUT_TPL.map(t=>'<div class="kv"><span>'+esc(t.name)+'</span><b class="d">'+esc(t.when)+'</b></div>').join('')
+    +(camps.length?'<div class="pulse-sub-h" style="margin-top:10px">Sequences</div>'+camps.map(c=>'<div class="kv tap" onclick="crmTab=\'campaigns\';goto(\'s-crm\');later(()=>editCampaign(\''+c.id+'\'))"><span>'+esc(c.name||'Sequence')+'</span><b><span class="pill '+(c.status==='active'?'good':'dim')+'">'+esc(c.status||'paused')+'</span></b></div>').join(''):'')+'</div>';
+  h+='<div class="card"><div class="sec-head"><h2>Outreach history</h2><span class="pill dim">'+notes.length+'</span></div>'
+    +(notes.length?notes.slice(0,25).map(x=>'<div class="kv tap" onclick="openInvestor(\''+x.a.id+'\')"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(displayName(x.a))+' · '+esc((x.n.text||'').replace(/^✉️\s*/,'').split('\n')[0].slice(0,90))+'</span><b class="d">'+esc(x.n.at||'')+'</b></div>').join(''):'<div class="d" style="color:var(--faint)">No outreach yet.</div>')+'</div>';
+  return h}
+let raiseCampLoaded=false;
+const OUT_TPL=[
+  {name:'Introduction request',when:'Ask a mutual contact for an intro',subject:'Intro to {{firstName}}?',body:'Hi {{firstName}},\n\nWould you be open to introducing me to [investor]? Safewave makes the Safewave Band, a vibration-alert wristband for Deaf and hard-of-hearing workers and consumers. We\'re raising our {{round}} and I think they\'d be a strong fit because [reason].\n\nHappy to send a short blurb you can forward.\n\nThank you,'},
+  {name:'Initial outreach',when:'First email to a new investor',subject:'Safewave — {{round}}',body:'Hi {{firstName}},\n\nI\'m reaching out because [why this investor]. Safewave makes the Safewave Band: a vibration-alert wristband that keeps Deaf and hard-of-hearing people informed of alarms, calls and alerts at work and at home.\n\nWe\'re raising {{target}} ({{round}}). Would you have 20 minutes in the next two weeks?\n\nBest,'},
+  {name:'Follow-up',when:'After a meeting or no reply',subject:'Following up — Safewave',body:'Hi {{firstName}},\n\nFollowing up on [our conversation / my note]. [One new data point since we spoke.]\n\nWould [day] work for a quick call on next steps?\n\nBest,'}];
+function outCompose(){const id=(document.getElementById('out-to')||{}).value;if(!id){toast('Choose a recipient');return}const a=findAcct(id);if(!a)return;
+  const b=document.querySelector('#out-tpl button.on');const t=OUT_TPL[Number(b?b.dataset.i:0)]||OUT_TPL[0];
+  acctId=id;openCompose();later(()=>{const ctx=Object.assign(crmMergeCtx(a),{round:raiseName(),target:fmtMoney(raiseTarget())});
+    const su=document.getElementById('cmp-subject'),bo=document.getElementById('cmp-body');if(su)su.value=fillTemplate(t.subject,ctx);if(bo)bo.value=fillTemplate(t.body,ctx)})}
+
+/* ---- Investors / Updates ---- */
+function raiseUpdatesHTML(){const ro=!canEditRaise();const log=(RAISE.updatesLog||[]).slice().reverse();
+  let h='<div class="card"><div class="sec-head"><h2>Investor updates</h2></div><div class="d" style="margin-bottom:10px">Choose recipients, draft, preview and send. Each investor gets their own email, so the recipient list and internal notes are never shared. Use the approved numbers below, not unrestricted live data.</div>'
+    +(ro?'':'<button class="btn" onclick="openInvestorUpdate()">＋ Create update</button>')+'</div>';
+  h+='<div class="card"><div class="sec-head"><h2>Previous updates</h2><span class="pill dim">'+log.length+'</span></div>'
+    +(log.length?log.slice(0,20).map(u=>'<div class="kv"><span>'+esc(u.subject||'Update')+'</span><b>'+esc(new Date(u.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))+' · '+u.sent+' sent'+(u.failed?' · '+u.failed+' failed':'')+'</b></div>').join(''):'<div class="d" style="color:var(--faint)">No updates sent yet.</div>')+'</div>';
+  const ms=(RAISE.milestones2||[]).filter(m=>m.status==='done');
+  h+='<div class="card"><div class="sec-head"><h2>Suggested update content</h2></div>'
+    +'<div class="kv"><span>Company progress &amp; milestones</span><b class="d">'+ms.length+' milestone'+(ms.length===1?'':'s')+' complete</b></div>'
+    +'<div class="kv"><span>Approved financial snapshot</span><b class="d"><a onclick="raiseGo(\'financials\',\'summary\')">Financials ›</a></b></div>'
+    +'<div class="kv"><span>Fundraising progress &amp; next steps</span><b class="d">'+fmtMoney(raiseStats().received)+' of '+fmtMoney(raiseTarget())+'</b></div>'
+    +'<div class="note" style="margin-top:9px">Internal weekly rollout emails to the raise team are separate (Overview → Raise sync).</div></div>';
+  return h}
+
+/* ---- Financials (Traction merged in). Missing values show as "pending", never $0. ---- */
+let finPeriod='12m';
+const FIN_PERIODS=[['12m','12 months'],['90','90 days'],['all','Lifetime']];
+function finPend(v,fmt){return (v==null||v===''||(typeof v==='number'&&!isFinite(v)))?'<span class="pend">pending</span>':(fmt?fmt(v):v)}
+function finPeriodChips(){return '<div class="chips" style="margin-bottom:10px">'+FIN_PERIODS.map(p=>'<button class="chip sm'+(finPeriod===p[0]?' on':'')+'" onclick="finPeriod=\''+p[0]+'\';renderRaise()">'+p[1]+'</button>').join('')+'</div>'}
+function finNeedData(){if(!RAISE_ORDERS){loadRaiseOrders();return '<div class="card"><div class="d">Loading Shopify history…</div></div>'}
+  if(SALES_HIST==null&&financeView()){loadSalesHistory();return '<div class="card"><div class="d">Loading Shopify history…</div></div>'}
+  if(!financeData){loadFinance().then(raiseRerender);return '<div class="card"><div class="d">Loading financials…</div></div>'}return ''}
+// Buckets that match the selected period: 12 months by month, 90 days by week, lifetime by month (by quarter past 3 years).
+function finBuckets(os){const now=new Date();const B=[];
+  if(finPeriod==='90'){const end=Date.now();for(let i=12;i>=0;i--){const b=end-i*7*864e5,a=b-7*864e5;B.push({a:a,b:b,label:new Date(b).toLocaleDateString('en-US',{month:'short',day:'numeric'})})}}
+  else if(finPeriod==='12m'){for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1),e=new Date(now.getFullYear(),now.getMonth()-i+1,1);B.push({a:d.getTime(),b:e.getTime()-1,label:d.toLocaleDateString('en-US',{month:'short'})})}}
+  else{const first=os.length?Math.min.apply(null,os.map(o=>o.ms)):Date.now();const f=new Date(first);const months=(now.getFullYear()-f.getFullYear())*12+now.getMonth()-f.getMonth()+1;const step=months>36?3:1;
+    for(let m=0;m<months;m+=step){const d=new Date(f.getFullYear(),f.getMonth()+m,1),e=new Date(f.getFullYear(),f.getMonth()+m+step,1);B.push({a:d.getTime(),b:e.getTime()-1,label:d.toLocaleDateString('en-US',step>1?{month:'short',year:'2-digit'}:{month:'short',year:'2-digit'})})}}
+  B.forEach(x=>{x.v=0;x.n=0;os.forEach(o=>{if(!o.cancelled&&o.ms>=x.a&&o.ms<=x.b){x.v+=o.net;x.n++}})});return B}
+function finRange(os){return salesRange(finPeriod==='90'?'90':finPeriod==='12m'?'12m':'all',os)}
+function finWon(){return salesAccts().filter(a=>a.stage==='Won')}
+function finActiveMRR(){return finWon().reduce((s,a)=>s+(Number((a.metrics||{}).mrr)||0),0)}
+function finCash(){const c=financeData?parseMoney(financeData.cashOnHand):0;return c>0?c:null}
+function finMonthlyRev(){const os=salesOrders();const r=salesAgg(os,Date.now()-90*864e5,Date.now());return r.net/3+finActiveMRR()}
+function finSyncLine(){const t=(typeof SHOPCONN!=='undefined'&&SHOPCONN&&(SHOPCONN.lastSyncAt||SHOPCONN.syncedAt));return '<div class="d" style="font-size:12px;color:var(--faint);margin-top:6px">Source: Shopify orders (synced'+(t?' '+esc(new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):'')+') + imported history · B2B: CRM accounts and invoices · Costs: Finance. Reported figures are not audited.</div>'}
+function finSummaryHTML(){const w=finNeedData();if(w)return w;const os=salesOrders();const [a,b]=finRange(os);const agg=salesAgg(os,a,b);const life=salesAgg(os,0,Date.now());
+  const per=FIN_PERIODS.find(p=>p[0]===finPeriod)[1];const B=finBuckets(os);const arr=finActiveMRR()*12;const cash=finCash();const burn=financeBurn().total;
+  const monthlyRev=finMonthlyRev();const net=burn-monthlyRev;const runway=cash!=null&&net>0?cash/net:null;
+  const first=os.length?Math.min.apply(null,os.map(o=>o.ms)):null;const countries=new Set((RAISE_ORDERS||[]).map(o=>o.country).filter(Boolean));
+  const last=B[B.length-1],prev=B[B.length-2];const growth=prev&&prev.v?Math.round((last.v-prev.v)/prev.v*100):null;
+  const pnl=pnlLive();const rev=pnl.filter(l=>l.type==='rev').reduce((s,l)=>s+parseMoney(l.amount),0),cogs=pnl.filter(l=>l.type==='cogs').reduce((s,l)=>s+parseMoney(l.amount),0);const gm=rev?Math.round((rev-cogs)/rev*100):null;
+  let h=finPeriodChips();
+  h+='<div class="card"><div class="sec-head"><h2>Company performance</h2></div><div class="tiles">'
+    +'<div class="tile"><div class="n">'+fmtMoney(life.net)+'</div><div class="l">Lifetime consumer sales</div></div>'
+    +'<div class="tile"><div class="n">'+finPend(arr||null,fmtMoney)+'</div><div class="l">Enterprise ARR (active)</div></div>'
+    +'<div class="tile"><div class="n">'+finPend(cash,fmtMoney)+'</div><div class="l">Cash on hand</div></div>'
+    +'<div class="tile"><div class="n">'+finPend(burn||null,fmtMoney)+'</div><div class="l">Operating costs / month</div></div></div>'
+    +(cash==null?'<div class="note" style="margin-top:9px">Cash isn\'t entered yet, so runway is pending. Add it in Finance → Overview.</div>':'')+'</div>';
+  const bars=B.map(x=>({label:x.label,v:Math.round(x.v),title:x.label+': '+fmtMoney(x.v)+' · '+x.n+' orders'}));
+  h+=chartCard('Consumer revenue · '+per,fmtMoney(agg.net),agg.orders+' orders · after refunds',svgBars(bars,{aria:'Consumer revenue, '+per,everyOther:bars.length>8}),'Chart and total cover the same '+per.toLowerCase()+' from the same Shopify orders. Test and demo orders are excluded.');
+  h+='<div class="card"><div class="sec-head"><h2>Commercial traction</h2><a onclick="navPill(\'enterprise\',\'pipeline\')">Enterprise pipeline ›</a></div><div class="tiles">'
+    +'<div class="tile"><div class="n">'+life.orders.toLocaleString()+'</div><div class="l">Consumer orders (lifetime)</div></div>'
+    +'<div class="tile"><div class="n">'+finPend(countries.size||null)+'</div><div class="l">Countries shipped to</div></div>'
+    +'<div class="tile"><div class="n">'+finWon().length+'</div><div class="l">Enterprise customers</div></div>'
+    +'<div class="tile"><div class="n">'+(first?esc(new Date(first).toLocaleDateString('en-US',{month:'short',year:'numeric'})):'<span class="pend">pending</span>')+'</div><div class="l">First order</div></div></div></div>';
+  h+='<div class="card"><div class="sec-head"><h2>Financial health</h2></div><div class="tiles">'
+    +'<div class="tile"><div class="n">'+(burn?fmtMoney(net):'<span class="pend">pending</span>')+'</div><div class="l">Net burn / month</div></div>'
+    +'<div class="tile"><div class="n">'+(runway!=null?runway.toFixed(1)+' mo':net<=0&&burn?'Cash-flow positive':'<span class="pend">pending</span>')+'</div><div class="l">Runway (no new capital)</div></div>'
+    +'<div class="tile"><div class="n">'+finPend(gm,v=>v+'%')+'</div><div class="l">Gross margin</div></div>'
+    +'<div class="tile"><div class="n">'+(growth==null?'<span class="pend">pending</span>':(growth>=0?'+':'')+growth+'%')+'</div><div class="l">Latest period vs prior</div></div></div>'
+    +'<div class="note" style="margin-top:9px">Net burn = monthly operating costs − monthly revenue (last 90 days of Shopify ÷ 3, plus active subscriptions). Runway uses today\'s burn, not a post-raise budget — see Forecast for scenarios.</div>'+finSyncLine()+'</div>';
+  return h}
+function finRevenueHTML(){const w=finNeedData();if(w)return w;const os=salesOrders();const [a,b]=finRange(os);const agg=salesAgg(os,a,b);const per=FIN_PERIODS.find(p=>p[0]===finPeriod)[1];
+  const won=finWon();const whole=won.reduce((s,x)=>s+acctRevenue(x).wholesale,0);const paid=(typeof b2bPaid==='function')?b2bPaid(a,b):0;
+  const mrr=finActiveMRR(),arr=mrr*12;const goal=Number(RAISE.arrGoal)||2000000;const ps=pipeStats();
+  const contracted=salesAccts().filter(x=>x.stage==='Won'&&!(Number((x.metrics||{}).mrr)>0)&&Number((x.metrics||{}).contractMrr)>0).reduce((s,x)=>s+Number(x.metrics.contractMrr)*12,0)+arr;
+  let h=finPeriodChips();
+  h+='<div class="card"><div class="sec-head"><h2>Revenue breakdown · '+per+'</h2></div>'
+    +'<div class="kv"><span>Consumer hardware (Shopify, after refunds)</span><b>'+fmtMoney(agg.net)+'</b></div>'
+    +'<div class="kv"><span>Enterprise hardware &amp; invoices paid</span><b>'+finPend(paid||null,fmtMoney)+'</b></div>'
+    +'<div class="kv"><span>Enterprise hardware sold (wholesale, lifetime)</span><b>'+finPend(whole||null,fmtMoney)+'</b></div>'
+    +'<div class="kv"><span>Enterprise software (recurring)</span><b>'+finPend(mrr||null,v=>fmtMoney(v)+'/mo')+'</b></div>'
+    +'<div class="note" style="margin-top:9px">Investment proceeds are not operating revenue. One-time hardware is never counted as ARR.</div></div>';
+  h+='<div class="card"><div class="sec-head"><h2>Recurring revenue</h2></div><div class="tiles">'
+    +'<div class="tile"><div class="n">'+finPend(mrr||null,fmtMoney)+'</div><div class="l">Active MRR</div></div>'
+    +'<div class="tile"><div class="n">'+finPend(arr||null,fmtMoney)+'</div><div class="l">Active ARR</div></div>'
+    +'<div class="tile"><div class="n">'+finPend(contracted||null,fmtMoney)+'</div><div class="l">Contracted ARR</div></div>'
+    +'<div class="tile"><div class="n">'+fmtMoney(ps.weighted)+'</div><div class="l">Potential (weighted pipeline)</div></div></div>'
+    +'<div class="note" style="margin-top:9px">Active ARR = active monthly subscriptions × 12. Contracted adds signed accounts not live yet. Potential is the unsigned pipeline and is never added to the others.</div></div>';
+  const pg=goal?Math.min(100,arr/goal*100):0;
+  h+='<div class="card"><div class="sec-head"><h2>Enterprise ARR goal</h2><span class="pill dim">'+fmtMoney(goal)+'</span></div>'
+    +'<div class="progress" style="height:10px"><i style="width:'+pg+'%;background:var(--good)"></i></div>'
+    +'<div class="d" style="margin-top:6px">'+(arr?fmtMoney(arr)+' active · '+Math.round(pg)+'% of goal':'Progress pending verified ARR')+' · Target MRR '+fmtMoney(goal/12)+'</div>'
+    +'<div class="note" style="margin-top:9px">The $2M ARR goal is a commercial objective. It is separate from the '+fmtMoney(raiseTarget())+' fundraising goal.</div></div>';
+  const prevA=finPeriod==='90'?a-90*864e5:finPeriod==='12m'?a-365*864e5:null;const prevAgg=prevA!=null?salesAgg(os,prevA,a-1):null;const gr=prevAgg&&prevAgg.net?Math.round((agg.net-prevAgg.net)/prevAgg.net*100):null;
+  h+='<div class="card"><div class="sec-head"><h2>Consumer performance · '+per+'</h2></div><div class="tiles">'
+    +'<div class="tile"><div class="n">'+agg.orders+'</div><div class="l">Orders</div></div>'
+    +'<div class="tile"><div class="n">'+fmtMoney(agg.aov)+'</div><div class="l">Avg order</div></div>'
+    +'<div class="tile"><div class="n">'+fmtMoney(agg.refunded)+'</div><div class="l">Refunds</div></div>'
+    +'<div class="tile"><div class="n">'+(gr==null?'<span class="pend">pending</span>':(gr>=0?'+':'')+gr+'%')+'</div><div class="l">vs prior period</div></div></div>'+finSyncLine()+'</div>';
+  return h}
+const EXP_CATS=[['payroll','Payroll & contractors',/payroll|salar|contract|wage/i],['mfg','Manufacturing & inventory',/inventor|manufact|pace|packag|freight|ship|fulfil|warehouse|cogs/i],['rnd','R&D / software & infrastructure',/softw|cloud|firebase|google|apple|expo|host|server|r&d|engineer|firmware|dev/i],['sales','Sales & marketing',/market|ads|advert|sales|trade|travel|promo/i],['ga','General overhead / legal & professional',/.*/]];
+function finExpensesHTML(){const w=finNeedData();if(w)return w;const b=financeBurn();const pnl=pnlLive();const bs=(typeof buildSpend==='function')?buildSpend():{totalSpent:0};
+  const cats={};EXP_CATS.forEach(c=>cats[c[0]]={label:c[1],v:0,lines:[]});if(b.payroll){cats.payroll.v+=b.payroll;cats.payroll.lines.push(['Payroll',b.payroll])}
+  pnl.filter(l=>l.type==='opex'&&parseMoney(l.amount)).forEach(l=>{const c=EXP_CATS.find(x=>x[2].test(l.label||''));const k=c?c[0]:'ga';cats[k].v+=parseMoney(l.amount);cats[k].lines.push([l.label,parseMoney(l.amount)])});
+  const total=Object.values(cats).reduce((s,c)=>s+c.v,0);const top=Math.max(1,...Object.values(cats).map(c=>c.v));
+  let h='<div class="card"><div class="sec-head"><h2>Operating expenses · per month</h2><span class="pill dim">'+fmtMoney(total)+'</span></div>'
+    +EXP_CATS.map(c=>{const x=cats[c[0]];return '<details class="exp-cat"><summary><span>'+esc(x.label)+'</span><b class="mono">'+(x.v?fmtMoney(x.v):'<span class="pend">pending</span>')+'</b></summary>'
+      +'<div class="progress" style="height:6px;margin:4px 0 6px"><i style="width:'+Math.round(x.v/top*100)+'%"></i></div>'+(x.lines.length?x.lines.map(l=>'<div class="kv"><span>'+esc(l[0])+'</span><b>'+fmtMoney(l[1])+'</b></div>').join(''):'')+'</details>'}).join('')
+    +'<div class="note" style="margin-top:9px">Recurring monthly costs from Finance. Inventory purchases are one-time spending, not monthly burn, and are kept out of cost of goods until sold.</div></div>';
+  const shop=(typeof shopKpis==='function'&&shopKpis())?shopKpis().net90/3:0;const mrr=finActiveMRR();const rev=shop+mrr;const cogs=pnl.filter(l=>l.type==='cogs').reduce((s,l)=>s+parseMoney(l.amount),0);const gross=rev-cogs;const netP=gross-total;
+  h+='<div class="card"><div class="sec-head"><h2>Profit &amp; loss · monthly run-rate</h2><a onclick="goto(\'s-finance\')">Full financial report ›</a></div>'
+    +[['Revenue (Shopify last 90 days ÷ 3 + subscriptions)',rev],['Cost of goods sold',cogs],['Gross profit',gross],['Operating expenses',total],['Net profit / loss',netP]].map(r=>'<div class="kv"><span>'+r[0]+'</span><b'+(r[0].startsWith('Net')?' style="color:'+(netP>=0?'var(--good)':'var(--amber)')+'"':'')+'>'+(r[1]||r[0].startsWith('Net')?fmtMoney(r[1]):'<span class="pend">pending</span>')+'</b></div>').join('')
+    +'<div class="note" style="margin-top:9px">Gross profit = revenue − cost of goods. Every line is per month so they compare like for like.</div></div>';
+  if(bs.totalSpent)h+='<div class="card"><div class="sec-head"><h2>One-time spending to date</h2></div><div class="kv"><span>Build spend (hardware development + consulting)</span><b>'+fmtMoney(bs.totalSpent)+'</b></div><div class="note" style="margin-top:9px">One-time project costs, shown separately from recurring burn.</div></div>';
+  return h}
+/* Forecast: three scenarios — no new capital, bridge only, full raise. Assumptions are saved on the round record. */
+function fcAssump(){const f=RAISE.fc||{};const cash=finCash();const burn=financeData?financeBurn().total:0;
+  return {startCash:f.startCash!=null?Number(f.startCash):(cash||0),rev:f.rev!=null?Number(f.rev):Math.round(financeData?finMonthlyRev():0),growth:f.growth!=null?Number(f.growth):3,
+    opex:f.opex!=null?Number(f.opex):Math.round(burn),bridgeMonth:f.bridgeMonth!=null?Number(f.bridgeMonth):0,remMonth:f.remMonth!=null?Number(f.remMonth):3,
+    bridgeSpend:f.bridgeSpend!=null?Number(f.bridgeSpend):6,remSpend:f.remSpend!=null?Number(f.remSpend):18,months:f.months!=null?Number(f.months):18,savedAt:f.savedAt,savedBy:f.savedBy}}
+function fcSeries(sc){const A=fcAssump();const ph=raisePhases();const bT=Number((ph.find(p=>p.id==='bridge')||{}).target)||0,rT=Number((ph.find(p=>p.id==='remaining')||{}).target)||0;
+  let cash=A.startCash;const pts=[{m:0,v:cash}];let neg=null;
+  for(let m=1;m<=A.months;m++){const rev=A.rev*Math.pow(1+A.growth/100,m-1);let out=A.opex;let inn=rev;
+    if(sc>=1){if(m-1===A.bridgeMonth)inn+=bT;if(m-1>=A.bridgeMonth&&m-1<A.bridgeMonth+A.bridgeSpend)out+=bT/A.bridgeSpend}
+    if(sc>=2){if(m-1===A.remMonth)inn+=rT;if(m-1>=A.remMonth&&m-1<A.remMonth+A.remSpend)out+=rT/A.remSpend}
+    cash+=inn-out;pts.push({m:m,v:cash});if(neg==null&&cash<-1)neg=m}
+  return {pts:pts,neg:neg}}
+function fcChart(){const S=[fcSeries(0),fcSeries(1),fcSeries(2)];const cols=['var(--amber)','var(--wave)','var(--good)'];const all=[].concat.apply([],S.map(s=>s.pts.map(p=>p.v)));
+  const W=320,H=170,pl=40,pr=8,pt=10,pb=22;const n=S[0].pts.length;const mx=Math.max(1,...all),mn=Math.min(0,...all);const X=i=>pl+(W-pl-pr)*i/(n-1),Y=v=>pt+(H-pt-pb)*(1-(v-mn)/(mx-mn||1));
+  let s='<svg class="chart-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Cash balance by month for three funding scenarios">';
+  [mx,(mx+mn)/2,mn].forEach(v=>{s+='<line class="cgrid" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'"/><text class="caxis" x="'+(pl-4)+'" y="'+(Y(v)+3).toFixed(1)+'" text-anchor="end">'+esc(fmtShort(v))+'</text>'});
+  if(mn<0)s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(0).toFixed(1)+'" y2="'+Y(0).toFixed(1)+'" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1"/>';
+  S.forEach((sr,k)=>{s+='<path d="'+sr.pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' ')+'" fill="none" stroke="'+cols[k]+'" stroke-width="2.2" stroke-linejoin="round"><title>'+['No new capital','Bridge only','Full raise'][k]+'</title></path>'});
+  [0,Math.round((n-1)/2),n-1].forEach(i=>{s+='<text class="caxis" x="'+X(i).toFixed(1)+'" y="'+(H-6)+'" text-anchor="'+(i===0?'start':i===n-1?'end':'middle')+'">'+(i===0?'Now':i+' mo')+'</text>'});
+  return {svg:s+'</svg>',S:S}}
+function fmtShort(v){const a=Math.abs(v);return (v<0?'-':'')+'$'+(a>=1e6?(a/1e6).toFixed(1)+'M':a>=1e3?Math.round(a/1e3)+'K':Math.round(a))}
+function fcDraw(){}
+function finForecastHTML(){const w=finNeedData();if(w)return w;const A=fcAssump();const ro=!canEditRaise();const c=fcChart();const lab=['No new capital','$200K bridge only','Full raise'];const cols=['var(--amber)','var(--wave)','var(--good)'];
+  let h='<div class="card"><div class="sec-head"><h2>Cash flow forecast</h2><span class="pill dim">'+A.months+' months</span></div>'+c.svg
+    +'<div class="fc-leg">'+c.S.map((s,k)=>'<div><i style="background:'+cols[k]+'"></i><span>'+(k===1?'Bridge only':lab[k])+'</span><b>'+(s.neg?'cash runs out in month '+s.neg:'positive through month '+A.months)+'</b></div>').join('')+'</div>'
+    +'<div class="note" style="margin-top:9px">Forecast, not actual balances. Monthly cash = opening cash + receipts − spending; runway ends at the first month cash goes negative. Raise money is spent evenly over the deployment months below.</div>'
+    +(A.startCash?'':'<div class="note" style="margin-top:6px;color:var(--amber)">Starting cash is $0 or not entered, so every line starts at zero. Enter it below.</div>')+'</div>';
+  const f=(k,l,v,hint)=>'<div><label class="flabel" for="fc-'+k+'">'+l+'</label><input class="field" id="fc-'+k+'" type="number" inputmode="decimal" style="margin:0" value="'+esc(String(v))+'"'+(ro?' disabled':'')+'>'+(hint?'<div class="d" style="font-size:11.5px;color:var(--faint)">'+hint+'</div>':'')+'</div>';
+  h+='<div class="card"><div class="sec-head"><h2>Forecast assumptions</h2>'+(A.savedAt?'<span class="pill dim">saved '+esc(new Date(A.savedAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+(A.savedBy?' · '+esc(A.savedBy):'')+'</span>':'<span class="pill dim">defaults</span>')+'</div><div class="inv-grid">'
+    +f('startCash','Starting cash ($)',A.startCash,'From Finance when entered')+f('rev','Revenue / month now ($)',A.rev,'Shopify 90-day avg + subscriptions')+f('growth','Revenue growth / month (%)',A.growth)
+    +f('opex','Operating costs / month ($)',A.opex,'Before raise-funded spending')+f('bridgeMonth','Bridge arrives (months from now)',A.bridgeMonth)+f('bridgeSpend','Bridge spent over (months)',A.bridgeSpend)
+    +f('remMonth','Remaining raise arrives (months from now)',A.remMonth)+f('remSpend','Remaining raise spent over (months)',A.remSpend)+f('months','Forecast length (months)',A.months)+'</div>'
+    +(ro?'':'<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" style="width:auto" onclick="fcSave()">Save assumptions</button><button class="btn ghost" style="width:auto" onclick="fcReset()">Reset to live data</button></div>')+'</div>';
+  if(typeof c13OverviewCard==='function')h+='<div class="sec-head" style="margin-top:6px"><h2>13-week cash flow</h2><a onclick="goto(\'s-finance\')">Open short-term forecast ›</a></div>'+c13OverviewCard();
+  if(typeof finTrajectoryCard==='function')h+=finTrajectoryCard();
+  return h}
+function fcSave(){const g=k=>{const v=(document.getElementById('fc-'+k)||{}).value;return v===''||v==null?null:Number(v)};const o={};['startCash','rev','growth','opex','bridgeMonth','bridgeSpend','remMonth','remSpend','months'].forEach(k=>{const v=g(k);if(v!=null&&isFinite(v))o[k]=v});
+  o.months=Math.max(6,Math.min(36,o.months||18));o.bridgeSpend=Math.max(1,o.bridgeSpend||1);o.remSpend=Math.max(1,o.remSpend||1);o.savedAt=new Date().toISOString();o.savedBy=(CURRENT_USER&&CURRENT_USER.name)||'';
+  RAISE.fc=o;raiseLog('Forecast assumptions updated');saveRaise();renderRaise();toast('✓ Forecast saved')}
+function fcReset(){if(!confirm('Reset the forecast to live Finance and Shopify numbers?'))return;RAISE.fc=null;saveRaise();renderRaise()}
+
+/* ---- Strategy / Round ---- */
+function stratRoundHTML(s){const ro=!canEditRaise();const phs=raisePhases();
+  let h='<div class="card"><div class="sec-head"><h2>Capital raise</h2>'+(ro?'':'<a onclick="roundEdit(\'name\')">Edit</a>')+'</div><div class="raise-goal">'+fmtMoney(raiseTarget())+'</div>'
+    +'<div class="d">'+esc(raiseName())+' · '+phs.map(p=>esc(p.label)+' '+Math.round((Number(p.target)||0)/(raiseTarget()||1)*100)+'% / '+fmtMoney(p.target)).join(' · ')+'</div></div>';
+  phs.forEach((p,i)=>{const b=s.byPhase[p.id]||{received:0,outstanding:0};
+    h+='<div class="card"><div class="sec-head"><h2>Phase '+String(i+1).padStart(2,'0')+' / '+esc(p.label)+'</h2>'+(ro?'':'<a onclick="roundEdit(\''+p.id+'\')">Edit</a>')+'</div>'
+      +'<div class="raise-goal sm">'+fmtMoney(p.target)+'</div>'
+      +'<div class="d">'+esc(p.when||'')+' · '+fmtMoney(b.received)+' received'+(b.outstanding?' · '+fmtMoney(b.outstanding)+' signed, outstanding':'')+'</div>'
+      +'<div class="kv" style="margin-top:8px"><span>Instrument</span><b>'+esc(p.instrument||'SAFE')+' · proposed '+fmtMoney(p.cap)+' post-money cap</b></div>'
+      +'<div class="kv"><span>Purpose</span><b style="text-align:right">'+esc(p.purpose||'')+'</b></div>'
+      +'<div class="progress" style="height:8px;margin-top:8px"><i style="width:'+(p.target?Math.min(100,b.received/p.target*100):0)+'%;background:var(--good)"></i></div></div>'});
+  h+='<div class="note" style="margin:-2px 2px 12px">Caps and terms are proposed, not finalized agreements; legal review is required before anything is signed.</div>';
+  const docs=['terms','business-plan','model'].map(id=>(DR||[]).find(x=>x.id===id)).filter(Boolean);
+  h+='<div class="card"><div class="sec-head"><h2>Round documentation</h2><a onclick="raiseGo(\'dataroom\',\'documents\')">Data Room ›</a></div>'
+    +(docs.length?docs.map(it=>{const f=drCurrent(it);return '<div class="kv tap" onclick="openDrItem(\''+it.id+'\')"><span>'+esc(it.title)+'</span><b>'+(f?'<span style="color:var(--good)">Current ✓</span>':'<span style="color:var(--amber)">Missing</span>')+'</b></div>'}).join(''):'<div class="d" style="color:var(--faint)">SAFE terms, business plan and financial model appear here once they\'re in the Data Room.</div>')+'</div>';
+  const hist=(RAISE.history||[]).slice().reverse();
+  if(hist.length)h+='<details class="acct-sec"><summary>Change history</summary><div class="acct-sec-b">'+hist.slice(0,30).map(e=>'<div class="kv"><span>'+esc(e.text)+'</span><b>'+esc(new Date(e.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+(e.by?' · '+esc(e.by):'')+'</b></div>').join('')+'</div></details>';
+  return h}
+function roundEdit(which){if(!canEditRaise())return;
+  if(which==='name'){const n=prompt('Round name:',raiseName());if(n===null)return;RAISE.roundName=n.trim()||raiseName();raiseLog('Round renamed to '+RAISE.roundName);saveRaise();renderRaise();return}
+  const phs=JSON.parse(JSON.stringify(raisePhases()));const p=phs.find(x=>x.id===which);if(!p)return;
+  const t=prompt(p.label+' — target ($):',p.target);if(t===null)return;const cap=prompt(p.label+' — proposed post-money cap ($):',p.cap);if(cap===null)return;
+  const when=prompt(p.label+' — timing (e.g. December 2026, Q1 2027):',p.when||'');if(when===null)return;const pur=prompt(p.label+' — what it funds:',p.purpose||'');if(pur===null)return;
+  const before=fmtMoney(p.target)+' @ '+fmtMoney(p.cap);p.target=Number(String(t).replace(/[^0-9.]/g,''))||0;p.cap=Number(String(cap).replace(/[^0-9.]/g,''))||0;p.when=when.trim();p.purpose=pur.trim();
+  RAISE.phases=phs;RAISE.target=raiseTarget();raiseLog(p.label+': '+before+' → '+fmtMoney(p.target)+' @ '+fmtMoney(p.cap)+' cap');
+  ['bridge','remaining'].forEach(k=>{if(RAISE.alloc&&RAISE.alloc[k]&&RAISE.alloc[k].status==='approved'&&k===which){RAISE.alloc[k].status='draft';raiseLog('Allocation for '+p.label+' back to draft (target changed)')}});
+  saveRaise();renderRaise();refreshPulse();toast('✓ '+p.label+' updated')}
+
+/* ---- Strategy / Allocation (budget, not cash) ---- */
+const ALLOC_CATS=[['mfg','Manufacturing & inventory'],['product','Product & engineering'],['sales','Enterprise sales & deployments'],['cert','Certifications & compliance'],['team','Team & operations'],['reserve','Working capital & reserve']];
+const ALLOC_EXAMPLE={mfg:25,product:30,sales:15,cert:5,team:15,reserve:10};
+let allocPhase='bridge';
+function allocRec(pid){RAISE.alloc=RAISE.alloc||{};RAISE.alloc[pid]=RAISE.alloc[pid]||{amounts:{},status:'draft'};return RAISE.alloc[pid]}
+function allocAmounts(pid){if(pid==='combined'){const o={};ALLOC_CATS.forEach(c=>o[c[0]]=0);raisePhases().forEach(p=>{const a=((RAISE.alloc||{})[p.id]||{}).amounts||{};ALLOC_CATS.forEach(c=>o[c[0]]+=Number(a[c[0]])||0)});return o}
+  return Object.assign({},(((RAISE.alloc||{})[pid]||{}).amounts)||{})}
+function allocTarget(pid){return pid==='combined'?raiseTarget():Number((raisePhase(pid)||{}).target)||0}
+function donutSVG(parts,center,sub){const tot=parts.reduce((s,p)=>s+p.v,0);const R=52,C=2*Math.PI*R;let off=0;
+  let s='<svg viewBox="0 0 140 140" class="donut" role="img" aria-label="'+esc(sub||'')+'"><circle cx="70" cy="70" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="16"/>';
+  if(tot>0)parts.forEach(p=>{if(!p.v)return;const len=C*p.v/tot;s+='<circle cx="70" cy="70" r="'+R+'" fill="none" stroke="'+p.c+'" stroke-width="16" stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 70 70)"><title>'+esc(p.l)+'</title></circle>';off+=len});
+  return s+'<text x="70" y="68" text-anchor="middle" class="donut-n">'+esc(center)+'</text><text x="70" y="86" text-anchor="middle" class="donut-l">'+esc(sub||'')+'</text></svg>'}
+const ALLOC_COL=['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)'];
+function stratAllocHTML(){const ro=!canEditRaise();const pid=allocPhase;const T=allocTarget(pid);const am=allocAmounts(pid);const sum=ALLOC_CATS.reduce((s,c)=>s+(Number(am[c[0]])||0),0);const left=T-sum;
+  const rec=pid==='combined'?null:((RAISE.alloc||{})[pid]||{status:'draft'});const combined=pid==='combined';
+  let h='<div class="chips" style="margin-bottom:10px">'+raisePhases().map(p=>'<button class="chip sm'+(pid===p.id?' on':'')+'" onclick="allocPhase=\''+p.id+'\';renderRaise()">'+esc(p.label)+' · '+fmtShort(p.target)+'</button>').join('')+'<button class="chip sm'+(combined?' on':'')+'" onclick="allocPhase=\'combined\';renderRaise()">Combined</button></div>';
+  const parts=ALLOC_CATS.map((c,i)=>({l:c[1],v:Number(am[c[0]])||0,c:ALLOC_COL[i]}));
+  h+='<div class="card"><div class="sec-head"><h2>Use of funds</h2>'+(rec?'<span class="pill '+(rec.status==='approved'?'good':'dim')+'">'+(rec.status==='approved'?'Approved':'Draft')+'</span>':'<span class="pill dim">sum of phases</span>')+'</div>'
+    +'<div class="alloc-top">'+donutSVG(parts,left===0?'100%':fmtShort(Math.max(0,left)),left===0?'Allocated':left>0?'Unallocated':'Over budget')
+    +'<div class="alloc-sum"><div class="kv"><span>Target</span><b>'+fmtMoney(T)+'</b></div><div class="kv"><span>Allocated</span><b>'+fmtMoney(sum)+'</b></div><div class="kv"><span>'+(left>=0?'Unallocated':'Over budget')+'</span><b style="color:'+(left<0?'var(--amber)':left===0?'var(--good)':'var(--text)')+'">'+fmtMoney(Math.abs(left))+'</b></div>'
+    +(rec&&rec.approvedAt&&rec.status==='approved'?'<div class="d" style="font-size:12px">Approved '+esc(new Date(rec.approvedAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+' by '+esc(rec.approvedBy||'')+'</div>':'')+'</div></div>';
+  h+=ALLOC_CATS.map((c,i)=>{const v=Number(am[c[0]])||0;const pct=T?v/T*100:0;
+    return '<div class="alloc-row"><div class="row" style="gap:8px;align-items:center"><i class="sw" style="background:'+ALLOC_COL[i]+'"></i><span class="grow d" style="color:var(--text);font-weight:600">'+esc(c[1])+'</span>'
+      +(ro||combined?'<b class="mono">'+fmtMoney(v)+'</b>':'<input class="field alloc-in" type="number" inputmode="decimal" value="'+(v||'')+'" placeholder="$0" aria-label="'+esc(c[1])+' dollars" onchange="allocSet(\''+c[0]+'\',this.value)">')
+      +'<span class="d mono" style="width:46px;text-align:right">'+pct.toFixed(pct&&pct<10?1:0)+'%</span></div><div class="progress" style="height:6px;margin-top:4px"><i style="width:'+Math.min(100,pct)+'%;background:'+ALLOC_COL[i]+'"></i></div></div>'}).join('');
+  if(!ro&&!combined)h+='<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" style="width:auto"'+(left!==0||!T?' disabled title="Allocations must equal the phase target"':'')+' onclick="allocApprove()">'+(rec.status==='approved'?'Approved ✓':'Approve allocation')+'</button><button class="btn ghost" style="width:auto" onclick="allocExample()">Fill example split</button><button class="btn ghost" style="width:auto" onclick="allocClear()">Clear</button></div>';
+  h+='<div class="note" style="margin-top:10px">Enter dollars; percentages are calculated. A phase can only be approved when it adds up to exactly its target. Budgets are plans, not cash balances. The example split (25 / 30 / 15 / 5 / 15 / 10) is a starting point and changes nothing until approved.</div></div>';
+  return h}
+function allocSet(k,v){const pid=allocPhase;if(pid==='combined')return;const r=allocRec(pid);r.amounts[k]=Math.max(0,Number(String(v).replace(/[^0-9.]/g,''))||0);if(r.status==='approved'){r.status='draft';raiseLog((raisePhase(pid)||{}).label+' allocation edited — back to draft')}saveRaise();renderRaise()}
+function allocExample(){const pid=allocPhase;const T=allocTarget(pid);const r=allocRec(pid);ALLOC_CATS.forEach(c=>r.amounts[c[0]]=Math.round(T*ALLOC_EXAMPLE[c[0]]/100));const diff=T-ALLOC_CATS.reduce((s,c)=>s+r.amounts[c[0]],0);r.amounts.reserve+=diff;r.status='draft';saveRaise();renderRaise()}
+function allocClear(){if(!confirm('Clear this phase\'s allocation?'))return;const r=allocRec(allocPhase);r.amounts={};r.status='draft';saveRaise();renderRaise()}
+function allocApprove(){const pid=allocPhase;const T=allocTarget(pid);const am=allocAmounts(pid);const sum=ALLOC_CATS.reduce((s,c)=>s+(Number(am[c[0]])||0),0);if(sum!==T){toast('Allocations must equal '+fmtMoney(T));return}
+  const r=allocRec(pid);if(r.status==='approved')return;if(!confirm('Approve this '+(raisePhase(pid)||{}).label+' budget of '+fmtMoney(T)+'?'))return;
+  r.status='approved';r.approvedAt=new Date().toISOString();r.approvedBy=(CURRENT_USER&&CURRENT_USER.name)||'';raiseLog((raisePhase(pid)||{}).label+' allocation approved ('+fmtMoney(T)+')');saveRaise();renderRaise();toast('✓ Allocation approved')}
+
+/* ---- Strategy / Milestones ---- */
+const MS_DEFAULT=[{title:'Initiate Adapt production',phase:'bridge'},{title:'Advance Adapt development',phase:'bridge'},{title:'Commercialize Safewave Adapt',phase:'remaining'},{title:'Scale enterprise deployments',phase:'remaining'},{title:'Expand enterprise capabilities',phase:'remaining'},{title:'Grow recurring revenue toward $2M ARR',phase:'remaining'}];
+let msFilter='all',msEditId=null;
+function msList(){return RAISE.milestones2||MS_DEFAULT.map((m,i)=>Object.assign({id:'ms'+(i+1),status:'planned',owner:'',due:'',budget:'',criteria:''},m))}
+const MS_STATUS={planned:['Planned','dim'],active:['In progress','wave'],done:['Complete','good']};
+function stratMilestonesHTML(){const ro=!canEditRaise();const all=msList();const list=msFilter==='all'?all:all.filter(m=>m.phase===msFilter);const done=all.filter(m=>m.status==='done').length;
+  let h='<div class="chips" style="margin-bottom:10px"><button class="chip sm'+(msFilter==='all'?' on':'')+'" onclick="msFilter=\'all\';renderRaise()">All phases</button>'+raisePhases().map(p=>'<button class="chip sm'+(msFilter===p.id?' on':'')+'" onclick="msFilter=\''+p.id+'\';renderRaise()">'+esc(p.label)+'</button>').join('')+'</div>';
+  h+='<div class="card"><div class="sec-head"><h2>Capital deployment roadmap</h2><span class="pill '+(done===all.length&&all.length?'good':'dim')+'">'+done+' of '+all.length+' complete</span></div><div class="progress" style="height:8px"><i style="width:'+(all.length?done/all.length*100:0)+'%;background:var(--good)"></i></div>'
+    +'<div class="note" style="margin-top:9px">Each milestone needs an owner, a target date, a budget line and how we\'ll know it\'s done. Assigned milestones show in the owner\'s My Work.</div></div>';
+  raisePhases().forEach((p,pi)=>{const ms=list.filter(m=>m.phase===p.id);if(!ms.length&&msFilter!=='all')return;
+    h+='<div class="card"><div class="sec-head"><h2>Phase '+(pi+1)+' / '+esc(p.label)+'</h2></div>'
+      +(ms.length?ms.map(m=>{const st=MS_STATUS[m.status]||MS_STATUS.planned;const bc=ALLOC_CATS.find(c=>c[0]===m.budget);
+        return '<div class="ms-row tap" onclick="msOpen(\''+m.id+'\')"><div class="grow" style="min-width:0"><div class="t" style="font-size:14px">'+esc(m.title)+'</div><div class="d">'+[m.owner?'Owner: '+esc(m.owner):'<span class="pend">owner pending</span>',m.due?esc(niceDay(m.due)):'<span class="pend">date pending</span>',bc?esc(bc[1]):''].filter(Boolean).join(' · ')+'</div>'+(m.criteria?'<div class="d" style="font-size:12px;color:var(--faint)">Done when: '+esc(m.criteria)+'</div>':'')+'</div><span class="pill '+st[1]+'">'+st[0]+'</span></div>'}).join(''):'<div class="d" style="color:var(--faint)">No milestones yet.</div>')+'</div>'});
+  if(!ro)h+='<button class="btn" onclick="msOpen(null)">＋ Add milestone</button>';
+  return h}
+function msOpen(id){msEditId=id;const m=id?msList().find(x=>x.id===id):{title:'',phase:msFilter!=='all'?msFilter:'bridge',owner:'',due:'',budget:'',criteria:'',status:'planned'};if(!m)return;const ro=!canEditRaise();
+  const el=document.getElementById('msv-body');if(!el)return;const ppl=raisePeople().map(p=>p.name);
+  el.innerHTML='<div class="sheet-grab"></div><h1 style="font-size:19px;margin:0 0 10px">'+(id?'Milestone':'New milestone')+'</h1>'
+    +'<label class="flabel" for="ms-t">Milestone</label><input class="field" id="ms-t" value="'+esc(m.title)+'"'+(ro?' disabled':'')+'>'
+    +'<div class="inv-grid"><div><label class="flabel" for="ms-ph">Phase</label><select class="field" id="ms-ph" style="margin:0"'+(ro?' disabled':'')+'>'+raisePhases().map(p=>'<option value="'+p.id+'"'+(m.phase===p.id?' selected':'')+'>'+esc(p.label)+'</option>').join('')+'</select></div>'
+    +'<div><label class="flabel" for="ms-st">Status</label><select class="field" id="ms-st" style="margin:0"'+(ro?' disabled':'')+'>'+Object.keys(MS_STATUS).map(k=>'<option value="'+k+'"'+(m.status===k?' selected':'')+'>'+MS_STATUS[k][0]+'</option>').join('')+'</select></div>'
+    +'<div><label class="flabel" for="ms-o">Owner</label><select class="field" id="ms-o" style="margin:0"'+(ro?' disabled':'')+'><option value="">Pending</option>'+Array.from(new Set(ppl.concat(m.owner?[m.owner]:[]))).map(n=>'<option'+(m.owner===n?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div>'
+    +'<div><label class="flabel" for="ms-d">Target date</label><input class="field" id="ms-d" type="date" style="margin:0" value="'+esc(m.due||'')+'"'+(ro?' disabled':'')+'></div>'
+    +'<div><label class="flabel" for="ms-b">Budget line</label><select class="field" id="ms-b" style="margin:0"'+(ro?' disabled':'')+'><option value="">None</option>'+ALLOC_CATS.map(c=>'<option value="'+c[0]+'"'+(m.budget===c[0]?' selected':'')+'>'+esc(c[1])+'</option>').join('')+'</select></div></div>'
+    +'<label class="flabel" for="ms-c" style="margin-top:8px">Done when (measurable)</label><textarea class="field" id="ms-c" style="min-height:64px"'+(ro?' disabled':'')+' placeholder="e.g. First 3,000 Adapt units delivered to Covington">'+esc(m.criteria||'')+'</textarea>'
+    +(m.taskId?'<div class="d" style="margin-bottom:8px">In My Work as a raise task.</div>':'')
+    +(ro?'':'<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" style="flex:1" onclick="msSave(false)">Save</button><button class="btn ghost" style="flex:1" onclick="msSave(true)">Save &amp; assign to My Work</button></div>'+(id?'<button class="btn ghost" style="margin-top:8px" onclick="msDelete()">Remove milestone</button>':''));
+  openSheet('sh-msview')}
+function msSave(assign){const v=id=>(document.getElementById(id)||{}).value||'';const t=v('ms-t').trim();if(!t){toast('Name the milestone');return}
+  const list=msList().slice();let m=msEditId?list.find(x=>x.id===msEditId):null;const wasDone=m&&m.status==='done';
+  if(!m){m={id:'ms'+Date.now().toString(36)};list.push(m)}Object.assign(m,{title:t,phase:v('ms-ph'),status:v('ms-st'),owner:v('ms-o'),due:v('ms-d'),budget:v('ms-b'),criteria:v('ms-c').trim()});
+  if(m.status==='done'&&!wasDone){m.completedAt=new Date().toISOString();raiseLog('Milestone complete: '+m.title)}
+  if(assign){if(!m.owner||!m.due){toast('Pick an owner and a target date to assign it');return}
+    const uid=uidForName(m.owner)||'';const id='rt'+Date.now().toString(36);const rec={title:'Milestone: '+m.title,ownerName:m.owner,owner:uid,due:m.due,status:'open',investorId:'',investorName:'',milestoneId:m.id,createdBy:(CURRENT_USER&&CURRENT_USER.name)||'',createdByUid:(CURRENT_USER&&CURRENT_USER.uid)||'',createdAt:new Date().toISOString()};
+    RAISE_TASKS.push(Object.assign({id:id},rec));if(hasFirestore())firebase.firestore().collection('raise_tasks').doc(id).set(rec).catch(e=>toast('Save failed — '+((e&&e.code)||'')));
+    if(uid&&uid!==(CURRENT_USER&&CURRENT_USER.uid))notify(uid,'New raise milestone assigned to you','Open Fundraising → Strategy → Milestones · due '+niceDay(m.due),'s-raise:task:'+id);m.taskId=id}
+  RAISE.milestones2=list;saveRaise();closeSheets();renderRaise();refreshPulse();toast(assign?'✓ Saved and assigned to '+m.owner:'✓ Milestone saved')}
+function msDelete(){if(!confirm('Remove this milestone?'))return;RAISE.milestones2=msList().filter(x=>x.id!==msEditId);saveRaise();closeSheets();renderRaise()}
+
+/* ---- Strategy / Equity (modelled; never edits the official cap table) ---- */
+let eqSim=null;
+function eqBase(){const ph=raisePhases();const b=ph.find(p=>p.id==='bridge')||ph[0]||{},r=ph.find(p=>p.id==='remaining')||ph[1]||{};return {ba:Number(b.target)||0,bc:Number(b.cap)||6e6,ra:Number(r.target)||0,rc:Number(r.cap)||1e7}}
+function eqCalc(s){const bp=s.bc>0?s.ba/s.bc*100:0,rp=s.rc>0?s.ra/s.rc*100:0,tot=bp+rp;return {bp:bp,rp:rp,tot:tot,bad:tot>100||s.bc<=0||s.rc<=0}}
+function eqOutHTML(s){const q=eqCalc(s);const bp=q.bp,rp=q.rp,tot=q.tot,bad=q.bad;
+  return '<div class="alloc-top">'+donutSVG([{l:'Bridge investors',v:bp,c:'var(--c1)'},{l:'Remaining raise investors',v:rp,c:'var(--c2)'},{l:'Other ownership',v:Math.max(0,100-tot),c:'var(--line2)'}],bad?'—':tot.toFixed(2)+'%','New SAFE equity')
+    +'<div class="alloc-sum"><div class="kv"><span>Bridge investors</span><b>'+bp.toFixed(2)+'%</b></div><div class="kv"><span>Remaining raise investors</span><b>'+rp.toFixed(2)+'%</b></div><div class="kv"><span>Other ownership</span><b>'+(bad?'—':(100-tot).toFixed(2)+'%')+'</b></div><div class="kv"><span>Total new capital</span><b>'+fmtMoney(s.ba+s.ra)+'</b></div></div></div>'
+    +(bad?'<div class="note" style="margin-top:8px;color:var(--amber)">That scenario isn\'t possible (over 100% or a zero cap). Adjust the inputs.</div>':'')}
+function stratEquityHTML(){const s=eqSim||eqBase();
+  const rng=(k,l,min,max,step,v)=>'<div class="eq-in"><label class="flabel" for="eq-'+k+'">'+l+'</label><div class="row" style="gap:8px;align-items:center"><input type="range" id="eq-'+k+'r" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'" oninput="eqSet(\''+k+'\',this.value)" aria-label="'+esc(l)+'" style="flex:1"><input class="field" id="eq-'+k+'" type="number" inputmode="decimal" value="'+v+'" style="margin:0;max-width:130px" onchange="eqSet(\''+k+'\',this.value)"></div></div>';
+  let h='<div class="card"><div class="sec-head"><h2>Projected equity impact</h2><span class="pill dim">model</span></div><div id="eq-out">'+eqOutHTML(s)+'</div>'
+    +rng('ba','Bridge raise ($)',0,500000,10000,s.ba)+rng('bc','Bridge valuation cap ($)',3000000,15000000,250000,s.bc)+rng('ra','Remaining raise ($)',0,3000000,25000,s.ra)+rng('rc','Remaining valuation cap ($)',5000000,25000000,250000,s.rc)
+    +'<button class="btn ghost" style="margin-top:10px;width:auto" onclick="eqSim=null;renderRaise()">Reset to the round</button>'
+    +'<div class="note" style="margin-top:10px">Simplified: new SAFE equity = bridge ÷ bridge cap + remaining ÷ remaining cap. Existing SAFE conversions, option pools and conversion terms aren\'t modelled here, so actual ownership will differ. "Other ownership" is everyone else, not only founders. This calculator never changes the official cap table.</div></div>';
+  h+='<div class="card"><div class="sec-head"><h2>SAFE terms (proposed)</h2></div>'+raisePhases().map(p=>'<div class="kv"><span>'+esc(p.label)+'</span><b>'+fmtMoney(p.target)+' · '+fmtMoney(p.cap)+' post-money cap</b></div>').join('')+'<div class="note" style="margin-top:9px">Subject to legal review. Publishing strategy in the app needs CEO approval.</div></div>';
+  const ct=(DR||[]).find(x=>x.id==='cap-table');
+  h+='<div class="card"><div class="sec-head"><h2>Capitalization records</h2>'+(ct?'<a onclick="openDrItem(\'cap-table\')">Official cap table ›</a>':'')+'</div><div class="d">Current ownership, outstanding SAFEs and issued shares live in the official cap table document, kept separate from these models.</div>'
+    +(ct?'<div class="kv" style="margin-top:6px"><span>'+esc(ct.title)+'</span><b>'+(drCurrent(ct)?'<span style="color:var(--good)">Current ✓</span>':'<span style="color:var(--amber)">Missing</span>')+'</b></div>':'')+'</div>';
+  h+=capTableCard();
+  return h}
+function eqSet(k,v){eqSim=eqSim||eqBase();eqSim[k]=Math.max(0,Number(v)||0);const o=document.getElementById('eq-out');if(o)o.innerHTML=eqOutHTML(eqSim);
+  const r=document.getElementById('eq-'+k+'r'),n=document.getElementById('eq-'+k);if(r&&document.activeElement!==r)r.value=eqSim[k];if(n&&document.activeElement!==n)n.value=eqSim[k]}
+
+/* ---- Data Room: readiness, access grants, activity, share wizard ----
+   Grants live in dr_grants (server-written only — the Cloud Functions create, update and revoke
+   them and check them on every investor request). The app reads them to show who has access. */
+let DR_GRANTS=[],drGrantsUnsub=null;
+function subscribeDrGrants(){if(!hasFirestore()||!canFundraise()||drGrantsUnsub)return;
+  try{drGrantsUnsub=firebase.firestore().collection('dr_grants').orderBy('createdAt','desc').limit(200).onSnapshot(qs=>{DR_GRANTS=qs.docs.map(d=>Object.assign({id:d.id},d.data()));raiseRerender();invProfileRefresh();if(drgId)drgRender()},()=>{})}catch(e){}}
+function drGrantState(g){if(g.status==='revoked')return 'revoked';if(g.expiresAt&&Date.parse(g.expiresAt)<Date.now())return 'expired';return 'active'}
+const DRG_PILL={active:['Active','good'],expired:['Expired','amber'],revoked:['Revoked','dim']};
+function drGrantsFor(invId){return (DR_GRANTS||[]).filter(g=>g.investorId===invId)}
+function drGrantRow(g){const st=drGrantState(g);const p=DRG_PILL[st];
+  return '<div class="kv tap" onclick="drgOpen(\''+g.id+'\')"><span style="min-width:0"><b style="color:var(--text)">'+esc(g.name||g.email)+'</b>'+(g.investorName&&g.investorName!==g.name?' · '+esc(g.investorName):'')+'<br><span class="d" style="font-size:12px">'+(g.docs||[]).length+' document'+((g.docs||[]).length===1?'':'s')+' · '+(g.allowDownload?'download allowed':'view only')+' · '+(g.expiresAt?(st==='expired'?'expired ':'expires ')+esc(new Date(g.expiresAt).toLocaleDateString('en-US',{month:'short',day:'numeric'})):'no expiry')+(g.viewCount?' · '+g.viewCount+' view'+(g.viewCount===1?'':'s'):'')+'</span></span><b><span class="pill '+p[1]+'">'+p[0]+'</span></b></div>'}
+function drShareBtn(){return canEditRaise()?'<button class="btn" style="width:auto;padding:8px 14px" onclick="drShareOpen(\'\')">Share</button>':''}
+function drReadinessHTML(){const dr=DR||[];const done=dr.filter(drReady).length;const today=new Date().toISOString().slice(0,10);
+  let h='<div class="card"><div class="sec-head"><h2>Readiness</h2>'+drShareBtn()+'</div><div class="raise-goal sm">'+done+' of '+dr.length+' ready</div><div class="progress" style="height:10px;margin-top:6px"><i style="width:'+(dr.length?done/dr.length*100:0)+'%;background:var(--good)"></i></div>'
+    +'<div class="d" style="margin-top:5px">An item is ready when it has a current, approved file. Supporting files and drafts don\'t count.</div></div>';
+  h+='<div class="card"><div class="sec-head"><h2>By folder</h2></div>'+DR_FOLDERS.map(f=>{const it=dr.filter(i=>i.folder===f[0]);if(!it.length)return '';const d=it.filter(drReady).length;
+    return '<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><span class="d" style="color:var(--text);font-weight:600">'+esc(f[1])+'</span><b class="mono" style="color:'+(d===it.length?'var(--good)':'var(--text)')+'">'+d+'/'+it.length+'</b></div><div class="progress" style="height:6px;margin-top:4px"><i style="width:'+d/it.length*100+'%;background:var(--good)"></i></div></div>'}).join('')+'</div>';
+  const out=dr.filter(i=>!drReady(i)).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
+  h+='<div class="card"><div class="sec-head"><h2>Outstanding</h2><span class="pill '+(out.some(i=>i.due&&i.due<today)?'amber':'dim')+'">'+out.length+'</span></div>'
+    +(out.length?out.map(i=>{const late=i.due&&i.due<today;return '<div class="kv tap" onclick="openDrItem(\''+i.id+'\')"><span>'+esc(i.title)+'<br><span class="d" style="font-size:12px">'+esc(drWho(i.who))+'</span></span><b'+(late?' style="color:var(--amber)"':'')+'>'+(i.due?(late?'Overdue ':'Due ')+esc(new Date(i.due+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})):'')+'</b></div>'}).join(''):'<div class="d" style="color:var(--good)">Everything is ready.</div>')+'</div>';
+  return h}
+function drAccessHTML(){subscribeDrGrants();const gs=DR_GRANTS||[];const act=gs.filter(g=>drGrantState(g)==='active');
+  let h='<div class="card"><div class="sec-head"><h2>Investor access</h2>'+drShareBtn()+'</div><div class="tiles"><div class="tile"><div class="n">'+act.length+'</div><div class="l">Active links</div></div><div class="tile"><div class="n">'+gs.reduce((s,g)=>s+(g.viewCount||0),0)+'</div><div class="l">Document views</div></div><div class="tile"><div class="n">'+gs.filter(g=>drGrantState(g)!=='active').length+'</div><div class="l">Expired or revoked</div></div></div>'
+    +'<div class="note" style="margin-top:9px">Each investor gets their own link to only the documents chosen for them. They confirm their email with a one-time code before anything opens, and access stops the moment it expires or is revoked.</div></div>';
+  h+='<div class="card"><div class="sec-head"><h2>Access grants</h2><span class="pill dim">'+gs.length+'</span></div>'+(gs.length?gs.map(drGrantRow).join(''):'<div class="d" style="color:var(--faint)">Nothing shared yet. Tap Share to give an investor access.</div>')+'</div>';
+  return h}
+let drActEvents=null,drActLoading=false;
+async function drLoadActivity(){if(drActLoading||!hasFirestore())return;drActLoading=true;const out=[];
+  try{for(const g of (DR_GRANTS||[]).slice(0,40)){const qs=await firebase.firestore().collection('dr_grants').doc(g.id).collection('events').orderBy('at','desc').limit(15).get();qs.docs.forEach(d=>out.push(Object.assign({grant:g},d.data())))}}catch(e){}
+  drActEvents=out.sort((a,b)=>(b.at||'').localeCompare(a.at||''));drActLoading=false;raiseRerender()}
+const DRE_LABEL={granted:'Access granted',emailed:'Link emailed',updated:'Access changed',code_sent:'Verification code sent',verified:'Email verified',viewed:'Viewed',downloaded:'Downloaded',revoked:'Access revoked',denied:'Request refused'};
+function drActivityHTML(){subscribeDrGrants();if(drActEvents==null){drLoadActivity()}
+  const ev=(drActEvents||[]).slice(0,40);
+  let h='<div class="card"><div class="sec-head"><h2>Investor activity</h2><a onclick="drActEvents=null;drLoadActivity()">Refresh</a></div>'
+    +(drActEvents==null?'<div class="d">Loading…</div>':ev.length?ev.map(e=>'<div class="kv tap" onclick="drgOpen(\''+e.grant.id+'\')"><span>'+esc(DRE_LABEL[e.type]||e.type)+(e.docTitle?' · '+esc(e.docTitle):'')+'<br><span class="d" style="font-size:12px">'+esc(e.grant.name||e.grant.email||'')+'</span></span><b class="d">'+esc(new Date(e.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</b></div>').join(''):'<div class="d" style="color:var(--faint)">No investor activity yet.</div>')+'</div>';
+  const internal=[];(DR||[]).forEach(it=>(it.files||[]).forEach(f=>internal.push({it:it,f:f,at:f.setAt||f.at,txt:f.setAt?'Set as current':'Uploaded'})));internal.sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+  h+='<div class="card"><div class="sec-head"><h2>Internal changes</h2><span class="pill dim">internal</span></div>'+(internal.length?internal.slice(0,20).map(x=>'<div class="kv tap" onclick="openDrItem(\''+x.it.id+'\')"><span>'+esc(x.txt)+' · '+esc(x.it.title)+'<br><span class="d" style="font-size:12px">'+esc(x.f.name||'')+(x.f.by?' · '+esc(x.f.by):'')+'</span></span><b class="d">'+(x.at?esc(new Date(x.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})):'')+'</b></div>').join(''):'<div class="d" style="color:var(--faint)">No uploads yet.</div>')+'</div>';
+  return h}
+
+/* ---- Share wizard (4 steps) ---- */
+const DR_TEMPLATES={intro:['Introduction',['exec-summary','one-pager','deck-send','product-overview']],dd:['Due diligence',['model','business-plan','roadmap','statements','sales','unit-economics']],invest:['Investment',['terms','cap-table','formation','prior-financing','ip-assignments']]};
+let drShare=null;
+function drShareOpen(invId){if(!canEditRaise())return;subscribeDrGrants();const a=invId&&findAcct(invId);
+  drShare={step:1,investorId:a?a.id:'',name:a?(a.contact||displayName(a)):'',email:a?(a.email||((a.contacts||[])[0]||{}).email||''):'',docs:new Set(),allowDownload:false,expires:30,noExpiry:false,sendEmail:true,message:'',busy:false,result:null};
+  drShareRender();openSheet('sh-drshare')}
+function drShareEligible(){return (DR||[]).map(it=>({it:it,f:drCurrent(it)})).filter(x=>x.f&&x.f.path)}
+function drShareRender(){const el=document.getElementById('drs-body');if(!el||!drShare)return;const s=drShare;
+  const steps=['Recipient','Documents','Permissions','Review'];
+  let h='<div class="sheet-grab"></div><div class="row" style="justify-content:space-between;align-items:baseline"><h1 style="font-size:19px;margin:0">Share Data Room</h1><span class="d">Step '+Math.min(4,s.step)+' of 4</span></div>'
+    +'<div class="drs-steps">'+steps.map((t,i)=>'<span class="'+(i+1===s.step?'on':i+1<s.step?'done':'')+'">'+t+'</span>').join('')+'</div>';
+  if(s.result){h+='<div class="drv-card"><div class="drv-h">Secure link ready</div><div class="d">'+esc(s.name||s.email)+' can open '+s.docs.size+' document'+(s.docs.size===1?'':'s')+' after confirming '+esc(s.email)+' with a one-time code.'+(s.result.emailed?' The link was emailed to them.':'')+'</div>'
+      +'<input class="field" id="drs-link" readonly value="'+esc(s.result.link)+'" style="margin:10px 0 0;font-size:12.5px" onclick="this.select()">'
+      +'<div class="drv-btns"><button class="btn" onclick="drCopyLink()">Copy link</button><button class="btn ghost" onclick="closeSheets();drgOpen(\''+s.result.grantId+'\')">Manage access</button></div>'
+      +'<div class="note" style="margin-top:10px">This is the only time the link is shown. If it\'s lost, issue a new link from Manage access; the old one stops working.</div></div>';el.innerHTML=h;return}
+  if(s.step===1){const invs=raiseAccounts().slice().sort((a,b)=>displayName(a).localeCompare(displayName(b)));
+    h+='<label class="flabel" for="drs-inv">Investor</label><select class="field" id="drs-inv" onchange="drShareInv(this.value)"><option value="">Someone not in the pipeline</option>'+invs.map(a=>'<option value="'+a.id+'"'+(s.investorId===a.id?' selected':'')+'>'+esc(displayName(a))+'</option>').join('')+'</select>'
+      +'<label class="flabel" for="drs-name">Recipient name</label><input class="field" id="drs-name" value="'+esc(s.name)+'" autocomplete="off">'
+      +'<label class="flabel" for="drs-email">Recipient email</label><input class="field" id="drs-email" type="email" value="'+esc(s.email)+'" autocomplete="off" placeholder="investor@firm.com">'
+      +'<div class="d" style="margin-bottom:10px">Only this address can open the link: they confirm it with a one-time code, so a forwarded link won\'t work for anyone else.</div>'
+      +'<button class="btn" onclick="drShareNext()">Continue</button>'}
+  else if(s.step===2){const el2=drShareEligible();const missing=(DR||[]).length-el2.length;
+    h+='<div class="d" style="margin-bottom:6px">Start from a template or pick documents. Only current, approved versions can be shared; drafts never are.</div><div class="chips" style="margin-bottom:8px">'+Object.keys(DR_TEMPLATES).map(k=>'<button class="chip sm" onclick="drShareTpl(\''+k+'\')">'+DR_TEMPLATES[k][0]+'</button>').join('')+'</div>'
+      +'<div class="drs-docs">'+DR_FOLDERS.map(f=>{const it=el2.filter(x=>x.it.folder===f[0]);if(!it.length)return '';return '<div class="pulse-sub-h">'+esc(f[1])+'</div>'+it.map(x=>'<label class="drs-doc"><input type="checkbox" '+(s.docs.has(x.it.id)?'checked':'')+' onchange="drShareToggle(\''+x.it.id+'\',this.checked)"><span>'+esc(x.it.title)+'<br><span class="d" style="font-size:11.5px">'+esc(x.f.name)+'</span></span></label>').join('')}).join('')+'</div>'
+      +(missing?'<div class="d" style="color:var(--faint);margin:6px 0">'+missing+' item'+(missing===1?' has':'s have')+' no approved file yet and can\'t be shared.</div>':'')
+      +'<div class="d" style="font-weight:700;margin:8px 0">'+s.docs.size+' document'+(s.docs.size===1?'':'s')+' selected</div>'
+      +(s.editGrant?'<div class="row" style="gap:8px"><button class="btn ghost" style="flex:1" onclick="closeSheets();drgOpen(drShare.editGrant)">Cancel</button><button class="btn" style="flex:1" onclick="drShareSaveDocs()">Save documents</button></div>'
+        :'<div class="row" style="gap:8px"><button class="btn ghost" style="flex:1" onclick="drShare.step=1;drShareRender()">Back</button><button class="btn" style="flex:1" onclick="drShareNext()">Continue</button></div>')}
+  else if(s.step===3){h+='<label class="drs-doc"><input type="checkbox" '+(s.allowDownload?'checked':'')+' onchange="drShare.allowDownload=this.checked"><span><b>Allow document downloads</b><br><span class="d" style="font-size:12px">Off = view in the browser only. View-only blocks the download button but can\'t stop screenshots or copying.</span></span></label>'
+      +'<label class="flabel" style="margin-top:10px">Access expires</label><div class="rolepick">'+[[7,'7 days'],[30,'30 days'],[90,'90 days'],[0,'No expiration']].map(o=>'<button class="'+((o[0]===0?s.noExpiry:!s.noExpiry&&s.expires===o[0])?'on':'')+'" onclick="drShareExp('+o[0]+')">'+o[1]+'</button>').join('')+'</div>'
+      +'<div class="drv-card" style="margin-top:12px"><div class="drv-h">Security</div><div class="d">✓ Email verification required<br>✓ Access can be revoked anytime<br>✓ Internal documents, drafts and version history stay private</div></div>'
+      +'<div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost" style="flex:1" onclick="drShare.step=2;drShareRender()">Back</button><button class="btn" style="flex:1" onclick="drShareNext()">Continue</button></div>'}
+  else{const docs=drShareEligible().filter(x=>s.docs.has(x.it.id));
+    h+='<div class="kv"><span>Recipient</span><b>'+esc(s.name||'')+' · '+esc(s.email)+'</b></div>'
+      +'<div class="kv"><span>Permissions</span><b>'+(s.allowDownload?'View and download':'View only')+' · '+(s.noExpiry?'no expiration':'expires in '+s.expires+' days')+'</b></div>'
+      +'<div class="pulse-sub-h">Documents</div>'+docs.map(x=>'<div class="kv"><span>'+esc(x.it.title)+'</span><b class="d">'+esc(x.f.name)+'</b></div>').join('')
+      +'<details class="acct-sec" style="margin-top:10px"><summary>Preview what they\'ll see</summary><div class="acct-sec-b"><div class="drs-preview"><div class="t">Investor Data Room</div><div class="d">Secure access · Confidential</div><div class="t" style="margin-top:8px;font-size:14px">Welcome, '+esc((s.name||'').split(/\s+/)[0]||'there')+'</div><div class="d">Thank you for your interest in Safewave Technology.</div>'+docs.map(x=>'<div class="kv"><span>'+esc(x.it.title)+'</span><b style="color:var(--wave)">View ›</b></div>').join('')+'<div class="d" style="margin-top:6px;font-size:11.5px">Confidential · Authorized access only</div></div></div></details>'
+      +'<label class="drs-doc" style="margin-top:10px"><input type="checkbox" '+(s.sendEmail?'checked':'')+' onchange="drShare.sendEmail=this.checked"><span><b>Email the link to '+esc(s.email)+'</b><br><span class="d" style="font-size:12px">From sales@ when it\'s connected. Leave off to copy the link yourself.</span></span></label>'
+      +'<div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost" style="flex:1" onclick="drShare.step=3;drShareRender()">Back</button><button class="btn" style="flex:1" id="drs-go" onclick="drShareCreate()"'+(s.busy?' disabled':'')+'>'+(s.busy?'Creating…':'Generate secure link')+'</button></div>'}
+  el.innerHTML=h}
+function drShareInv(id){const a=id&&findAcct(id);drShare.investorId=a?a.id:'';if(a){drShare.name=a.contact||displayName(a);drShare.email=a.email||((a.contacts||[])[0]||{}).email||''}drShareRender()}
+function drShareToggle(id,on){if(on)drShare.docs.add(id);else drShare.docs.delete(id);const st=(document.querySelector('#sh-drshare .sheet-body')||{}).scrollTop;drShareRender();const b=document.querySelector('#sh-drshare .sheet-body');if(b&&st!=null)b.scrollTop=st}
+function drShareTpl(k){const ids=new Set(drShareEligible().map(x=>x.it.id));DR_TEMPLATES[k][1].forEach(id=>{if(ids.has(id))drShare.docs.add(id)});drShareRender()}
+function drShareExp(d){if(d===0){if(!confirm('Give access with no expiration? You can still revoke it anytime.'))return;drShare.noExpiry=true}else{drShare.noExpiry=false;drShare.expires=d}drShareRender()}
+function drShareNext(){const s=drShare;if(s.step===1){s.name=(document.getElementById('drs-name').value||'').trim();s.email=(document.getElementById('drs-email').value||'').trim().toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email)){toast('Enter a valid email');return}if(!s.name){toast('Enter the recipient\'s name');return}}
+  if(s.step===2&&!s.docs.size){toast('Choose at least one document');return}
+  s.step++;drShareRender()}
+async function drShareCreate(){const s=drShare;if(s.busy)return;if(!hasFirestore()){toast('Sharing works on the live site');return}
+  const docs=drShareEligible().filter(x=>s.docs.has(x.it.id)).map(x=>({itemId:x.it.id,path:x.f.path}));if(!docs.length){toast('Choose at least one document');return}
+  const a=s.investorId&&findAcct(s.investorId);s.busy=true;drShareRender();
+  try{const r=await firebase.functions().httpsCallable('createDataroomGrant')({investorId:s.investorId||'',investorName:a?displayName(a):'',name:s.name,email:s.email,docs:docs,allowDownload:!!s.allowDownload,expiresDays:s.noExpiry?null:s.expires,noExpiryConfirmed:!!s.noExpiry,sendEmail:!!s.sendEmail,message:s.message||''});
+    const d=r&&r.data||{};s.result={grantId:d.grantId,link:d.link,emailed:!!s.sendEmail&&!d.emailError};
+    if(a){const notes=(a.notes||[]).slice();notes.unshift({user:(CURRENT_USER&&CURRENT_USER.name)||'you',at:new Date().toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric'}),text:'🔐 Data Room shared with '+s.email+': '+docs.length+' document'+(docs.length===1?'':'s')+', '+(s.allowDownload?'downloads allowed':'view only')+', '+(s.noExpiry?'no expiration':'expires in '+s.expires+' days')});updateAccount(a.id,{notes:notes})}
+    if(d.emailError)toast('Link created — but the email didn\'t send: '+d.emailError);else toast('✓ Secure link created');
+  }catch(e){toast('Couldn\'t create the link — '+((e&&e.message)||'try again'))}
+  s.busy=false;drShareRender()}
+function drCopyLink(){const i=document.getElementById('drs-link')||document.getElementById('drg-link');if(!i)return;const v=i.value;
+  (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('✓ Link copied')).catch(()=>{i.select();try{document.execCommand('copy');toast('✓ Link copied')}catch(e){toast('Select the link and copy it')}})}
+
+/* ---- Access detail ---- */
+let drgId=null,drgEvents=null,drgNewLink='';
+async function drgOpen(id){drgId=id;drgEvents=null;drgNewLink='';subscribeDrGrants();drgRender();closeSheets();openSheet('sh-drgrant');
+  if(hasFirestore()){try{const qs=await firebase.firestore().collection('dr_grants').doc(id).collection('events').orderBy('at','desc').limit(40).get();drgEvents=qs.docs.map(d=>d.data())}catch(e){drgEvents=[]}drgRender()}}
+function drgRender(){const el=document.getElementById('drg-body');if(!el)return;const g=(DR_GRANTS||[]).find(x=>x.id===drgId);if(!g){el.innerHTML='<div class="sheet-grab"></div><div class="d">Loading…</div>';return}
+  const st=drGrantState(g);const p=DRG_PILL[st];const ro=!canEditRaise();const dv=g.docViews||{};
+  let h='<div class="sheet-grab"></div><div class="drv-crumb">Data Room · Access</div><div class="drv-title">'+esc(g.name||g.email)+'</div>'
+    +'<div class="d">'+esc(g.email||'')+(g.investorName?' · '+esc(g.investorName):'')+'</div>'
+    +'<div class="dr-meta"><span class="pill '+p[1]+'">'+p[0]+'</span><span class="pill '+(g.verifiedAt?'good':'dim')+'">'+(g.verifiedAt?'Email verified':'Not opened yet')+'</span><span class="pill dim">'+(g.allowDownload?'View & download':'View only')+'</span></div>'
+    +'<div class="kv" style="margin-top:8px"><span>Granted</span><b>'+esc(new Date(g.createdAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))+(g.createdBy?' · '+esc(g.createdBy):'')+'</b></div>'
+    +'<div class="kv"><span>'+(st==='expired'?'Expired':'Expires')+'</span><b>'+(g.expiresAt?esc(new Date(g.expiresAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})):'No expiration')+'</b></div>'
+    +(g.revokedAt?'<div class="kv"><span>Revoked</span><b>'+esc(new Date(g.revokedAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+(g.revokeReason?' · '+esc(g.revokeReason):'')+'</b></div>':'');
+  h+='<div class="drv-sec">Documents &amp; engagement</div>'+(g.docs||[]).map(d=>'<div class="kv"><span>'+esc(d.title||d.name)+'</span><b>'+(dv[d.itemId]||0)+' view'+((dv[d.itemId]||0)===1?'':'s')+'</b></div>').join('');
+  if(drgNewLink)h+='<div class="drv-card" style="margin-top:10px"><div class="drv-h">New link</div><input class="field" id="drg-link" readonly value="'+esc(drgNewLink)+'" style="margin:6px 0 0;font-size:12.5px" onclick="this.select()"><div class="drv-btns"><button class="btn" onclick="drCopyLink()">Copy link</button></div><div class="d" style="font-size:12px;margin-top:6px">The previous link no longer works.</div></div>';
+  if(!ro&&st!=='revoked')h+='<div class="drv-sec">Manage</div><div class="drv-btns" style="margin-top:0">'
+    +'<button class="btn ghost" onclick="drgUpdate({allowDownload:'+(!g.allowDownload)+'})">'+(g.allowDownload?'Make view only':'Allow downloads')+'</button>'
+    +'<button class="btn ghost" onclick="drgUpdate({expiresDays:30})">'+(st==='expired'?'Renew 30 days':'Extend 30 days')+'</button>'
+    +'<button class="btn ghost" onclick="drgUpdate({regenerateLink:true})">New link</button>'
+    +'<button class="btn ghost" onclick="drgEditDocs()">Edit documents</button>'
+    +'<button class="btn ghost" style="color:var(--amber)" onclick="drgRevoke()">Revoke access</button></div>'
+    +'<div class="d" style="font-size:12px;margin-top:6px">Revoking stops every open session immediately. Files already downloaded can\'t be recalled.</div>';
+  h+='<div class="drv-sec">Recent activity</div>'+(drgEvents==null?'<div class="d">Loading…</div>':drgEvents.length?drgEvents.map(e=>'<div class="kv"><span>'+esc(DRE_LABEL[e.type]||e.type)+(e.docTitle?' · '+esc(e.docTitle):'')+(e.by?' · '+esc(e.by):'')+'</span><b class="d">'+esc(new Date(e.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</b></div>').join(''):'<div class="d" style="color:var(--faint)">No activity yet.</div>');
+  const hist=(g.history||[]).slice().reverse();if(hist.length)h+='<details class="acct-sec" style="margin-top:10px"><summary>Audit trail</summary><div class="acct-sec-b">'+hist.map(x=>'<div class="kv"><span>'+esc(x.text)+'</span><b class="d">'+esc(new Date(x.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+(x.by?' · '+esc(x.by):'')+'</b></div>').join('')+'</div></details>';
+  el.innerHTML=h}
+async function drgUpdate(patch){if(!canEditRaise())return;if(patch.regenerateLink&&!confirm('Issue a new link? The current one stops working right away.'))return;
+  try{const r=await firebase.functions().httpsCallable('updateDataroomGrant')(Object.assign({grantId:drgId},patch));const d=r&&r.data||{};if(d.link)drgNewLink=d.link;toast('✓ Access updated');drgRender()}catch(e){toast('Couldn\'t update — '+((e&&e.message)||'try again'))}}
+function drgEditDocs(){const g=(DR_GRANTS||[]).find(x=>x.id===drgId);if(!g)return;
+  drShare={step:2,editGrant:g.id,investorId:g.investorId||'',name:g.name||'',email:g.email||'',docs:new Set((g.docs||[]).map(d=>d.itemId)),allowDownload:!!g.allowDownload,expires:30,noExpiry:!g.expiresAt,sendEmail:false,busy:false,result:null};
+  closeSheets();drShareRender();openSheet('sh-drshare')}
+async function drShareSaveDocs(){const s=drShare;const docs=drShareEligible().filter(x=>s.docs.has(x.it.id)).map(x=>({itemId:x.it.id,path:x.f.path}));if(!docs.length){toast('Choose at least one document');return}
+  try{await firebase.functions().httpsCallable('updateDataroomGrant')({grantId:s.editGrant,docs:docs});toast('✓ Documents updated');closeSheets();drgOpen(s.editGrant)}catch(e){toast('Couldn\'t update — '+((e&&e.message)||'try again'))}}
+async function drgRevoke(){const why=prompt('Revoke this investor\'s access? Reason (kept in the audit trail):','');if(why===null)return;
+  try{await firebase.functions().httpsCallable('revokeDataroomGrant')({grantId:drgId,reason:why.trim()});toast('Access revoked');drgRender()}catch(e){toast('Couldn\'t revoke — '+((e&&e.message)||'try again'))}}
+
 const STAGEMETA={New:'dim',Contacted:'amber',Engaged:'wave',Meeting:'wave',Proposal:'good',Won:'good',Lost:'dim'};
 const STALE_DAYS=30;
 /* Stage playbook (HubSpot/Pipedrive-style): each stage has an exit
@@ -9924,19 +10592,8 @@ const COMMIT_META={soft:{label:'Soft',pill:'dim'},hard:{label:'Committed',pill:'
 async function loadRaise(){if(!hasFirestore())return;try{const d=await firebase.firestore().collection('settings').doc('raise').get();if(d.exists)RAISE=Object.assign({target:0,round:''},d.data())}catch(e){}}
 function saveRaise(){if(hasFirestore())firebase.firestore().collection('settings').doc('raise').set(RAISE,{merge:true}).catch(e=>toast('Save failed — '+((e&&e.code)||'')))}
 function raiseAccounts(){return (CRMA||[]).filter(a=>a.board==='Fundraise')}
-function raiseStats(){let soft=0,hard=0,wired=0,inv=0;raiseAccounts().forEach(a=>{const c=Number(a.commit)||0;const st=a.commitStatus||'';if(st==='wired')wired+=c;else if(st==='hard')hard+=c;else if(st==='soft')soft+=c;if(a.board==='Fundraise')inv++});return {soft:soft,hard:hard,wired:wired,committed:hard+wired,target:Number(RAISE.target)||0,investors:inv}}
 function editRaiseTarget(){const t=prompt('Round target ($):',RAISE.target||'');if(t===null)return;RAISE.target=Number((''+t).replace(/[^0-9.]/g,''))||0;const r=prompt('Round name (e.g. Pre-seed, Seed):',RAISE.round||'');if(r!==null)RAISE.round=r.trim();saveRaise();renderCRM();refreshPulse()}
 function openAddInvestor(){openAddAcct();addAcctBoard='Fundraise';const h=document.querySelector('#sh-addacct h1');if(h)h.textContent='Add an investor'}
-function fundraiseEditorCard(){const mine=(RAISE_TASKS||[]).filter(x=>x.investorId===acctId);
-  return '<div class="card"><div class="sec-head"><h2>Raise tasks for this investor</h2><a class="ro-hide" onclick="openRaiseTask(acctId)">＋ Assign</a></div>'
-    +(mine.length?mine.map(x=>'<div class="kv"><span>'+esc(x.title)+'</span><b>'+esc(x.ownerName||'')+(x.due?' · '+esc(x.due):'')+'</b></div>').join(''):'<div class="d" style="color:var(--faint)">None yet — assign Trey a follow-up, deck send or diligence item.</div>')+'</div>'
-    +'<div class="card"><div class="sec-head"><h2>Commitment</h2></div>'
-  +'<div class="rolepick" id="ac-commit-status">'+COMMIT.map(s=>'<button data-v="'+s+'">'+COMMIT_META[s].label+'</button>').join('')+'</div>'
-  +'<div class="row" style="gap:8px;margin-top:10px"><input class="field" id="ac-commit" type="number" inputmode="decimal" placeholder="Amount ($)" style="margin:0;flex:1"><button class="btn ghost" onclick="saveCommit()">Save</button></div>'
-  +'<div class="note" style="margin-top:9px">Wired &amp; committed roll up to the round total on Pulse and Financials.</div></div>';}
-function populateCommit(a){const ci=document.getElementById('ac-commit');if(!ci)return;ci.value=(a.commit!=null&&a.commit!=='')?a.commit:'';
-  document.querySelectorAll('#ac-commit-status button').forEach(b=>{b.classList.toggle('on',b.dataset.v===(a.commitStatus||''));b.onclick=function(){document.querySelectorAll('#ac-commit-status button').forEach(x=>x.classList.remove('on'));this.classList.add('on')};});}
-function saveCommit(){const a=findAcct(acctId);if(!a)return;const amt=Number((''+(document.getElementById('ac-commit').value||'')).replace(/[^0-9.]/g,''))||0;const sb=document.querySelector('#ac-commit-status button.on');updateAccount(acctId,{commit:amt,commitStatus:sb?sb.dataset.v:''});refreshPulse();toast('✓ Commitment saved')}
 /* ================= FUNDRAISE SCREEN (its own tab) =================
    Investors still live in the finance-gated collection and outreach still
    runs through CRM campaigns; this screen is the home for the raise. */
@@ -10043,7 +10700,7 @@ function renderRaise(){const body=document.getElementById('raise-body');if(!body
   if(!canFundraise()){if(h1)h1.textContent='Fundraising';document.getElementById('raise-sub').textContent='';body.innerHTML='<div class="empty"><div class="ico">🔒</div><div class="t">Restricted</div><div class="d">The raise is visible only to Brad, Trey and the finance list.</div></div>';return}
   if(raiseAcctId&&findAcct(raiseAcctId)){if(crmTab==='account'){crmTab='pipeline';const cb=document.getElementById('crm-body');if(cb)cb.innerHTML=''}acctId=raiseAcctId;renderAccountView(body,'raise');return}
   raiseAcctId=null;if(h1){h1.textContent='Fundraising';h1.style.display=''}
-  {const rl=document.getElementById('raise-links');if(rl)rl.innerHTML=(NAV_ALLOWED.has('s-finance')?'<button class="chip" onclick="gotoGroup(\'finance\')">Finance ›</button>':'')+(NAV_ALLOWED.has('s-crm')?'<button class="chip" onclick="navPill(\'enterprise\',\'pipeline\')">Pipeline metrics ›</button>':'')}
+
   renderFundraise(body);}
 function openInvestor(id){raiseAcctId=id;acctId=id;if(!raiseOn())goto('s-raise');else renderRaise();window.scrollTo(0,0)}
 function backToRaise(){raiseAcctId=null;acctId=null;renderRaise();window.scrollTo(0,0)}
@@ -10139,8 +10796,6 @@ async function sendRolloutNow(btn){if(!btn.dataset.armed){btn.dataset.armed='1';
    shipped, returns), Financials (cash, burn, P&L, overhead) and the round
    plan (use of funds, runway after the raise, milestones). */
 let raiseSec='overview';
-const RAISE_SECS=[['overview','Overview'],['meetings','Meetings'],['traction','Traction'],['financials','Financials'],['plan','Plan'],['investors','Investors'],['dataroom','Data room']];
-function raiseSecChips(){return '<div class="chips" style="margin-bottom:14px">'+RAISE_SECS.map(s=>'<button class="chip'+(raiseSec===s[0]?' on':'')+'" onclick="raiseSec=\''+s[0]+'\';renderRaise()">'+s[1]+'</button>').join('')+'</div>'}
 /* Full Shopify order history for traction (the live feed only keeps ~150). */
 let RAISE_ORDERS=null,raiseOrdersLoading=false;
 async function loadRaiseOrders(){if(raiseOrdersLoading||RAISE_ORDERS)return;raiseOrdersLoading=true;
@@ -10239,48 +10894,6 @@ function msDel(i){(RAISE.milestones||[]).splice(i,1);saveRaise();renderRaise()}
 /* Snapshot for the Overview and the monthly investor update. */
 function raiseSnapshot(){const t=RAISE_ORDERS?tractionStats():null;const fin=financeData?(()=>{const b=financeBurn().total,m=financeMRR(),n=m-b,c=parseMoney(financeData.cashOnHand);return {cash:c,burn:b,net:n,runway:n>=0?null:c/(-n)}})():null;
   const dr=(DR||[]);return {t:t,fin:fin,drDone:dr.filter(drReady).length,drTotal:dr.length,pipe:pipeStats()}}
-function renderFundraise(v){
-  const s=raiseStats();const pct=s.target?Math.min(100,Math.round(s.committed/s.target*100)):0;
-  document.getElementById('raise-sub').innerHTML=(RAISE.round?esc(RAISE.round)+' · ':'')+fmtMoney(s.committed)+(s.target?' of '+fmtMoney(s.target):'')+' committed';
-  let html=raiseSecChips();
-  if(raiseSec==='traction'){v.innerHTML=html+tractionHTML();return}
-  if(raiseSec==='financials'){v.innerHTML=html+raiseFinancialsHTML();return}
-  if(raiseSec==='plan'){if(!financeData)loadFinance().then(raiseRerender);v.innerHTML=html+raisePlanHTML();return}
-  if(raiseSec==='dataroom'){v.innerHTML=html+dataRoomCard();return}
-  if(raiseSec==='meetings'){v.innerHTML=html+raiseMeetingsHTML();return}
-  const btns='<div class="row" style="gap:8px;margin:14px 0;flex-wrap:wrap"><button class="btn" style="flex:1;min-width:150px" onclick="openAddInvestor()">＋ Add investor</button><button class="btn ghost" style="flex:1;min-width:150px" onclick="newInvestorCampaign()">✉️ Investor outreach</button><button class="btn ghost" style="flex:1;min-width:150px" onclick="openInvestorUpdate()">📣 Send update</button></div>';
-  if(raiseSec==='overview'){
-    if(!RAISE_ORDERS)loadRaiseOrders();if(!financeData)loadFinance().then(raiseRerender);
-    const sn=raiseSnapshot();const go=k=>'onclick="raiseSec=\''+k+'\';renderRaise()"';
-    html+='<div class="card"><div class="row"><div class="grow"><div class="t">'+(RAISE.round?esc(RAISE.round)+' round':'Round')+'</div><div class="d">'+fmtMoney(s.committed)+(s.target?' of '+fmtMoney(s.target)+' target':' committed')+' · '+s.investors+' investor'+(s.investors!==1?'s':'')+'</div></div><a class="ro-hide" onclick="editRaiseTarget()">Set target</a></div>'
-      +'<div class="progress" style="margin-top:11px;height:10px"><i style="width:'+pct+'%;background:var(--good)"></i></div>'
-      +'<div class="tiles" style="margin-top:12px"><div class="tile"><div class="n" style="color:var(--good)">'+fmtMoney(s.wired)+'</div><div class="l">Wired</div></div><div class="tile"><div class="n">'+fmtMoney(s.hard)+'</div><div class="l">Committed</div></div><div class="tile"><div class="n" style="color:var(--muted)">'+fmtMoney(s.soft)+'</div><div class="l">Soft</div></div></div></div>';
-    html+='<div class="sec-head" style="margin-top:6px"><h2>The story in numbers</h2><span class="pill dim">live</span></div><div class="tiles" style="margin-bottom:12px">'
-      +'<div class="tile tap" tabindex="0" '+go('traction')+'><div class="n">'+(sn.t?fmtMoney(sn.t.ttm):'…')+'</div><div class="l">Shopify revenue · 12 mo →</div></div>'
-      +'<div class="tile tap" tabindex="0" '+go('traction')+'><div class="n">'+fmtMoney(sn.pipe.weighted)+'</div><div class="l">Weighted B2B pipeline →</div></div>'
-      +'<div class="tile tap" tabindex="0" '+go('financials')+'><div class="n">'+(sn.fin?(sn.fin.runway===null?'∞':sn.fin.runway.toFixed(1)+' mo'):'…')+'</div><div class="l">Runway today →</div></div>'
-      +'<div class="tile tap" tabindex="0" '+go('dataroom')+'><div class="n">'+sn.drDone+'/'+sn.drTotal+'</div><div class="l">Data room ready →</div></div></div>';
-    const nx=nextRaiseSync();
-    html+='<div class="card tap" tabindex="0" onclick="raiseSec=\'meetings\';renderRaise()" style="margin-bottom:12px"><div class="row"><div class="grow"><div class="t">Raise sync</div><div class="d">'+(nx?'Next: '+esc(niceDay(nx))+(RAISE.meetTime?' · '+esc(RAISE.meetTime):'')+' · '+(RAISE.meetCadence==='biweekly'?'every 2 weeks':'weekly'):'Not scheduled yet — set a day and start logging minutes')+(RAISE_MEETINGS[0]?' · last: '+esc(niceDay(RAISE_MEETINGS[0].date)):'')+'</div></div><span class="pill wave">Meetings →</span></div></div>';
-    html+=raiseTasksCard()+btns;v.innerHTML=html;return}
-  // Investors
-  html+=btns;
-  const all=raiseAccounts();
-  if(!all.length){html+='<div class="empty"><div class="ico">💰</div><div class="t">No investors yet</div><div class="d">Add investors and track outreach, commitments and next steps — email, sequences and call notes all work like the sales pipeline.</div></div>';v.innerHTML=html;return}
-  html+='<div class="chips" style="margin-bottom:12px">'+raiseViewBtn('pipeline','Pipeline')+raiseViewBtn('list','List')+'</div>';
-  if(raiseView==='list'){
-    html+=all.slice().sort((a,b)=>(Number(b.commit)||0)-(Number(a.commit)||0)).map(fundraiseCard).join('');
-  }else{
-    RAISE_STAGES.forEach(st=>{const grp=all.filter(a=>raiseStageOf(a)===st);if(!grp.length)return;
-      const sum=grp.reduce((s,a)=>s+(Number(a.commit)||0),0);
-      html+='<div class="pulse-sub-h">'+esc(st)+' · '+grp.length+(sum?' · '+fmtMoney(sum):'')+'</div>';
-      html+=grp.slice().sort((a,b)=>(Number(b.commit)||0)-(Number(a.commit)||0)).map(fundraiseCard).join('');});
-  }
-  v.innerHTML=html;
-}
-let raiseView='pipeline';
-function raiseViewBtn(v,l){return '<button class="chip'+(raiseView===v?' on':'')+'" onclick="raiseView=\''+v+'\';renderRaise()">'+esc(l)+'</button>'}
-function raiseStageOf(a){if(a.raiseStage)return a.raiseStage;const m={wired:'Wired',hard:'Committed',passed:'Passed',soft:'Pitched'};return m[a.commitStatus||'']||'Prospect'}
 /* ---- Cap table math: commitments → ownership %, price/share, post-money ---- */
 function capTableCard(){const s=raiseStats();const pre=Number(RAISE.preMoney)||0,shares=Number(RAISE.shares)||0;
   const amount=s.committed;const post=pre+amount;const price=shares?pre/shares:0;
@@ -10374,7 +10987,7 @@ function drFileSize(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,
 function dataRoomCard(){
   if(!drLoaded){loadDataroom();return '<div class="card"><div class="sec-head"><h2>Data room</h2></div><div class="d" style="color:var(--faint)">Loading the checklist…</div></div>'}
   const done=DR.filter(drReady).length,total=DR.length,pct=total?Math.round(done/total*100):0;const today=new Date().toISOString().slice(0,10);
-  let h='<div class="card"><div class="sec-head"><h2>Data room</h2><span class="pill dim">'+done+' of '+total+' ready</span></div>'
+  let h='<div class="card"><div class="sec-head"><h2>Documents</h2><span class="row" style="gap:8px;align-items:center"><span class="pill dim">'+done+' of '+total+' ready</span>'+(typeof drShareBtn==='function'?drShareBtn():'')+'</span></div>'
     +'<div class="progress" style="height:10px;margin:2px 0 10px"><i style="width:'+pct+'%;background:var(--good)"></i></div>'
     +'<div class="d" style="margin-bottom:10px">Everything investors expect, folder by folder. Tap a document to see its current file, supporting files and earlier versions. An item counts as ready once it has a current file.</div>';
   DR_FOLDERS.forEach(f=>{const items=DR.filter(i=>i.folder===f[0]);if(!items.length)return;const fd=items.filter(drReady).length;
@@ -10423,8 +11036,9 @@ function drRenderView(){const el=document.getElementById('drv-body');if(!el)retu
   if(drafts.length)h+='<div class="drv-sec">Drafts ('+drafts.length+')</div>'+drafts.map(f=>drFileRow(f,ed?drAct('Set as current','drSetCurrent',drKey(f))+drAct('Archive','drArchive',drKey(f)):'')).join('');
   h+='<div class="drv-sec row" style="justify-content:space-between"><span>Supporting documents ('+sup.length+')</span>'+(ed?'<label class="drv-add">＋ Add file<input type="file" hidden onchange="drUpload(\''+it.id+'\',this,\'supporting\')"></label>':'')+'</div>';
   h+=sup.length?sup.map(f=>drFileRow(f,ed?drAct('Make primary','drSetCurrent',drKey(f))+drAct('Archive','drArchive',drKey(f)):'')).join(''):'<div class="d" style="color:var(--faint)">None yet. Supporting files sit beside the primary file and never replace it.</div>';
-  h+='<div class="drv-sec">Version history ('+hist.length+')</div>';
-  h+=hist.length?hist.map(f=>drFileRow(f,ed?drAct('Mark as current','drSetCurrent',drKey(f))+drAct('Archive','drArchive',drKey(f)):'')).join(''):'<div class="d" style="color:var(--faint)">Earlier versions show here when a new one is set as current.</div>';
+  // Earlier versions are internal only: collapsed by default and never offered to investors (only the current approved file can be shared).
+  h+='<details class="drv-hist"><summary><span>Version history ('+hist.length+')</span><span class="pill dim">Internal only</span></summary>'
+    +(hist.length?hist.map(f=>drFileRow(f,ed?drAct('Mark as current','drSetCurrent',drKey(f))+drAct('Archive','drArchive',drKey(f)):'')).join(''):'<div class="d" style="color:var(--faint)">Earlier versions show here when a new one is set as current.</div>')+'</details>';
   if(arch.length)h+='<details class="drv-arch"><summary>Archived ('+arch.length+')</summary>'+arch.map(f=>drFileRow(f,ed?drAct('Restore','drRestore',drKey(f))+drAct('Delete','drDelete',drKey(f)):'')).join('')+'</details>';
   if(ed&&fs.filter(f=>f.role!=='archived').length>1)h+='<div class="row" style="justify-content:flex-end;margin-top:12px"><a onclick="drOrgStart()" style="font-size:13px;cursor:pointer;color:var(--wave);font-weight:600">Organize existing files</a></div>';
   el.innerHTML=h}
@@ -10507,9 +11121,8 @@ async function sendInvestorUpdate(){
     try{await firebase.functions().httpsCallable('sendUserEmail')({to:em,subject:fillTemplate(subject,ctx),text:fillTemplate(body,ctx),accountId:a.id});ok++}
     catch(e){fail++}}
   if(btn){btn.disabled=false;btn.textContent='Send update'}
+  RAISE.updatesLog=(RAISE.updatesLog||[]).concat([{at:new Date().toISOString(),by:(CURRENT_USER&&CURRENT_USER.name)||'',subject:subject,sent:ok,failed:fail,audience:iuAudienceMode()}]).slice(-50);saveRaise();
   closeSheets();loadCRM();toast('✓ Sent '+ok+' update'+(ok!==1?'s':'')+(fail?' · '+fail+' failed':''))}
-function fundraiseCard(a){const cm=COMMIT_META[a.commitStatus]||{label:raiseStageOf(a),pill:'dim'};const c=Number(a.commit)||0;const dm=dueMeta(dayMs(a.dueAt));
-  return '<div class="card tap" tabindex="0" onclick="openInvestor(\''+a.id+'\')"><div class="row"><div class="grow"><div class="t">'+esc(displayName(a))+'</div><div class="d">'+[esc(a.owner&&a.owner!=='Unassigned'?a.owner:''),a.nextStep?esc(a.nextStep):'',dm.label].filter(Boolean).join(' · ')+'</div></div><div style="text-align:right"><div class="mono" style="font-weight:600">'+(c?fmtMoney(c):'—')+'</div><span class="pill '+cm.pill+'">'+cm.label+'</span></div></div></div>'}
 function crmSetView(x){crmView=x;crmDrill=null;renderCRM()}
 function crmBar(){const b=(x,l)=>'<button class="chip'+(crmView===x&&!crmDrill?' on':'')+'" onclick="crmSetView(\''+x+'\')">'+l+'</button>';
   return '<div class="chips"><button class="chip" onclick="crmSetView(\'hub\')">‹ Pipeline</button>'+b('groups','▤ Stages')+b('list','☰ List')+'</div>';}
@@ -10727,7 +11340,7 @@ function renderAccountView(host,ctx){const inRaise=ctx==='raise';
   const a=findAcct(acctId);if(!a){backToPipeline();return}
   const nm=displayName(a),col=acctColor(nm);
   const h1=document.getElementById(inRaise?'raise-h1':'crm-h1');if(h1){h1.textContent=nm;h1.style.display='none'}
-  document.getElementById(inRaise?'raise-sub':'crm-sub').innerHTML=inRaise?'<a onclick="backToRaise()" style="color:var(--wave);cursor:pointer;font-weight:600">← Back to Fundraise</a>':'<a onclick="backToPipeline()" style="color:var(--wave);cursor:pointer;font-weight:600">← Back to pipeline</a>';
+  document.getElementById(inRaise?'raise-sub':'crm-sub').innerHTML=inRaise?'<a onclick="backToRaise()" style="color:var(--wave);cursor:pointer;font-weight:600">← Back to Fundraising</a>':'<a onclick="backToPipeline()" style="color:var(--wave);cursor:pointer;font-weight:600">← Back to pipeline</a>';
   const inv=a.board==='Fundraise';
   host.innerHTML=
     '<div class="card acct-top">'
@@ -10743,8 +11356,9 @@ function renderAccountView(host,ctx){const inRaise=ctx==='raise';
       +'<div id="ac-stage-pick" style="display:none;margin-top:12px"><div class="rolepick" id="ac-stage"></div><div class="d" id="ac-stage-exit" style="margin-top:8px;color:var(--muted)"></div><div id="ac-stage-guide"></div></div>'
     +'</div>'
     +'<div id="ac-archived-banner"></div>'
-    +(inv?'':'<div class="card" id="ac-meet"></div>')
+    +'<div class="card" id="ac-meet"></div>'
     +'<div class="card" id="ac-next"></div>'
+    +(inv?fundraiseEditorCard():'')
     +'<div class="card"><div class="sec-head"><h2>Activity</h2><span id="ac-campaign-badge"></span></div><div class="d" style="margin:-6px 0 8px">Past meetings, notes and decisions</div><div id="ac-meetlog"></div><div id="ac-notes"></div>'
       +'<details class="acct-compose"><summary>＋ Log a note or call</summary>'
         +'<textarea class="field" id="note-input" placeholder="Add a note, call or email summary…" onpaste="notePaste(event)" style="min-height:76px;resize:vertical;font-family:var(--font-b);margin-top:10px"></textarea>'
@@ -10755,7 +11369,6 @@ function renderAccountView(host,ctx){const inRaise=ctx==='raise';
         +'<div class="note" style="margin-top:10px">Recording transcribes the call live in your browser into the note above — review, then Save.</div>'
       +'</details></div>'
     +'<details class="acct-sec"><summary>Deal details</summary><div class="acct-sec-b">'
-      +(inv?fundraiseEditorCard():'')
       +'<div id="ac-deal-card"></div>'
       +'<div class="pulse-sub-h" style="margin-top:12px">Tags</div><div id="ac-tags" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px"></div>'
       +'<div class="searchbar" style="margin:0 0 12px"><input id="ac-tag-input" placeholder="Add a tag (hot, ASL, K-12, VR)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addTag(acctId)}"></div>'
@@ -10774,7 +11387,7 @@ function populateAccount(a){const id=a.id;
   document.getElementById('ac-seg').textContent=a.board||'';
   document.getElementById('ac-name').textContent=displayName(a);
   const sub=document.getElementById('ac-subline');if(sub){const t=[a.location,a.email].filter(Boolean).join('  ·  ');sub.textContent=t;sub.style.display=t?'':'none'}
-  const inv=a.board==='Fundraise';const stg=inv?RAISE_STAGES:STAGES;const curStg=inv?(a.raiseStage||'Prospect'):(a.stage||'New');const stgFn=inv?'setRaiseStage':'setStage';
+  const inv=a.board==='Fundraise';const stg=inv?RAISE_STAGES:STAGES;const curStg=inv?raiseStageOf(a):(a.stage||'New');const stgFn=inv?'setRaiseStage':'setStage';
   document.getElementById('ac-stage').innerHTML=stg.map(s=>'<button data-v="'+s+'" class="'+(curStg===s?'on':'')+'" onclick="'+stgFn+'(\''+id+'\',\''+s+'\',this)">'+s+'</button>').join('');
   document.getElementById('ac-owner').value=a.owner==='Unassigned'?'':(a.owner||'');
   renderTags(a);
@@ -10855,7 +11468,6 @@ function saveLostReason(archive){const b=document.querySelector('#lr-reasons but
   const note=document.getElementById('lr-note').value.trim();updateAccount(lostId,{lostReason:b.dataset.v,lostNote:note,lostAt:new Date().toISOString()});
   closeSheets();if(archive)archiveAccount(lostId,'Lost — '+b.dataset.v);else{crmRerenderMain();toast('✓ Marked lost · '+b.dataset.v)}}
 function setStage(id,s,btn){updateAccount(id,stagePatch(s));afterStageChange(id,s);btn.closest('.rolepick').querySelectorAll('button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderCrmMain();toast('✓ Moved to '+s)}
-function setRaiseStage(id,s,btn){const patch={raiseStage:s},map={Committed:'hard',Wired:'wired',Passed:'passed'};if(map[s])patch.commitStatus=map[s];updateAccount(id,patch);btn.closest('.rolepick').querySelectorAll('button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');const a=findAcct(id);if(a)populateCommit(a);refreshPulse();toast('✓ Moved to '+s)}
 function saveOwner(id){const v=document.getElementById('ac-owner').value.trim()||'Unassigned';updateAccount(id,{owner:v});renderCrmMain();const ol=document.getElementById('ac-owner-lbl');if(ol)ol.textContent=v}
 /* ---- Account meetings (collection `meetings`) ----
    One meeting, many attendees: it shows as Next meeting on the account and in
