@@ -2,7 +2,11 @@
   "hosting": {
     "public": "public",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-    "rewrites": [{ "source": "**", "destination": "/index.html" }],
+    "rewrites": [
+      { "source": "/portal/api", "function": { "functionId": "dataroomPortal", "region": "us-central1" } },
+      { "source": "/portal/file", "function": { "functionId": "dataroomFile", "region": "us-central1" } },
+      { "source": "**", "destination": "/index.html" }
+    ],
     "headers": [
       {
         "source": "**",
@@ -14,6 +18,14 @@
         "source": "**/*.@(mp4|jpg)",
         "headers": [
           { "key": "Cache-Control", "value": "public, max-age=86400" }
+        ]
+      },
+      {
+        "source": "/portal/**",
+        "headers": [
+          { "key": "X-Frame-Options", "value": "DENY" },
+          { "key": "Referrer-Policy", "value": "no-referrer" },
+          { "key": "Cache-Control", "value": "no-store" }
         ]
       }
     ]
