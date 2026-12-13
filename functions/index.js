@@ -2820,6 +2820,18 @@ const WARN_TEXT = {
   firmware: ["A firmware update is available for the band", "Update from the app (Account → Firmware update) with the band charged above 40% and the phone close by."],
 };
 function firstName(t) { return String(t.customer || "").split(" · ")[0].split(" ")[0] || "there"; }
+// Old band firmware (0.0.x, e.g. 0.0.37 = the "217" build): updates from an iPhone don't finish
+// reliably yet, so the app holds back its update prompt for these bands and support drafts must too.
+// Accepts "0.0.37", "65591" or "0x10037" (bit 16 is a marker; the top BCD nibble is the major version).
+function legacyBandFirmware(fw) {
+  const s = String(fw == null ? "" : fw).trim();
+  if (!s) return false;
+  if (/^\d+\.\d+(\.\d+)?$/.test(s)) return Number(s.split(".")[0]) === 0;
+  const n = /^0x[0-9a-f]+$/i.test(s) ? parseInt(s, 16) : /^\d+$/.test(s) ? Number(s) : NaN;
+  if (!Number.isFinite(n) || n <= 0) return false;
+  return ((n & 0xffff) >> 12) === 0;
+}
+const LEGACY_FW_REPLY = (hi) => "Hi " + hi + ",\n\nThanks for letting us know. Your band is on an older firmware version, and updates from that version aren't finishing reliably in the app yet. That's on our side, not anything you did. Your band keeps working normally on its current firmware, so there's no need to keep trying the update.\n\nWe're working on a fix and will reach out as soon as it's ready.";
 function ruleDiagnosis(t, logs) {
   const text = String((t.desc || "") + " " + (t.title || "")).toLowerCase();
   const L = (logs || []).slice().sort((a, b) => b.at - a.at);
@@ -2828,8 +2840,12 @@ function ruleDiagnosis(t, logs) {
   let cause = "", conf = "low", reply = "";
   const hi = firstName(t);
   const health = L.find((l) => l.type === "health_snapshot");
-  const warnings = Array.from(new Set([].concat((t.health && t.health.warnings) || [], health && health.m.healthWarnings ? String(health.m.healthWarnings).split(",") : []).filter(Boolean)));
+  let warnings = Array.from(new Set([].concat((t.health && t.health.warnings) || [], health && health.m.healthWarnings ? String(health.m.healthWarnings).split(",") : []).filter(Boolean)));
   const band = (t.appUser && t.appUser.bands && t.appUser.bands[0]) || null;
+  const otaFrom = (L.find((l) => l.type === "firmware_update_failed" || l.type === "firmware_update_attempt_failed") || { m: {} }).m.otaFromVersion;
+  const legacyFw = legacyBandFirmware(band && band.firmware) || legacyBandFirmware(otaFrom);
+  // Don't nudge older-firmware bands to update (the app holds that prompt back too).
+  if (legacyFw) warnings = warnings.filter((w) => w !== "firmware");
   if (band) ev.push("Band " + (band.name || "") + (band.firmware ? " on firmware " + band.firmware : "") + (band.battery != null ? ", battery " + band.battery + "%" : "") + (band.connected === true ? ", connected" : band.connected === false ? ", not connected" : "") + ".");
   if (t.device && (t.device.platform || t.device.osVersion)) ev.push("Phone: " + [t.device.deviceModel, (t.device.platform === "ios" ? "iOS " : t.device.platform === "android" ? "Android " : "") + (t.device.osVersion || ""), t.device.appVersion ? "app " + t.device.appVersion : ""].filter((x) => x && x.trim()).join(", ") + ".");
   const otaFail = L.find((l) => l.type === "firmware_update_failed");
@@ -2843,7 +2859,11 @@ function ruleDiagnosis(t, logs) {
   if (otaFail && (!otaOk || otaOk.at < otaFail.at)) {
     const err = String(otaFail.m.otaError || "");
     ev.unshift("Firmware update failed " + ago(otaFail.at) + (otaFail.m.otaPhase ? " during \"" + otaFail.m.otaPhase + "\"" : "") + ": \"" + err.slice(0, 160) + "\"" + (otaFail.m.otaAttempts ? " after " + otaFail.m.otaAttempts + " attempt(s)" : "") + ".");
-    if (/battery/i.test(err) && /40/.test(err)) {
+    if (legacyFw && !(/battery/i.test(err) && /40/.test(err))) {
+      cause = "This band is on older firmware (0.0.x, the \"217\" build), where updates from an iPhone don't finish reliably yet. It's a known issue on our side, not this customer's setup."; conf = "high";
+      steps.push("Don't ask the customer to keep retrying. The band works normally on its current firmware.", "Tag the band's serial for the 217 update fix and follow up when a TestFlight build has finished an update on a 217 band.");
+      reply = LEGACY_FW_REPLY(hi);
+    } else if (/battery/i.test(err) && /40/.test(err)) {
       cause = "The band's battery was too low to update — the app needs at least 40% before it will start."; conf = "high";
       steps.push("Charge the band to 40% or more (about 30 minutes on the charger).", "Open the app with the band close by and run the update again.");
       reply = "Hi " + hi + ",\n\nThanks for reaching out. The update stopped because the band's battery was under 40% — the app won't start a firmware update below that, so the band can't run flat partway through.\n\nPlease charge the band for about 30 minutes, then open the Safewave app with the band next to your phone and tap Update again. Let me know if it still gives you trouble.";
@@ -2937,7 +2957,7 @@ async function aiDiagnosis(t, logs, hint) {
   if (!key) return null;
   const data = { ticket: { title: t.title, message: (t.desc || "").slice(0, 3000), channel: t.channel, customerFirstName: firstName(t), proactive: !!t.auto, note: t.auto ? "The customer did NOT write in: the app detected this. The reply is a friendly first outreach that says what we noticed." : undefined }, device: t.device || null, appUser: t.appUser || null, health: t.health || null, recentAppActivity: (logs || []).slice(0, 40).map((l) => ({ type: l.type, at: new Date(l.at).toISOString(), platform: l.platform, ...l.m })) };
   const sys = "You are Safewave's support engineer. Safewave makes the Safewave Band, a vibration-alert wristband for people who are Deaf or hard of hearing, paired over Bluetooth to the Safewave phone app.\n" +
-    "Diagnose the most likely cause of the customer's ticket from the app telemetry provided. Facts: firmware updates need the band at >= 40% battery; a band that stops answering mid-update is fixed by a few seconds on its charger; iPhone notifications reach the band only with 'Share System Notifications' on for the band in iOS Bluetooth settings; Android needs notification access and unrestricted battery for Safewave.\n" +
+    "Diagnose the most likely cause of the customer's ticket from the app telemetry provided. Facts: firmware updates need the band at >= 40% battery; bands on older firmware 0.0.x (e.g. 0.0.37, the \"217\" build, raw version 65591) can't be updated reliably from an iPhone yet, so never tell those customers to update or keep retrying: say it's a known issue on our side, the band works normally on its current firmware, and we'll reach out when a fix is ready; a band that stops answering mid-update is fixed by a few seconds on its charger; iPhone notifications reach the band only with 'Share System Notifications' on for the band in iOS Bluetooth settings; Android needs notification access and unrestricted battery for Safewave.\n" +
     "Be honest about uncertainty: if the data doesn't show the cause, say so and say what to ask. Never invent log entries.\n" +
     "Read the customer's own words first: lead with the main problem they describe, and if they mention more than one, cover each (a band that keeps losing Bluetooth also can't finish a firmware update).\n" +
     "Reply with ONLY a JSON object: {\"cause\": one sentence, \"confidence\": \"high\"|\"medium\"|\"low\", \"evidence\": [short strings citing the data], \"steps\": [short next steps for the team], \"reply\": a warm, plain-language email reply to the customer (first name greeting, no sign-off, under 140 words)}.";
