@@ -4033,3 +4033,113 @@ async function cleanupDataroomPortal() {
   }
   return n;
 }
+
+/* ------------------------------------------------------------------ *
+ * PLAYBOOKS (Resources → Playbooks)
+ *
+ * Internal operating documents (PDFs) with an access level: "everyone" (any
+ * signed-in teammate) or "leadership" (the decision group, super admins and
+ * the observer, i.e. the same people firestore.rules' canSeeRaise() lets in).
+ * Files live in Storage under playbooks/<docId>/<versionId>/ and NO client
+ * can read that prefix (storage.rules): the only way to a file is a short
+ * link from playbookLink, which re-checks the caller's access level here.
+ * The link lasts two minutes and serves a handful of requests (Safari's PDF
+ * viewer may fetch twice), so a forwarded copy goes dead almost at once.
+ *   playbook_tickets/{sha256(k)}  { uid, docId, verId, path, name, download, expiresAt, uses }
+ * ------------------------------------------------------------------ */
+const PB_TICKET_MS = 2 * 60 * 1000;
+const PB_TICKET_USES = 6;
+async function pbIsLeadership(uid, email) {
+  email = String(email || "").toLowerCase();
+  if (email === "jared@safewavetech.com" || email === "trevon@safewavetech.com") return true;
+  const me = await db.collection("users").doc(uid).get();
+  if (me.exists && me.data().role === "superadmin") return true;
+  const fin = await db.collection("settings").doc("finance").get();
+  const list = ((fin.exists && fin.data().emails) || []).map((e) => String(e || "").toLowerCase());
+  return !!(email && list.includes(email));
+}
+async function pbCanRead(uid, email, doc) {
+  if (!doc) return false;
+  if ((doc.access || "leadership") === "everyone") return true;
+  return pbIsLeadership(uid, email);
+}
+exports.playbookLink = onCall({ region: REGION }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const d = request.data || {};
+  const docId = String(d.id || "").slice(0, 120), verId = String(d.ver || "").slice(0, 120);
+  if (!docId) throw new HttpsError("invalid-argument", "Which document?");
+  const snap = await db.collection("playbooks").doc(docId).get();
+  const pb = snap.exists ? snap.data() : null;
+  if (!pb || !(await pbCanRead(request.auth.uid, request.auth.token.email, pb))) throw new HttpsError("permission-denied", "You don't have access to this document.");
+  const vers = Array.isArray(pb.versions) ? pb.versions : [];
+  const v = vers.find((x) => x && x.id === (verId || pb.currentId)) || null;
+  if (!v || !String(v.path || "").startsWith("playbooks/" + docId + "/")) throw new HttpsError("not-found", "That version isn't available.");
+  // The client SDK stamps a download token on upload; drop it so the only way
+  // in stays this access-checked link (fire-and-forget, idempotent).
+  admin.storage().bucket().file(String(v.path)).setMetadata({ metadata: { firebaseStorageDownloadTokens: null } }).catch(() => {});
+  const k = crypto.randomBytes(24).toString("hex");
+  const now = Date.now();
+  await db.collection("playbook_tickets").doc(drHash(k)).set({
+    uid: request.auth.uid, email: String(request.auth.token.email || "").toLowerCase(), docId, verId: v.id, path: v.path,
+    name: String(v.name || (pb.title || "document") + ".pdf"), download: !!d.download, expiresAt: now + PB_TICKET_MS, uses: 0, createdAt: now,
+  });
+  // Tidy tickets that expired more than an hour ago.
+  db.collection("playbook_tickets").where("expiresAt", "<", now - 3600e3).limit(50).get()
+    .then((qs) => { if (qs.empty) return; const b = db.batch(); qs.forEach((x) => b.delete(x.ref)); return b.commit(); })
+    .catch(() => {});
+  const project = process.env.GCLOUD_PROJECT || (admin.app().options && admin.app().options.projectId) || "safewave-command-center";
+  return { url: "https://" + REGION + "-" + project + ".cloudfunctions.net/playbookFile?k=" + k, expiresAt: now + PB_TICKET_MS };
+});
+function pbGone(res, code) {
+  res.status(code || 410).set("Content-Type", "text/html; charset=utf-8").send(
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Link expired · Safewave</title>' +
+    '<style>body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:#EDF1F5;color:#161B22;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px}' +
+    '.c{max-width:420px;background:#fff;border:1px solid #DCE3EB;border-radius:14px;padding:24px}h1{font-size:18px;margin:0 0 8px}p{margin:0;color:#586471;line-height:1.5}' +
+    '@media (prefers-color-scheme:dark){body{background:#191C22;color:#EEF1F4}.c{background:#242932;border-color:#3A414E}p{color:#A2AAB6}}</style></head>' +
+    '<body><div class="c"><h1>This link has expired.</h1><p>Open the document again from Resources → Playbooks in the Command Center.</p></div></body></html>');
+}
+exports.playbookFile = onRequest({ region: REGION, maxInstances: 20, memory: "512MiB", timeoutSeconds: 300 }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("Referrer-Policy", "no-referrer");
+  if (req.method !== "GET" && req.method !== "HEAD") { pbGone(res, 405); return; }
+  const k = String(req.query.k || "").slice(0, 200);
+  if (!k) { pbGone(res, 403); return; }
+  try {
+    const tref = db.collection("playbook_tickets").doc(drHash(k));
+    const tk = await db.runTransaction(async (t) => {
+      const s = await t.get(tref);
+      if (!s.exists) return null;
+      const d = s.data();
+      if (!(d.expiresAt > Date.now()) || (d.uses || 0) >= PB_TICKET_USES) return null;
+      t.update(tref, { uses: (d.uses || 0) + 1 });
+      return d;
+    });
+    if (!tk) { pbGone(res, 410); return; }
+    // Re-check at fetch time: the document may have been restricted since.
+    const snap = await db.collection("playbooks").doc(String(tk.docId)).get();
+    const pb = snap.exists ? snap.data() : null;
+    if (!pb || !(pb.versions || []).some((v) => v && v.id === tk.verId && v.path === tk.path)) { pbGone(res, 410); return; }
+    if (!(await pbCanRead(tk.uid, tk.email, pb))) { pbGone(res, 403); return; }
+    const file = admin.storage().bucket().file(String(tk.path));
+    const [meta] = await file.getMetadata();
+    res.set("Content-Type", "application/pdf");
+    res.set("Content-Disposition", drContentDisposition(tk.name || meta.name, !!tk.download));
+    if (meta.size) res.set("Content-Length", String(meta.size));
+    if (req.method === "HEAD") { res.status(200).end(); return; }
+    await new Promise((resolve) => {
+      const rs = file.createReadStream();
+      rs.on("error", (e) => {
+        logger.error("playbookFile stream failed", e && e.message);
+        if (!res.headersSent) { res.removeHeader("Content-Disposition"); res.removeHeader("Content-Length"); pbGone(res, 410); } else res.destroy();
+        resolve();
+      });
+      rs.on("end", resolve);
+      res.on("close", resolve);
+      rs.pipe(res);
+    });
+  } catch (e) {
+    logger.error("playbookFile failed", e && e.message);
+    if (!res.headersSent) { res.removeHeader("Content-Disposition"); res.removeHeader("Content-Length"); pbGone(res, 410); }
+  }
+});

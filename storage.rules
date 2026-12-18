@@ -75,6 +75,19 @@ service firebase.storage {
       allow read: if request.auth != null;
       allow create: if request.auth != null && request.resource.size < 25 * 1024 * 1024;
     }
+    // Playbooks (Resources → Playbooks): internal PDFs, some leadership-only.
+    // No client reads this prefix at all, not even with a download URL token
+    // (none is ever minted for it): the playbookFile function serves each file
+    // after checking the reader's access level. Uploads are PDFs up to 50 MB at
+    // a fresh version path; the decision group's Firestore record (rules-gated)
+    // decides whether an upload ever becomes part of a document. Not Jared.
+    match /playbooks/{docId}/{verId}/{file} {
+      allow read: if false;
+      allow create: if request.auth != null && resource == null
+        && request.auth.token.email != 'jared@safewavetech.com'
+        && request.resource.size < 50 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf';
+    }
     match /{allPaths=**} {
       allow read, write: if false;
     }

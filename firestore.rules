@@ -433,6 +433,76 @@ service cloud.firestore {
     match /dr_codes/{id} { allow read, write: if false; }
     match /dr_sessions/{id} { allow read, write: if false; }
     match /dr_tickets/{id} { allow read, write: if false; }
+
+    // Playbooks (Resources → Playbooks): internal operating documents (PDFs).
+    // access "everyone" = any signed-in teammate; "leadership" = the decision
+    // group, super admins and the observer (canSeeRaise). The decision group
+    // uploads and edits; versions are append-only (the list can only grow) and
+    // currentId marks the live one. The files themselves are never readable
+    // from the client (storage.rules); playbookLink checks this same access
+    // level server-side and hands out a two-minute link.
+    match /playbooks/{id} {
+      allow read: if signedIn() && ( resource.data.access == 'everyone' || canSeeRaise() );
+      allow create: if canRaise() && request.resource.data.access in ['everyone', 'leadership'];
+      allow update: if canRaise() && request.resource.data.access in ['everyone', 'leadership']
+        && request.resource.data.versions.size() >= resource.data.versions.size();
+      allow delete: if isSuper();
+    }
+    match /playbook_tickets/{id} { allow read, write: if false; }
+
+    // Quarterly Reviews (Operations → Quarterly Reviews). A cycle (period,
+    // status, owners, checkpoints, the ids of its three Calendar meetings) is
+    // readable by the team; only the decision group (canRaise: Brad, Trey,
+    // super admins, the finance allow-list — never the observer) creates,
+    // advances, finalizes or reopens one.
+    function qrCycleOpen(cid) {
+      return get(/databases/$(database)/documents/qr_cycles/$(cid)).data.status in ['preparation', 'collecting', 'review'];
+    }
+    match /qr_cycles/{cid} {
+      allow read: if signedIn();
+      allow create, update: if canRaise();
+      allow delete: if isSuper();
+      // Departmental submissions. A report marked leadership (finance,
+      // strategy, governance) is readable only by leadership and its owner.
+      // The owner fills in and submits their own report while the cycle is
+      // open; assigning owners and accepting reports is the decision group's.
+      match /reports/{rid} {
+        allow read: if signedIn() && ( resource.data.access == 'everyone' || canSeeRaise()
+          || resource.data.ownerUid == request.auth.uid );
+        allow create, delete: if canRaise();
+        allow update: if canRaise() || ( canOperate() && resource.data.ownerUid == request.auth.uid
+          && qrCycleOpen(cid)
+          && request.resource.data.status in ['draft', 'submitted']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accomplishments', 'kpiResults', 'missed',
+               'risks', 'commitments', 'evidence', 'preliminary', 'status', 'submittedAt', 'submittedBy', 'updatedAt', 'updatedBy']) );
+      }
+      // Board and executive minutes, votes, decisions and board materials:
+      // restricted to the decision group (and the observer, read-only).
+      match /decisions/{did} {
+        allow read: if canSeeRaise();
+        allow write: if canRaise();
+      }
+    }
+    // KPI scorecard: manual definitions (owner, unit, cadence, target, source)
+    // with dated entries. Financial KPIs (revenue, runway) are leadership only.
+    // The KPI's owner or the decision group adds entries; a missing value is
+    // stored as null ("not available"), never zero.
+    function qrKpi(kid) {
+      return get(/databases/$(database)/documents/qr_kpis/$(kid)).data;
+    }
+    match /qr_kpis/{kid} {
+      allow read: if signedIn() && ( resource.data.access == 'everyone' || canSeeRaise() );
+      allow create, update: if canRaise() && request.resource.data.access in ['everyone', 'leadership'];
+      allow delete: if isSuper();
+      match /entries/{eid} {
+        allow read: if signedIn() && ( qrKpi(kid).access == 'everyone' || canSeeRaise() );
+        allow create: if canOperate() && request.resource.data.byUid == request.auth.uid
+          && ( canRaise() || qrKpi(kid).ownerUid == request.auth.uid );
+        allow update: if canRaise() || ( canOperate() && resource.data.byUid == request.auth.uid
+          && request.resource.data.byUid == request.auth.uid );
+        allow delete: if canRaise();
+      }
+    }
     // Leadership tools (vault) keep their previous audience. Jared can read
     // and use the shared logins; only the decision group changes them.
     function canVault() {
