@@ -2769,6 +2769,24 @@ function intakeDevice(d) {
   Object.keys(o).forEach((k) => { if (o[k] === null) delete o[k]; });
   return Object.keys(o).length ? o : null;
 }
+// Safewave Aware context from the forwarder: the app's live status and a
+// 7-day detection summary. Labels and counts only.
+function intakeAware(a) {
+  if (!a || typeof a !== "object") return null;
+  const out = {};
+  if (a.status && typeof a.status === "object") {
+    const st = {};
+    ["state", "since", "updatedAt", "appState", "platform", "recognizer", "mic", "engineRunning", "buffersLastMinute", "bandConnected",
+      "awareMinutes", "awareHits", "awareBuzzes", "awareBelowThreshold", "awareDeduped", "awareNotEnabled", "awareNotDelivered", "awareSilentMinutes"]
+      .forEach((k) => { const v = a.status[k]; if (v !== undefined && v !== null && v !== "") st[k] = String(v).slice(0, 60); });
+    if (Object.keys(st).length) out.status = st;
+  }
+  if (a.detections7d && typeof a.detections7d === "object") {
+    const d = a.detections7d, n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    out.detections7d = { total: n(d.total), buzzed: n(d.buzzed), belowThreshold: n(d.belowThreshold), markedWrong: n(d.markedWrong), lastAt: n(d.lastAt) || null, topTypes: clip(d.topTypes, 240) };
+  }
+  return Object.keys(out).length ? out : null;
+}
 function intakeAppUser(u, site) {
   if (!u || typeof u !== "object") return null;
   const bands = (Array.isArray(u.bands) ? u.bands : []).slice(0, 4).map((b) => {
@@ -2790,7 +2808,12 @@ const LOG_KEYS = ["bandName", "reason", "wasConnected", "batteryLevel", "bleErro
   "missingPermissions", "osVersion", "healthConnected", "healthNotifPermission", "healthNotificationListener",
   "healthBatteryOptimization", "healthStrictOEM", "healthAncsStatus", "healthBandBattery", "healthFirmwareUpdateAvailable",
   "healthWarnings", "otaFromVersion", "otaToVersion", "otaPhase", "otaAttempts", "otaError", "appVersion",
-  "otaAttempt", "otaMaxAttempts", "otaProgressPct", "otaLegacy", "otaAcked"];
+  "otaAttempt", "otaMaxAttempts", "otaProgressPct", "otaLegacy", "otaAcked",
+  "bleMessage", "connectedForSec", "lastRssi", "lastRssiAgeSec", "minRssi", "appState", "otaRunning", "downSec",
+  "awareEvent", "awareDetail", "awareEngineRunning", "awareRecognizer", "awareMic", "awareEnabledCount", "awareMinutes",
+  "awareHits", "awareBuzzes", "awareBelowThreshold", "awareDeduped", "awareNotEnabled", "awareNotDelivered",
+  "awareSilentMinutes", "awareType", "awareConfidence", "awareThreshold", "awareSource", "awarePassed", "awareBuzzed",
+  "awareStopReason"];
 function intakeLogs(arr) {
   if (!Array.isArray(arr)) return [];
   return arr.slice(0, 60).map((l) => {
@@ -2922,6 +2945,47 @@ function ruleDiagnosis(t, logs) {
     steps.push("Ask which error they see (a screenshot helps).", "Have them charge the band above 40%, keep it next to the phone, and retry.", "If it still fails, restart the band on its charger and try again.");
     reply = "Hi " + hi + ",\n\nThanks for reaching out, and sorry about the trouble with the update. Two quick things usually fix it:\n\n1. Charge the band to at least 40% — the app won't start an update below that.\n2. Keep the band right next to your phone with the Safewave app open until it finishes.\n\nIf you still see the error, could you send a screenshot of it? That tells us exactly what's going on.";
   }
+  // Safewave Aware (sound recognition)
+  const aboutAware = /\baware\b|sound|smoke|alarm|doorbell|\bhear|heard|microphone|\bmic\b/.test(text) || !!(t.auto && /^aware/.test(String(t.auto.issue || "")));
+  const aw = t.aware || {}, ast = aw.status || {}, ad = aw.detections7d || null;
+  const awLogs = L.filter((l) => /^aware_/.test(l.type));
+  if (aboutAware && (ast.state || ad || awLogs.length)) {
+    if (ast.state) ev.push("Aware status " + (ast.updatedAt ? ago(Date.parse(ast.updatedAt)) : "") + ": " + ast.state + (ast.appState ? ", app " + ast.appState : "") +
+      (ast.buffersLastMinute !== undefined ? ", audio buffers last minute " + ast.buffersLastMinute : "") + (ast.mic ? ", mic " + ast.mic : "") + (ast.bandConnected !== undefined ? ", band " + (ast.bandConnected === "true" ? "connected" : "not connected") : "") + ".");
+    if (ad) ev.push("Aware, last 7 days: " + ad.total + " detection" + (ad.total === 1 ? "" : "s") + ", " + ad.buzzed + " buzzed, " + ad.belowThreshold + " under the certainty level" + (ad.markedWrong ? ", " + ad.markedWrong + " marked wrong" : "") + (ad.topTypes ? " (" + ad.topTypes + ")" : "") + ".");
+    const notDel = awLogs.filter((l) => l.type === "aware_alert_not_delivered");
+    const silent = awLogs.filter((l) => l.type === "aware_audio_event" && l.m.awareEvent === "went_silent");
+    const startL = awLogs.find((l) => l.type === "aware_listening_started");
+    const interrupts = awLogs.filter((l) => l.type === "aware_audio_event" && /interrupted|engine_stopped|restart_failed/.test(l.m.awareEvent || "")).length;
+    if (notDel.length) ev.push(notDel.length + " Aware alert" + (notDel.length === 1 ? "" : "s") + " didn't reach the band (latest: " + (notDel[0].m.awareType || "sound") + ", " + (notDel[0].m.awareDetail || "no detail") + ").");
+    if (silent.length) ev.push("The microphone went silent " + silent.length + " time" + (silent.length === 1 ? "" : "s") + " while Aware was on" + (silent.some((l) => l.m.appState && l.m.appState !== "active") ? ", with the app in the background" : "") + ".");
+    if (interrupts) ev.push("iOS interrupted or stopped Aware's audio " + interrupts + " time" + (interrupts === 1 ? "" : "s") + " (calls, Siri, other apps, audio route changes).");
+    if (!cause) {
+      if ((startL && startL.m.awareMic === "denied") || ast.mic === "denied") {
+        cause = "Microphone permission is off for Safewave, so Aware can't hear anything."; conf = "high";
+        steps.push("iPhone: Settings → Safewave → turn on Microphone. Then open Aware and start listening again.");
+        reply = "Hi " + hi + ",\n\nThanks for reaching out. Aware needs the microphone to hear sounds, and it's currently turned off for Safewave. On your iPhone, go to Settings → Safewave and turn on Microphone, then open Aware in the app and start listening again.";
+      } else if ((startL && startL.m.awareRecognizer === "start_failed") || ast.recognizer === "start_failed") {
+        cause = "Aware's sound recognizer failed to start" + (startL && startL.m.awareDetail ? ": " + startL.m.awareDetail : "") + "."; conf = "medium";
+        steps.push("Have them close and reopen the app, then start Aware again.", "If it fails again, promote to Build with the error above and the phone model.");
+      } else if (notDel.length) {
+        cause = "Aware heard the sound but the band didn't buzz" + (/not connected/.test(notDel[0].m.awareDetail || "") ? " because the band wasn't connected." : "."); conf = "high";
+        steps.push("Get the band connected and staying connected (see the drop evidence above).", "Ask them to test Aware with the app open and the band connected.");
+        reply = "Hi " + hi + ",\n\nThanks for letting us know. Aware did hear the sound, but your band wasn't connected to the app at that moment, so it couldn't buzz. Please open the Safewave app next to the band and make sure it shows as connected. If it keeps disconnecting, put the band on its charger for a few seconds and try again.";
+      } else if (silent.length || (ast.buffersLastMinute === "0")) {
+        cause = "Aware stopped hearing: the microphone went silent while Aware was on" + (silent.some((l) => l.m.appState && l.m.appState !== "active") ? ", which happens when the app is in the background or the phone locks." : "."); conf = "medium";
+        steps.push("Known limit: the iPhone app doesn't keep the microphone on in the background yet. Aware only hears while the app is open on screen.", "Ask whether the app was open when the sound was missed.");
+        reply = "Hi " + hi + ",\n\nThanks for reaching out. Right now Aware can only listen while the Safewave app is open on your screen. When the phone locks or you switch to another app, iPhone pauses the microphone. We're working on keeping Aware listening in the background. Until then, keeping the app open is the way to make sure it hears.";
+      } else if (ad && ad.total && ad.belowThreshold >= Math.max(2, ad.total / 2)) {
+        cause = "Aware is hearing these sounds, but most fall under the customer's certainty level, so the band doesn't buzz."; conf = "medium";
+        steps.push("Lower the certainty level for that sound in Aware (Sound details), then test again.");
+        reply = "Hi " + hi + ",\n\nThanks for reaching out. Aware is hearing these sounds, but not confidently enough to pass the certainty level set for them, so the band doesn't buzz. In the Safewave app, open Aware, tap the sound, and lower its certainty level a step. Then try it again.";
+      } else if (!ast.state || ast.state === "off") {
+        cause = "Aware wasn't listening" + (ast.updatedAt ? " (last turned off " + ago(Date.parse(ast.updatedAt)) + ")" : "") + "."; conf = "low";
+        steps.push("Ask them to open Aware and tap Start listening, then test with the sound.");
+      }
+    }
+  }
   // Setup warnings from the health snapshot
   warnings.forEach((w) => { if (WARN_TEXT[w]) ev.push(WARN_TEXT[w][0] + (health ? " (health check " + ago(health.at) + ")" : "") + "."); });
   if (!cause && warnings.length) {
@@ -2940,6 +3004,16 @@ function ruleDiagnosis(t, logs) {
   if (drops.length >= 3) {
     const reasons = {}; drops.forEach((d) => { const r = d.m.bleReason || d.m.reason || "unknown"; reasons[r] = (reasons[r] || 0) + 1; });
     ev.push("Band disconnected " + drops.length + " times in the last 7 days (" + Object.entries(reasons).map(([r, n]) => r + " ×" + n).join(", ") + ").");
+    // Link context the newer app sends with each drop: signal strength, app in background, link age.
+    const withRssi = drops.filter((d) => Number.isFinite(Number(d.m.lastRssi)));
+    if (withRssi.length) {
+      const vals = withRssi.map((d) => Number(d.m.lastRssi)).sort((a, b) => a - b), med = vals[Math.floor(vals.length / 2)];
+      ev.push("Signal before the drops: median " + med + " dBm (weakest " + vals[0] + ")" + (med <= -85 ? " — weak, the band is likely at the edge of range." : med >= -70 ? " — strong, so these aren't range drops." : "."));
+    }
+    const bg = drops.filter((d) => d.m.appState && d.m.appState !== "active").length;
+    if (drops.some((d) => d.m.appState)) ev.push(bg + " of " + drops.filter((d) => d.m.appState).length + " drops happened with the app in the background.");
+    const short = drops.filter((d) => Number(d.m.connectedForSec) > 0 && Number(d.m.connectedForSec) < 60).length;
+    if (short) ev.push(short + " drop" + (short === 1 ? "" : "s") + " came within a minute of connecting.");
     if (!cause) { cause = "The band keeps dropping its Bluetooth connection."; conf = "medium"; steps.push("Keep the phone within about 30 ft of the band.", "Check battery optimization / background limits on the phone.", "If it continues, restart the band on its charger and update firmware."); }
   }
   const lowBat = L.filter((l) => l.type === "low_battery" && l.at >= wk).length;
@@ -2963,9 +3037,9 @@ function ruleDiagnosis(t, logs) {
 async function aiDiagnosis(t, logs, hint) {
   const key = process.env.ANTHROPIC_API_KEY || "";
   if (!key) return null;
-  const data = { ticket: { title: t.title, message: (t.desc || "").slice(0, 3000), channel: t.channel, customerFirstName: firstName(t), proactive: !!t.auto, note: t.auto ? "The customer did NOT write in: the app detected this. The reply is a friendly first outreach that says what we noticed." : undefined }, device: t.device || null, appUser: t.appUser || null, health: t.health || null, recentAppActivity: (logs || []).slice(0, 40).map((l) => ({ type: l.type, at: new Date(l.at).toISOString(), platform: l.platform, ...l.m })) };
+  const data = { ticket: { title: t.title, message: (t.desc || "").slice(0, 3000), channel: t.channel, customerFirstName: firstName(t), proactive: !!t.auto, note: t.auto ? "The customer did NOT write in: the app detected this. The reply is a friendly first outreach that says what we noticed." : undefined }, device: t.device || null, appUser: t.appUser || null, health: t.health || null, aware: t.aware || null, recentAppActivity: (logs || []).slice(0, 40).map((l) => ({ type: l.type, at: new Date(l.at).toISOString(), platform: l.platform, ...l.m })) };
   const sys = "You are Safewave's support engineer. Safewave makes the Safewave Band, a vibration-alert wristband for people who are Deaf or hard of hearing, paired over Bluetooth to the Safewave phone app.\n" +
-    "Diagnose the most likely cause of the customer's ticket from the app telemetry provided. Facts: firmware updates need the band at >= 40% battery; bands on older firmware 0.0.x (e.g. 0.0.37, the \"217\" build, raw version 65591) can't be updated reliably from an iPhone yet, so never tell those customers to update or keep retrying: say it's a known issue on our side, the band works normally on its current firmware, and we'll reach out when a fix is ready; a band that stops answering mid-update is fixed by a few seconds on its charger; iPhone notifications reach the band only with 'Share System Notifications' on for the band in iOS Bluetooth settings; Android needs notification access and unrestricted battery for Safewave.\n" +
+    "Diagnose the most likely cause of the customer's ticket from the app telemetry provided. Facts: firmware updates need the band at >= 40% battery; Safewave Aware is on-phone sound recognition that buzzes the band: on iPhone it only hears while the app is open on screen (the mic pauses when the phone locks or the app is in the background), needs microphone permission, only buzzes when the band is connected and the detection clears that sound's certainty level; aware.status and aware_* logs show its state, a heartbeat of 0 audio buffers means the mic went silent; bands on older firmware 0.0.x (e.g. 0.0.37, the \"217\" build, raw version 65591) can't be updated reliably from an iPhone yet, so never tell those customers to update or keep retrying: say it's a known issue on our side, the band works normally on its current firmware, and we'll reach out when a fix is ready; a band that stops answering mid-update is fixed by a few seconds on its charger; iPhone notifications reach the band only with 'Share System Notifications' on for the band in iOS Bluetooth settings; Android needs notification access and unrestricted battery for Safewave.\n" +
     "Be honest about uncertainty: if the data doesn't show the cause, say so and say what to ask. Never invent log entries.\n" +
     "Read the customer's own words first: lead with the main problem they describe, and if they mention more than one, cover each (a band that keeps losing Bluetooth also can't finish a firmware update).\n" +
     "Reply with ONLY a JSON object: {\"cause\": one sentence, \"confidence\": \"high\"|\"medium\"|\"low\", \"evidence\": [short strings citing the data], \"steps\": [short next steps for the team], \"reply\": a warm, plain-language email reply to the customer (first name greeting, no sign-off, under 140 words)}.";
@@ -3043,6 +3117,7 @@ exports.ticketIntake = onRequest({ region: REGION }, async (req, res) => {
     const reopen = e.status === "closed" && (!e.closedAt || Date.now() - Date.parse(e.closedAt) > 864e5);
     const patch = { autoLastSeen: nowIso, autoCount: (Number(e.autoCount) || 1) + 1, desc: message || e.desc };
     const au2 = intakeAppUser(b.appUser, site); if (au2) patch.appUser = au2;
+    const aw2 = intakeAware(b.aware); if (aw2) patch.aware = aw2;
     const dv2 = intakeDevice(b.device); if (dv2) patch.device = dv2;
     const lg2 = intakeLogs(b.logs);
     if (lg2.length) await db.collection("ticket_diag").doc(id).set({ logs: lg2, at: Date.now() }).catch(() => {});
@@ -3076,6 +3151,8 @@ exports.ticketIntake = onRequest({ region: REGION }, async (req, res) => {
   if (dv) t.device = dv;
   const au = intakeAppUser(b.appUser, site);
   if (au) t.appUser = au;
+  const aw = intakeAware(b.aware);
+  if (aw) t.aware = aw;
   const logs = intakeLogs(b.logs);
   const health = (b.health && Array.isArray(b.health.warnings)) ? { warnings: b.health.warnings.slice(0, 12).map((w) => String(w).slice(0, 40)) } : null;
   if (health) t.health = health;
