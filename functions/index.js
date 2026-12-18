@@ -2789,7 +2789,8 @@ function intakeAppUser(u, site) {
 const LOG_KEYS = ["bandName", "reason", "wasConnected", "batteryLevel", "bleErrorCode", "bleReason", "firmwareVersion",
   "missingPermissions", "osVersion", "healthConnected", "healthNotifPermission", "healthNotificationListener",
   "healthBatteryOptimization", "healthStrictOEM", "healthAncsStatus", "healthBandBattery", "healthFirmwareUpdateAvailable",
-  "healthWarnings", "otaFromVersion", "otaToVersion", "otaPhase", "otaAttempts", "otaError", "appVersion"];
+  "healthWarnings", "otaFromVersion", "otaToVersion", "otaPhase", "otaAttempts", "otaError", "appVersion",
+  "otaAttempt", "otaMaxAttempts", "otaProgressPct", "otaLegacy", "otaAcked"];
 function intakeLogs(arr) {
   if (!Array.isArray(arr)) return [];
   return arr.slice(0, 60).map((l) => {
@@ -2849,6 +2850,13 @@ function ruleDiagnosis(t, logs) {
   if (band) ev.push("Band " + (band.name || "") + (band.firmware ? " on firmware " + band.firmware : "") + (band.battery != null ? ", battery " + band.battery + "%" : "") + (band.connected === true ? ", connected" : band.connected === false ? ", not connected" : "") + ".");
   if (t.device && (t.device.platform || t.device.osVersion)) ev.push("Phone: " + [t.device.deviceModel, (t.device.platform === "ios" ? "iOS " : t.device.platform === "android" ? "Android " : "") + (t.device.osVersion || ""), t.device.appVersion ? "app " + t.device.appVersion : ""].filter((x) => x && x.trim()).join(", ") + ".");
   const otaFail = L.find((l) => l.type === "firmware_update_failed");
+  // Per-attempt failures (the app retries on its own): how many in the last day and how far the best one got.
+  const tries = L.filter((l) => l.type === "firmware_update_attempt_failed" && l.at > Date.now() - 864e5);
+  if (tries.length) {
+    const best = Math.max(...tries.map((l) => Number(l.m.otaProgressPct) || 0));
+    const drops = tries.filter((l) => /not connected|disconnect/i.test(String(l.m.otaError || ""))).length;
+    ev.push(tries.length + " update attempt" + (tries.length === 1 ? "" : "s") + " failed in the last day" + (best ? "; the furthest reached " + best + "%" : "") + (drops ? "; " + drops + " lost the Bluetooth link mid-transfer" : "") + ".");
+  }
   const otaOk = L.find((l) => l.type === "firmware_update_succeeded");
   const aboutUpdate = /firm ?ware|update|updat|\bota\b/.test(text);
   // What the customer actually wrote about. A band that keeps losing Bluetooth
