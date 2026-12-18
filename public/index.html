@@ -1282,6 +1282,25 @@ h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
 .raise-stage:first-of-type{border-top:0}.raise-stage.on{color:var(--wave)}.raise-stage b{font-family:var(--font-d)}
 .chip-sel{flex-shrink:0;background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:99px;padding:7px 12px;font-family:var(--font-b);font-size:12px;font-weight:600}
 .inv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+/* Investors — Add & Manage V2 */
+.inv-add{margin-bottom:12px}
+.ivc-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px}.ivc-meta .d{font-size:12.5px}
+.ivc-next{margin-top:4px;font-size:13px;font-weight:600;color:var(--text)}.ivc-next.late{color:var(--amber)}
+.ivc.flash{border-color:var(--wave);box-shadow:0 0 0 2px var(--wave-dim)}
+details.inv-wk>summary{list-style:none;cursor:pointer}details.inv-wk>summary::-webkit-details-marker{display:none}
+.inv-wk-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.inv-wk-h>span:first-child{font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:11.5px;color:var(--muted)}
+.inv-wk-n{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:4px}.inv-wk-n b{font:800 28px var(--font-d);letter-spacing:-.01em}.inv-wk-n .of{font:700 18px var(--font-d);color:var(--faint);margin-right:4px}
+.inv-wk-s{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.inv-wk-s span{font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:3px 10px}.inv-wk-s b{color:var(--text)}
+.inv-wk-b{margin-top:10px;border-top:1px solid var(--line);padding-top:4px}
+.fu-sum{display:flex;gap:6px;flex-wrap:wrap}
+.fu-b{flex:1 1 0;min-width:92px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font:600 12.5px var(--font-b);color:var(--muted);cursor:pointer;text-align:left}
+.fu-b b{font:800 17px var(--font-d);color:var(--text);margin-right:3px}.fu-b.amber b{color:var(--amber)}.fu-b.on{border-color:var(--wave);background:var(--wave-dim)}
+.fu-list{margin-top:8px}.fu-row{padding:9px 0;border-top:1px solid var(--line);align-items:center}
+.inv-logbtn{margin-top:12px}@media(min-width:760px){.inv-logbtn{width:auto;padding:10px 22px}}
+.inv-review{border-color:var(--amber)}
+.qa-dup{border:1px solid var(--amber);border-radius:12px;padding:10px 12px;margin:-2px 0 10px;font-size:13.5px;background:var(--surface-2)}.qa-dup.strong{box-shadow:0 0 0 2px var(--amber)}
+details.qa-opt{margin:4px 0 0}
+.sheet-foot{position:sticky;bottom:calc(-26px - env(safe-area-inset-bottom));margin:14px -18px 0;padding:12px 18px calc(14px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);z-index:1}
 .pend{color:var(--faint);font-weight:600;font-size:.82em;font-style:italic}
 .exp-cat{border-top:1px solid var(--line);padding:8px 0}.exp-cat>summary{display:flex;justify-content:space-between;cursor:pointer;list-style:none;font-weight:600;font-size:13.5px}.exp-cat>summary::-webkit-details-marker{display:none}
 .fc-leg{display:flex;flex-direction:column;gap:5px;margin-top:8px}.fc-leg>div{display:flex;align-items:center;gap:8px;font-size:12.5px}.fc-leg i{width:14px;height:4px;border-radius:2px;flex-shrink:0}.fc-leg b{margin-left:auto;font-weight:600;color:var(--muted)}
@@ -1671,6 +1690,8 @@ h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
 </div>
 
 <div class="sheet" id="sh-rtview" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="rtv-body"></div></div>
+<div class="sheet" id="sh-addinv" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="qa-body"></div></div>
+<div class="sheet" id="sh-logout" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="lo-body"></div></div>
 <div class="sheet" id="sh-drview" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="drv-body"></div></div>
 <div class="sheet" id="sh-drshare" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="drs-body"></div></div>
 <div class="sheet" id="sh-drgrant" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="drg-body"></div></div>
@@ -8835,6 +8856,8 @@ async function loadTeam(){
   refreshPulse();
   if(CHATMSGS.length&&typeof renderChatMessages==='function'){const c=document.getElementById('s-chat');if(c&&c.classList.contains('on'))renderChatMessages()} // reaction names
 }
+// Same list, but keeps a name that isn't on the roster (e.g. an investor owner typed by hand) selected.
+function assigneeOptionsWith(sel){return assigneeOptions(sel)+(sel&&!TEAM.some(t=>t.name===sel)?'<option value="'+esc(sel)+'" selected>'+esc(sel)+'</option>':'')}
 function assigneeOptions(sel){return '<option value="">Unassigned</option>'+TEAM.map(t=>'<option value="'+esc(t.name)+'"'+(sel===t.name?' selected':'')+'>'+esc(t.name)+'</option>').join('')}
 function isMine(name){if(!name||!CURRENT_USER)return false;const me=(CURRENT_USER.name||'').toLowerCase();const first=me.split(' ')[0];return name.toLowerCase()===me||(first.length>1&&name.toLowerCase().indexOf(first)>=0)}
 
@@ -9269,7 +9292,8 @@ function collectTasks(){const out=[];const t=todayMs();
   if(typeof canFundraise==='function'&&canFundraise()){
     if(typeof nextRaiseSync==='function'&&nextRaiseSync()===ymdLocal(new Date())&&CURRENT_USER)out.push({who:CURRENT_USER.name||'',title:'Raise sync today'+(RAISE.meetTime?' at '+RAISE.meetTime:'')+' — open Fundraising → Meetings',dueMs:t,screen:'s-raise',link:'s-raise:meetings',kind:'Raise',overdue:false});
     (RAISE_TASKS||[]).forEach(x=>{const dm=dayMs(x.due);out.push({who:x.ownerName||'',title:x.title+(x.investorName?' — '+x.investorName:''),dueMs:dm,screen:'s-raise',link:'s-raise:task:'+x.id,kind:'Raise',raiseTaskId:x.id,overdue:dm!=null&&dm<t})});
-    (CRMA||[]).filter(a=>a.board==='Fundraise'&&a.dueAt&&!['Wired','Passed'].includes(raiseStageOf(a))).forEach(a=>{const dm=dayMs(a.dueAt);out.push({who:a.nextOwner||a.owner||'',title:(a.nextStep?a.nextStep+' — ':'Investor follow-up: ')+displayName(a),dueMs:dm,screen:'s-raise',link:'s-raise:investor:'+a.id,kind:'Raise',overdue:dm!=null&&dm<t})});
+    // Same rule as the pipeline's follow-ups (invHasFollowUp), so one follow-up shows the same everywhere.
+    (CRMA||[]).filter(a=>a.board==='Fundraise'&&invHasFollowUp(a)).forEach(a=>{const dm=dayMs(a.dueAt);out.push({who:a.nextOwner||a.owner||'',title:(a.nextStep?a.nextStep+' — ':'Investor follow-up: ')+displayName(a),dueMs:dm,screen:'s-raise',link:'s-raise:investor:'+a.id,kind:'Raise',overdue:dm!=null&&dm<t})});
     const soon=t+14*864e5;(DR||[]).filter(it=>!drReady(it)&&it.due).forEach(it=>{const dm=dayMs(it.due);if(dm==null||dm>soon)return;
       drOwners(it.who).forEach(w=>out.push({who:w,title:'Data room: '+it.title,dueMs:dm,screen:'s-raise',link:'s-raise:dataroom:'+it.id,kind:'Raise',overdue:dm<t}))});
   }
@@ -9840,8 +9864,16 @@ const RAISE_STAGE_OLD={Prospect:'Prospecting',Pitched:'In conversation',Diligenc
 const RAISE_STAGE_HELP={'Prospecting':'Identify the investor and find an introduction.','Contacted':'Introduction or first outreach sent.','Meeting scheduled':'A first meeting is on the calendar.',
   'In conversation':'Pitched; notes and a next action recorded.','Due diligence':'Approved data room materials shared.','Soft commitment':'Non-binding interest recorded.',
   'Signed commitment':'Executed agreement; funds still outstanding.','Funded':'Capital received and verified.','On hold':'Paused — record why and when to revisit.','Passed':'Declined — record the reason; history stays searchable.'};
+const RAISE_COMMIT_STAGE={wired:'Funded',hard:'Signed commitment',passed:'Passed',soft:'Soft commitment'};
 function raiseStageOf(a){const s=a.raiseStage;if(s&&RAISE_STAGES.includes(s))return s;if(s&&RAISE_STAGE_OLD[s])return RAISE_STAGE_OLD[s];
-  const m={wired:'Funded',hard:'Signed commitment',passed:'Passed',soft:'Soft commitment'};return m[a.commitStatus||'']||'Prospecting'}
+  if(RAISE_COMMIT_STAGE[a.commitStatus||''])return RAISE_COMMIT_STAGE[a.commitStatus];
+  // Investors added with the old sales form carry a sales stage. New maps to Prospecting and
+  // Contacted keeps its meaning; anything else waits for a person (raiseLegacyFlag).
+  if(!s&&a.stage==='Contacted')return 'Contacted';
+  return 'Prospecting'}
+// Sales labels that can't be read as a fundraising stage: flag them for review — never infer a
+// meeting, a signature or a payment from them. Cleared as soon as someone picks a stage.
+function raiseLegacyFlag(a){return (a&&!a.raiseStage&&!RAISE_COMMIT_STAGE[a.commitStatus||'']&&['Engaged','Meeting','Proposal','Won','Lost'].includes(a.stage))?a.stage:''}
 function raiseStagePill(s){return s==='Funded'?'good':s==='Signed commitment'||s==='Soft commitment'?'wave':s==='Passed'||s==='On hold'?'dim':s==='Due diligence'?'amber':'dim'}
 const INV_TYPES=['Angel','Venture capital','Strategic','Family office','Accelerator','Other'];
 // Money for one investor. Older records only have commit + commitStatus; read those until edited.
@@ -9861,46 +9893,231 @@ function setRaiseStage(id,s,btn){const a=findAcct(id);if(!a)return;const from=ra
   if((s==='Passed'||s==='On hold')){const why=prompt(s==='Passed'?'Why did they pass? (kept on their profile)':'Why on hold, and when should we revisit?','');if(why===null)return;patch.holdReason=why.trim();ev.note=why.trim()}
   updateAccount(id,patch);if(btn){btn.closest('.rolepick').querySelectorAll('button').forEach(b=>b.classList.remove('on'));btn.classList.add('on')}
   if(raiseOn()&&raiseAcctId)invProfileRefresh();refreshPulse();toast('✓ Moved to '+s)}
-function fundraiseCard(a){const st=raiseStageOf(a),m=invMoney(a);const dm=dueMeta(dayMs(a.dueAt));const ph=raisePhase(a.invPhase);
+// One pipeline row: stage, last touch (channel + date) and the next action + date.
+function fundraiseCard(a){const st=raiseStageOf(a),m=invMoney(a);const due=dayMs(a.dueAt);const dm=dueMeta(due);const ph=raisePhase(a.invPhase);const lt=invLastTouch(a);const flag=raiseLegacyFlag(a);
   const amt=m.received?m.received:m.signed?m.signed:m.soft?m.soft:m.potential;const lbl=m.received?'received':m.signed?'signed':m.soft?'soft':m.potential?'potential':'';
-  return '<div class="card tap" tabindex="0" onclick="openInvestor(\''+a.id+'\')"><div class="row"><div class="grow" style="min-width:0"><div class="t">'+esc(displayName(a))+'</div>'
-    +'<div class="d">'+[a.owner&&a.owner!=='Unassigned'?'Owner: '+esc(a.owner):'',ph?esc(ph.label):'',a.nextStep?esc(a.nextStep):'',dm.label].filter(Boolean).join(' · ')+'</div></div>'
-    +'<div style="text-align:right;flex-shrink:0"><div class="mono" style="font-weight:600">'+(amt?fmtMoney(amt):'—')+'</div>'+(lbl?'<div class="d" style="font-size:11px">'+lbl+'</div>':'')+'<span class="pill '+raiseStagePill(st)+'">'+esc(st)+'</span></div></div></div>'}
+  const late=due!=null&&due<=todayMs();
+  return '<div class="card tap ivc" id="ivc-'+esc(a.id)+'" tabindex="0" onclick="openInvestor(\''+a.id+'\')"><div class="row" style="align-items:flex-start;gap:10px"><div class="grow" style="min-width:0"><div class="t">'+esc(displayName(a))+'</div>'
+    +'<div class="ivc-meta"><span class="pill '+raiseStagePill(st)+'">'+esc(st)+'</span>'+(flag?'<span class="pill amber" title="Added with the sales form as '+esc(flag)+'">Review stage</span>':'')
+    +'<span class="d">'+(lt?esc(lt.label)+' · '+esc(ivDay(lt.on)):'<span style="color:var(--faint)">No touch logged</span>')+'</span></div>'
+    +'<div class="ivc-next'+(late?' late':'')+'">'+(a.nextStep||due?'Next: '+esc(a.nextStep||'Follow up')+(due?' · '+esc(ivDay(a.dueAt))+(dm.overdue?' · overdue':late?' · today':''):''):'<span style="color:var(--faint)">No next action set</span>')+'</div>'
+    +'<div class="d" style="font-size:12px;margin-top:2px">'+[a.owner&&a.owner!=='Unassigned'?esc(a.owner):'No owner',ph?esc(ph.label):'No phase'].join(' · ')+'</div></div>'
+    +'<div style="text-align:right;flex-shrink:0"><div class="mono" style="font-weight:600">'+(amt?fmtMoney(amt):'—')+'</div>'+(lbl?'<div class="d" style="font-size:11px">'+lbl+'</div>':'')+'</div></div></div>'}
 
-/* ---- Investor profile (shown inside the existing account view) ---- */
-function fundraiseEditorCard(){const a=findAcct(acctId);if(!a)return '';return '<div id="inv-prof">'+invProfileHTML(a)+'</div>'}
-function invProfileRefresh(){const el=document.getElementById('inv-prof');const a=findAcct(acctId);if(el&&a)el.innerHTML=invProfileHTML(a)}
-function populateCommit(a){invProfileRefresh()}
-function invProfileHTML(a){subscribeDrGrants();const ro=!canEditRaise();const m=invMoney(a);const st=raiseStageOf(a);const ph=raisePhase(a.invPhase);
-  const mine=(RAISE_TASKS||[]).filter(x=>x.investorId===a.id);const grants=drGrantsFor(a.id);
+/* ---- Investor outreach log (Dec 2026, Add & Manage V2) ----
+   Every touch that already happened is one entry in investors/{id}.outreach — append-only
+   (arrayUnion), like the stage log. Logging never sends anything and never grants Data Room
+   access. Only direct touches and intro requests count toward weekly outreach; replies and
+   auto-receipts are history only, and nothing here changes a capital total. */
+const INV_CH=[['website','Website form'],['email','Email'],['linkedin','LinkedIn'],['phone','Phone'],['warm','Warm intro'],['meeting','Meeting'],['other','Other']];
+const INV_OT=[['direct','Direct contact'],['intro','Intro request'],['reply','Reply received'],['auto','Auto-receipt'],['note','Note only']];
+const INV_OT_HELP={direct:'You reached the investor yourself: a form, email, message, call or meeting.',intro:'You asked someone to introduce you. Counts as outreach, but stays separate and doesn’t move the stage.',
+  reply:'They wrote back. History only — it doesn’t add to weekly outreach.',auto:'An automatic acknowledgment. History only: never counts as outreach and never moves the stage.',note:'Context for the team. History only.'};
+function invChLabel(c){const x=INV_CH.find(y=>y[0]===c);return x?x[1]:'Other'}
+function invOtLabel(t){const x=INV_OT.find(y=>y[0]===t);return x?x[1]:'Note'}
+// The workspace runs on New York time: dates and weeks (Monday–Sunday) are read there.
+function nyYmd(d){d=d||new Date();try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}catch(e){return ymdLocal(d)}}
+function nyWeek(ymd){const d=new Date((ymd||nyYmd())+'T12:00:00Z');const s=new Date(d.getTime()-((d.getUTCDay()+6)%7)*864e5);return {start:s.toISOString().slice(0,10),end:new Date(s.getTime()+6*864e5).toISOString().slice(0,10)}}
+function ivDay(v){if(!v)return '';const d=typeof v==='number'?new Date(v):new Date(String(v).slice(0,10)+'T12:00:00');return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+// Every touch on one investor, newest first: logged outreach plus emails sent from Command Center.
+function invTouches(a){const out=(a.outreach||[]).map(o=>Object.assign({},o,{src:'log'}));
+  (a.notes||[]).forEach(n=>{const t=n.text||'';const sent=/^(✉️ ?Email|🤖 ?Auto-email)/.test(t),rep=/^↩️/.test(t);if(!sent&&!rep)return;const ms=pDate(n.at);if(!ms)return;
+    out.push({type:sent?'direct':'reply',channel:'email',on:nyYmd(new Date(ms)),at:new Date(ms).toISOString(),notes:t.replace(/^\S+\s*/,'').slice(0,140),by:n.user||'',src:'email'})});
+  return out.sort((x,y)=>(y.on||'').localeCompare(x.on||'')||(y.at||'').localeCompare(x.at||''))}
+function invTouchLabel(t){const ch=invChLabel(t.channel);return t.type==='intro'?'Intro request · '+ch:t.type==='reply'?'Reply · '+ch:t.type==='auto'?'Auto-receipt · '+ch:t.type==='note'?'Note':ch}
+// Last touch = the latest real contact either way (auto-receipts and notes aren't touches).
+function invLastTouch(a){const t=invTouches(a).find(x=>x.type==='direct'||x.type==='intro'||x.type==='reply');return t?Object.assign({label:invTouchLabel(t)},t):null}
+// Weekly outreach: each firm counts once a week if it had a direct touch or an intro request.
+// The two are shown separately and never added together.
+function invWeekly(ymd){const wk=nyWeek(ymd);const direct=new Set(),intro=new Set();
+  raiseAccounts().forEach(a=>invTouches(a).forEach(t=>{if(!t.on||t.on<wk.start||t.on>wk.end)return;if(t.type==='direct')direct.add(a.id);else if(t.type==='intro')intro.add(a.id)}));
+  const uniq=new Set(Array.from(direct).concat(Array.from(intro)));return {wk:wk,unique:uniq.size,direct:direct.size,intro:intro.size,ids:Array.from(uniq),directIds:direct,introIds:intro}}
+function invWeeklyGoal(){return Number(RAISE.weeklyOutreachGoal)||15}
+function editWeeklyGoal(){if(!canEditRaise())return;const v=prompt('Weekly outreach goal (unique investors advanced per week):',invWeeklyGoal());if(v===null)return;const n=Math.round(Number(v));if(!(n>0)){toast('Enter a number above 0');return}
+  RAISE.weeklyOutreachGoal=n;saveRaise();renderRaise()}
+// The one follow-up per investor is the account's next step (nextStep · dueAt · nextOwner): the
+// same record shows on the profile, the pipeline's follow-ups and the person's My Work.
+function invHasFollowUp(a){return dayMs(a.dueAt)!=null&&raiseStageOf(a)!=='Passed'}
+function invFollowDone(id,ev){if(ev)ev.stopPropagation();const a=findAcct(id);if(!a||!canEditRaise())return;const step=a.nextStep||'Follow up';
+  const notes=(a.notes||[]).slice();notes.unshift({user:(CURRENT_USER&&CURRENT_USER.name)||'you',at:new Date().toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric'}),text:'✓ Done: '+step+(a.dueAt?' (due '+ivDay(a.dueAt)+')':'')});
+  updateAccount(id,{notes:notes,nextStep:'',dueAt:'',nextOwner:''});refreshPulse();if(raiseOn()){if(raiseAcctId===id){acNextEdit=true;renderRaise()}else renderRaise()}toast('✓ Done — kept in the activity history')}
+// Save one touch (and optionally the next action) onto the investor. A direct touch or a reply
+// moves a prospect to Contacted; intro requests, auto-receipts and notes never move the stage.
+function invRecordOutreach(a,entry,nx){const by=(CURRENT_USER&&CURRENT_USER.name)||'';const patch={};
+  if(entry){a.outreach=(a.outreach||[]).concat([entry]);
+    if(crmSource==='firestore'&&hasFirestore())buildAppend('investors',a.id,'outreach',entry).catch(()=>{});else patch.outreach=a.outreach;
+    const st=raiseStageOf(a);if((entry.type==='direct'||entry.type==='reply')&&st==='Prospecting'&&!raiseLegacyFlag(a)){patch.raiseStage='Contacted';patch.stageLog=(a.stageLog||[]).concat([{at:new Date().toISOString(),by:by,from:st,to:'Contacted',note:'from logged outreach'}]).slice(-40)}}
+  if(nx&&(nx.step||nx.due)){const step=nx.step||'Follow up',who=nx.who||((a.owner&&a.owner!=='Unassigned')?a.owner:by);
+    if(step!==a.nextStep||(nx.due||'')!==(a.dueAt||'')||who!==(a.nextOwner||'')){const prev=a.nextOwner||a.owner;patch.nextStep=step;patch.dueAt=nx.due||'';patch.nextOwner=who;
+      if(who&&(who!==prev||step!==a.nextStep))notifyAssignee(who,'Follow-up assigned',step+' — '+displayName(a)+(nx.due?' · due '+nx.due:''),'s-raise:investor:'+a.id)}}
+  if(Object.keys(patch).length)updateAccount(a.id,patch);return patch}
+function invOutreachEntry(type,channel,on,notes){return {id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:type,channel:channel||'other',on:on,notes:(notes||'').slice(0,1000),at:new Date().toISOString(),by:(CURRENT_USER&&CURRENT_USER.name)||'',byUid:(CURRENT_USER&&CURRENT_USER.uid)||''}}
+function invPick(btn){const g=btn.parentNode;g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn))}
+function invPickVal(id){const b=document.querySelector('#'+id+' button.on');return b?b.dataset.v:''}
+function invSetPick(id,v){document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
+function invOwnerNames(){const s=new Set();const me=CURRENT_USER&&CURRENT_USER.name;if(me)s.add(me);raisePeople().forEach(p=>p.name&&s.add(p.name));raiseAccounts().forEach(a=>{if(a.owner&&a.owner!=='Unassigned')s.add(a.owner)});return Array.from(s)}
+function invOwnerOptions(sel){const ns=invOwnerNames();if(sel&&ns.indexOf(sel)<0)ns.unshift(sel);return ns.map(n=>'<option value="'+esc(n)+'"'+(n===sel?' selected':'')+'>'+esc(n)+'</option>').join('')}
+function invChPickHTML(id,cur){return '<div class="rolepick" id="'+id+'" style="flex-wrap:wrap">'+INV_CH.map(c=>'<button type="button" data-v="'+c[0]+'" class="'+(cur===c[0]?'on':'')+'" onclick="invPick(this)">'+esc(c[1])+'</button>').join('')+'</div>'}
+
+/* ---- Log outreach: one sheet, used on the profile; Quick Add logs the same entry ---- */
+let loId=null;
+function openLogOutreach(id){const a=findAcct(id||acctId);if(!a||!canEditRaise())return;loId=a.id;
+  const owner=(a.owner&&a.owner!=='Unassigned')?a.owner:((CURRENT_USER&&CURRENT_USER.name)||'');
+  let h='<div class="grab"></div><span class="pill wave">LOG OUTREACH</span><h1 style="font-size:20px;margin:11px 0 4px">'+esc(displayName(a))+'</h1>'
+    +'<p class="sub">Record something that already happened. Nothing is sent and no Data Room access is granted.</p>'
+    +'<p class="flabel">What happened</p><div class="rolepick" id="lo-type" style="flex-wrap:wrap">'+INV_OT.map((t,i)=>'<button type="button" data-v="'+t[0]+'" class="'+(i===0?'on':'')+'" onclick="invPick(this);loHint()">'+esc(t[1])+'</button>').join('')+'</div>'
+    +'<div class="d" id="lo-hint" style="margin:6px 0 10px"></div>'
+    +'<p class="flabel">Channel</p>'+invChPickHTML('lo-ch','')
+    +'<label class="flabel" for="lo-on" style="margin-top:10px">Happened on</label><input class="field" id="lo-on" type="date" value="'+nyYmd()+'" max="'+nyYmd()+'">'
+    +'<label class="flabel" for="lo-notes">Notes</label><textarea class="field" id="lo-notes" placeholder="e.g. Pitch deck submitted with the form" style="min-height:64px;resize:vertical;font-family:var(--font-b)"></textarea>'
+    +'<div class="pulse-sub-h" style="margin-top:6px">Next action <span class="d" style="font-weight:400">(optional — sets or edits the follow-up)</span></div>'
+    +'<input class="field" id="lo-next" placeholder="e.g. Follow up on deck submission" value="'+esc(a.nextStep||'')+'">'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 140px"><label class="flabel" for="lo-who">Who</label><select class="field" id="lo-who">'+invOwnerOptions(a.nextOwner||owner)+'</select></div>'
+    +'<div style="flex:1 1 140px"><label class="flabel" for="lo-due">Due</label><input class="field" id="lo-due" type="date" value="'+esc(a.dueAt?String(a.dueAt).slice(0,10):'')+'"></div></div>'
+    +'<div class="sheet-foot"><button class="btn" onclick="saveLogOutreach()">Save to profile</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Cancel</button><div class="d" style="text-align:center;margin-top:6px">Logging never sends a message.</div></div>';
+  document.getElementById('lo-body').innerHTML=h;loHint();closeSheets();openSheet('sh-logout')}
+function loHint(){const a=findAcct(loId),el=document.getElementById('lo-hint');if(!a||!el)return;const t=invPickVal('lo-type');const st=raiseStageOf(a);
+  el.textContent=(INV_OT_HELP[t]||'')+((t==='direct'||t==='reply')&&st==='Prospecting'&&!raiseLegacyFlag(a)?' Moves the stage from Prospecting to Contacted.':'')}
+function saveLogOutreach(){const a=findAcct(loId);if(!a)return;const type=invPickVal('lo-type')||'direct',ch=invPickVal('lo-ch');const v=id=>((document.getElementById(id)||{}).value||'').trim();
+  if(!ch&&type!=='note'){toast('Pick the channel');return}
+  const on=v('lo-on')||nyYmd();if(on>nyYmd()){toast('Pick today or an earlier date — log things that already happened');return}
+  const before=raiseStageOf(a);const p=invRecordOutreach(a,invOutreachEntry(type,ch||'other',on,v('lo-notes')),{step:v('lo-next'),due:v('lo-due'),who:v('lo-who')});
+  closeSheets();acNextEdit=false;refreshPulse();if(raiseOn())renderRaise();
+  toast('✓ Logged'+(p.raiseStage&&p.raiseStage!==before?' · moved to '+p.raiseStage:'')+' · nothing was sent')}
+
+/* ---- Quick Add Investor: only the name is required ---- */
+let qaDupOk=false;
+function openAddInvestor(){if(!canEditRaise()){toast('Only the decision group can add investors');return}qaDupOk=false;
+  const me=(CURRENT_USER&&CURRENT_USER.name)||'';const ph=invPhaseF!=='all'&&raisePhase(invPhaseF)?invPhaseF:'';
+  let h='<div class="grab"></div><span class="pill wave">INVESTOR</span><h1 style="font-size:20px;margin:11px 0 4px">Add investor</h1>'
+    +'<p class="sub">Only the investor or firm is required. Saving logs activity; nothing is sent.</p>'
+    +'<label class="flabel" for="qa-name">Investor or firm *</label><input class="field" id="qa-name" placeholder="e.g. Ironspring Ventures" autocomplete="off" oninput="qaDupOk=false;qaDupCheck()">'
+    +'<div id="qa-dup"></div>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 140px"><label class="flabel" for="qa-owner">Owner</label><select class="field" id="qa-owner">'+invOwnerOptions(me)+'</select></div>'
+    +'<div style="flex:1 1 140px"><label class="flabel" for="qa-phase">Phase</label><select class="field" id="qa-phase"><option value="">Not assigned</option>'+raisePhases().map(p=>'<option value="'+esc(p.id)+'"'+(p.id===ph?' selected':'')+'>'+esc(p.label)+'</option>').join('')+'</select></div></div>'
+    +'<p class="flabel">Stage</p><div class="rolepick" id="qa-stage" style="flex-wrap:wrap">'+RAISE_STAGES.map(s=>'<button type="button" data-v="'+esc(s)+'" class="'+(s==='Prospecting'?'on':'')+'" onclick="invPick(this);qaSync(\'stage\')">'+esc(s)+'</button>').join('')+'</div>'
+    +'<p class="flabel" style="margin-top:10px">First touch</p><div class="rolepick" id="qa-touch"><button type="button" data-v="none" class="on" onclick="invPick(this);qaSync(\'touch\')">Not yet</button><button type="button" data-v="direct" onclick="invPick(this);qaSync(\'touch\')">Direct contact</button><button type="button" data-v="intro" onclick="invPick(this);qaSync(\'touch\')">Intro request</button></div>'
+    +'<div class="d" id="qa-hint" style="margin:6px 0 8px"></div>'
+    +'<div id="qa-touchf" style="display:none"><p class="flabel">Outreach method</p>'+invChPickHTML('qa-ch','')
+    +'<label class="flabel" for="qa-on" style="margin-top:10px">Date</label><input class="field" id="qa-on" type="date" value="'+nyYmd()+'" max="'+nyYmd()+'">'
+    +'<label class="flabel" for="qa-notes">Notes</label><input class="field" id="qa-notes" placeholder="e.g. Pitch deck submitted with form"></div>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:2 1 170px"><label class="flabel" for="qa-next">Next action</label><input class="field" id="qa-next" placeholder="e.g. Follow up"></div>'
+    +'<div style="flex:1 1 130px"><label class="flabel" for="qa-due">Date</label><input class="field" id="qa-due" type="date"></div></div>'
+    +'<details class="acct-sec qa-opt"><summary>Optional details</summary><div class="acct-sec-b">'
+    +'<label class="flabel" for="qa-contact">Contact name</label><input class="field" id="qa-contact" autocomplete="off" placeholder="Name">'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 160px"><label class="flabel" for="qa-email">Email</label><input class="field" id="qa-email" type="email" autocomplete="off" placeholder="Email"></div>'
+    +'<div style="flex:1 1 140px"><label class="flabel" for="qa-phone">Phone</label><input class="field" id="qa-phone" type="tel" autocomplete="off" placeholder="Phone"></div></div>'
+    +'<label class="flabel" for="qa-loc">Location</label><input class="field" id="qa-loc" autocomplete="off" placeholder="City / state">'
+    +'<p class="flabel">Likely role</p><div class="rolepick" id="qa-role"><button type="button" data-v="" class="on" onclick="invPick(this)">Not sure</button><button type="button" data-v="Lead" onclick="invPick(this)">Lead</button><button type="button" data-v="Co-investor" onclick="invPick(this)">Co-investor</button></div>'
+    +'<label class="flabel" for="qa-fit" style="margin-top:10px">Why this fund fits</label><input class="field" id="qa-fit" placeholder="One line, e.g. early industrial supply chain">'
+    +'</div></details>'
+    +'<div class="sheet-foot"><button class="btn" onclick="saveQuickInvestor()">Save investor</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Cancel</button><div class="d" style="text-align:center;margin-top:6px">Save logs activity; nothing is sent.</div></div>';
+  document.getElementById('qa-body').innerHTML=h;qaSync('');closeSheets();openSheet('sh-addinv');setTimeout(()=>{const n=document.getElementById('qa-name');if(n)n.focus()},60)}
+// Stage and first touch stay consistent: Contacted needs a direct contact (method + date);
+// a direct contact moves Prospecting to Contacted; an intro request leaves the stage alone.
+function qaSync(from){let st=invPickVal('qa-stage'),t=invPickVal('qa-touch');
+  if(from==='stage'){if(st==='Contacted'&&t!=='direct'){t='direct';invSetPick('qa-touch',t)}else if(st==='Prospecting'&&t==='direct'){t='none';invSetPick('qa-touch',t)}}
+  if(from==='touch'&&t==='direct'&&st==='Prospecting'){st='Contacted';invSetPick('qa-stage',st)}
+  if(from==='touch'&&t!=='direct'&&st==='Contacted'){st='Prospecting';invSetPick('qa-stage',st)}
+  const f=document.getElementById('qa-touchf');if(f)f.style.display=t==='none'?'none':'';
+  const hint=document.getElementById('qa-hint');if(hint)hint.textContent=t==='direct'?'How did you reach them, and when? Logged on the profile — nothing is sent.':t==='intro'?'Logged as an intro request. The stage stays '+st+' until a direct contact is logged.':st==='Prospecting'?'Saved as a prospect: adds nothing to weekly outreach.':''}
+function invNorm(s){const raw=(s||'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+  const n=raw.replace(/\b(the|ventures?|venture|capital|partners?|funds?|vc|llc|inc|lp|llp|ltd|co|group|management|holdings|investments?|investors?|angels?|and)\b/g,' ').replace(/\s+/g,' ').trim();return n||raw}
+function invLev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}return d[a.length][b.length]}
+function invFindDup(name){const n=invNorm(name);if(n.length<3)return null;
+  return raiseAccounts().concat((CRMARCH||[]).filter(a=>a.board==='Fundraise')).find(a=>[a.name,a.company].some(x=>{const m=invNorm(x);if(!m)return false;
+    return m===n||(n.length>=4&&m.length>=4&&(m.indexOf(n)>=0||n.indexOf(m)>=0))||(n.length>=6&&invLev(n,m)<=2)}))||null}
+function qaDupCheck(strong){const el=document.getElementById('qa-dup');if(!el)return null;const d=invFindDup((document.getElementById('qa-name')||{}).value||'');
+  if(!d){el.innerHTML='';return null}
+  el.innerHTML='<div class="qa-dup'+(strong?' strong':'')+'"><div><b>'+esc(displayName(d))+'</b> is already in the pipeline'+' ('+esc(raiseStageOf(d))+(d.owner&&d.owner!=='Unassigned'?' · '+esc(d.owner):'')+'). Open it instead of adding another?</div>'
+    +'<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn" style="flex:1 1 120px;margin:0" onclick="closeSheets();openInvestor(\''+esc(d.id)+'\')">Open '+esc(displayName(d))+'</button>'
+    +'<button class="btn ghost" style="flex:1 1 120px;margin:0" onclick="qaDupOk=true;document.getElementById(\'qa-dup\').innerHTML=\'\';toast(\'OK — Save adds a separate investor\')">It’s a different investor</button></div></div>';return d}
+function invMatchesFilters(a){return investorFilter([a]).length===1}
+function saveQuickInvestor(){const v=id=>((document.getElementById(id)||{}).value||'').trim();const name=v('qa-name');
+  if(!name){toast('Enter the investor or firm');const n=document.getElementById('qa-name');if(n)n.focus();return}
+  if(!qaDupOk&&qaDupCheck(true)){toast('Possible duplicate — open it, or confirm it’s different');return}
+  let st=invPickVal('qa-stage')||'Prospecting';const touch=invPickVal('qa-touch')||'none';const ch=invPickVal('qa-ch');
+  if(touch!=='none'&&!ch){toast('Pick the outreach method');return}
+  const on=v('qa-on')||nyYmd();if(touch!=='none'&&on>nyYmd()){toast('Pick today or an earlier date');return}
+  if(touch==='direct'&&st==='Prospecting')st='Contacted';if(touch!=='direct'&&st==='Contacted')st='Prospecting';
+  const me=(CURRENT_USER&&CURRENT_USER.name)||'';const owner=v('qa-owner')||me||'Unassigned';const now=new Date().toISOString();
+  const rec={id:'c'+Date.now().toString(36),createdAt:now,createdBy:me,board:'Fundraise',name:name,owner:owner,invPhase:v('qa-phase'),raiseStage:st,
+    stageLog:[{at:now,by:me,from:'',to:st,note:'added'}],contact:v('qa-contact'),email:v('qa-email'),phone:v('qa-phone'),location:v('qa-loc'),invRole:invPickVal('qa-role'),description:v('qa-fit'),
+    status:'',tags:[],notes:[],contacts:[],extra:{},outreach:[],commit:0,commitStatus:''};
+  if(touch!=='none')rec.outreach.push(invOutreachEntry(touch,ch,on,v('qa-notes')));
+  const step=v('qa-next'),due=v('qa-due');if(step||due){rec.nextStep=step||'Follow up';rec.dueAt=due;rec.nextOwner=owner}
+  addAccount(rec);if(rec.nextStep&&owner)notifyAssignee(owner,'Follow-up assigned',rec.nextStep+' — '+name+(due?' · due '+due:''),'s-raise:investor:'+rec.id);
+  closeSheets();refreshPulse();
+  // Stay on the list when the new investor shows there; otherwise open it so it's never hidden.
+  const onList=raiseOn()&&!raiseAcctId&&raiseSec==='investors'&&(raiseSub.investors||'pipeline')==='pipeline';
+  if(onList&&invMatchesFilters(rec)){renderRaise();setTimeout(()=>{const c=document.getElementById('ivc-'+rec.id);if(c){c.scrollIntoView({block:'center'});c.classList.add('flash')}},60)}
+  else openInvestor(rec.id);
+  toast('✓ '+name+' saved'+(rec.outreach.length?' with its first touch':'')+' · nothing was sent')}
+
+/* ---- Investor profile (inside the existing account view) ----
+   Daily actions on top (next step, last touch, recent activity); deeper details below. */
+function invFieldsHTML(a){const ro=!canEditRaise();const m=invMoney(a);const st=raiseStageOf(a);
   const sel=(id,opts,cur,ph0)=>'<select class="field" id="'+id+'" style="margin:0"'+(ro?' disabled':'')+'><option value="">'+ph0+'</option>'+opts.map(o=>'<option value="'+esc(o[0])+'"'+(cur===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>';
-  let h='<div class="card"><div class="sec-head"><h2>Investor</h2><span class="pill '+raiseStagePill(st)+'">'+esc(st)+'</span></div>'
-    +'<div class="d" style="margin-bottom:8px">'+esc(RAISE_STAGE_HELP[st]||'')+(a.holdReason&&(st==='Passed'||st==='On hold')?' <b>Reason:</b> '+esc(a.holdReason):'')+'</div>'
+  return '<div class="d" style="margin-bottom:8px">'+esc(RAISE_STAGE_HELP[st]||'')+(a.holdReason&&(st==='Passed'||st==='On hold')?' <b>Reason:</b> '+esc(a.holdReason):'')+'</div>'
     +'<div class="inv-grid"><div><label class="flabel" for="inv-type">Type</label>'+sel('inv-type',INV_TYPES.map(t=>[t,t]),a.invType||'','Choose…')+'</div>'
     +'<div><label class="flabel" for="inv-phase">Phase</label>'+sel('inv-phase',raisePhases().map(p=>[p.id,p.label+' · '+fmtMoney(p.target)]),a.invPhase||'','Not assigned')+'</div>'
+    +'<div><label class="flabel" for="inv-role">Likely role</label>'+sel('inv-role',[['Lead','Lead'],['Co-investor','Co-investor']],a.invRole||'','Not sure')+'</div>'
     +'<div><label class="flabel" for="inv-source">Source / introduced by</label><input class="field" id="inv-source" style="margin:0" value="'+esc(a.invSource||'')+'" placeholder="e.g. intro from Jane"'+(ro?' disabled':'')+'></div>'
     +'<div><label class="flabel" for="inv-pot">Potential check ($)</label><input class="field" id="inv-pot" type="number" inputmode="decimal" style="margin:0" value="'+(m.potential||'')+'" placeholder="Estimate"'+(ro?' disabled':'')+'></div></div>'
-    +(ro?'':'<button class="btn ghost" style="margin-top:10px;width:auto" onclick="invSaveProfile()">Save investor details</button>')+'</div>';
-  // Investment details — mutually exclusive amounts.
-  h+='<div class="card"><div class="sec-head"><h2>Investment details</h2>'+(ph?'<span class="pill dim">'+esc(ph.label)+'</span>':'')+'</div>'
+    +(ro?'':'<button class="btn ghost" style="margin-top:10px;width:auto" onclick="invSaveProfile()">Save investor details</button>')}
+function invLowerHTML(a){return '<details class="acct-sec" data-k="det"><summary>Investor details &amp; contacts <span class="pill dim" id="ac-ccount"></span></summary><div class="acct-sec-b">'
+    +'<div id="inv-prof-a">'+invFieldsHTML(a)+'</div>'
+    +'<div class="pulse-sub-h" style="margin-top:14px">Contact details</div><div id="ac-body"></div>'
+    +'<div class="pulse-sub-h" style="margin-top:12px">Tags</div><div id="ac-tags" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px"></div>'
+    +'<div class="searchbar ro-hide" style="margin:0 0 12px"><input id="ac-tag-input" placeholder="Add a tag (lead, impact, warm)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addTag(acctId)}"></div>'
+    +'<div class="pulse-sub-h" style="margin-top:12px">People</div><div id="ac-contacts"></div>'
+    +'<div class="ro-hide"><div class="row" style="gap:6px;margin-top:9px"><input class="field" id="ac-c-name" placeholder="Name" style="margin:0;flex:1"><input class="field" id="ac-c-email" placeholder="Email" style="margin:0;flex:1"></div>'
+    +'<button class="btn ghost" style="margin-top:9px" onclick="addContact(acctId)">＋ Add contact</button></div></div></details>'
+    +'<div id="inv-prof">'+invProfileHTML(a)+'</div>'}
+function fundraiseEditorCard(){const a=findAcct(acctId);if(!a)return '';return '<div id="inv-prof">'+invProfileHTML(a)+'</div>'}
+// Re-render the investor parts in place, keeping open sections open.
+function invProfileRefresh(){const a=findAcct(acctId);if(!a)return;
+  [['inv-prof',invProfileHTML],['inv-prof-a',invFieldsHTML]].forEach(x=>{const el=document.getElementById(x[0]);if(!el)return;
+    const open=Array.prototype.filter.call(el.querySelectorAll('details[data-k]'),d=>d.open).map(d=>d.dataset.k);el.innerHTML=x[1](a);
+    el.querySelectorAll('details[data-k]').forEach(d=>{if(open.indexOf(d.dataset.k)>=0)d.open=true})});
+  invHeadRefresh(a)}
+function invHeadRefresh(a){if(!a||a.board!=='Fundraise')return;const st=raiseStageOf(a);const ph=raisePhase(a.invPhase);
+  const sb=document.getElementById('ac-stage-btn');if(sb)sb.textContent=st+' ▾';
+  const sg=document.getElementById('ac-seg');if(sg)sg.textContent=ph?ph.label:'No phase';
+  const fl=document.getElementById('inv-flag');if(fl){const f=raiseLegacyFlag(a);fl.innerHTML=f?'<div class="card inv-review"><div class="t">Check this investor’s stage</div><div class="d">Added with the sales form as “'+esc(f)+'”. It shows as Prospecting until someone picks the fundraising stage — nothing about a meeting, signature or payment was inferred.</div>'+(canEditRaise()?'<a onclick="toggleStagePick()" style="display:inline-block;margin-top:8px;font-weight:600;cursor:pointer;color:var(--wave)">Pick the stage ›</a>':'')+'</div>':''}
+  renderLastTouch(a);renderOutLog(a)}
+function renderLastTouch(a){const el=document.getElementById('ac-last');if(!el)return;const lt=invLastTouch(a);
+  el.innerHTML='<div class="sec-head"><h2>Last touch</h2></div>'
+    +(lt?'<div class="t">'+esc(lt.label)+(lt.notes?' — '+esc(lt.notes.split('\n')[0].slice(0,90)):'')+'</div><div class="d">'+esc(ivDay(lt.on))+' · '+esc(invOtLabel(lt.type))+(lt.by?' · logged by '+esc(String(lt.by).split('@')[0]):'')+'</div>'
+      :'<div class="d" style="color:var(--faint)">No outreach logged yet.</div>')}
+function renderOutLog(a){const el=document.getElementById('ac-outlog');if(!el)return;const list=(a.outreach||[]).slice().sort((x,y)=>(y.on||'').localeCompare(x.on||'')||(y.at||'').localeCompare(x.at||''));
+  el.innerHTML=list.map(o=>'<div class="note out-entry" style="margin-top:8px;white-space:pre-wrap"><div class="meta">'+esc(invTouchLabel(o))+' · '+esc(ivDay(o.on))+(o.type==='direct'?'':' · '+esc(invOtLabel(o.type)))+(o.by?' · logged by '+esc(o.by):'')+'</div>'+(o.notes?esc(o.notes):'<span style="color:var(--faint)">No notes</span>')+'</div>').join('')}
+function populateCommit(a){invProfileRefresh()}
+function invProfileHTML(a){subscribeDrGrants();const ro=!canEditRaise();const m=invMoney(a);const ph=raisePhase(a.invPhase);
+  const mine=(RAISE_TASKS||[]).filter(x=>x.investorId===a.id);const grants=drGrantsFor(a.id);
+  // Investment details — mutually exclusive amounts. Outreach never touches these.
+  let h='<details class="acct-sec" data-k="money"><summary>Investment details'+(m.received||m.outstanding||m.soft?' <span class="pill dim">'+fmtMoney(m.received+m.outstanding+m.soft)+'</span>':'')+'</summary><div class="acct-sec-b">'
+    +(ph?'<div class="d" style="margin-bottom:8px">Phase: '+esc(ph.label)+'</div>':'')
     +'<div class="tiles"><div class="tile"><div class="n" style="color:var(--muted)">'+fmtMoney(m.soft)+'</div><div class="l">Soft interest</div></div><div class="tile"><div class="n">'+fmtMoney(m.outstanding)+'</div><div class="l">Signed, outstanding</div></div><div class="tile"><div class="n" style="color:var(--good)">'+fmtMoney(m.received)+'</div><div class="l">Received</div></div></div>'
     +(ro?'':'<div class="inv-grid" style="margin-top:10px"><div><label class="flabel" for="inv-soft">Soft interest ($)</label><input class="field" id="inv-soft" type="number" inputmode="decimal" style="margin:0" value="'+(a.invSoft!=null?a.invSoft:(m.soft||''))+'"></div>'
       +'<div><label class="flabel" for="inv-signed">Signed agreement ($)</label><input class="field" id="inv-signed" type="number" inputmode="decimal" style="margin:0" value="'+(a.invSigned!=null?a.invSigned:(m.signed||''))+'"></div>'
       +'<div><label class="flabel" for="inv-rec">Received, verified ($)</label><input class="field" id="inv-rec" type="number" inputmode="decimal" style="margin:0" value="'+(a.invReceived!=null?a.invReceived:(m.received||''))+'"></div></div>'
       +'<button class="btn ghost" style="margin-top:10px;width:auto" onclick="invSaveMoney()">Save amounts</button>')
-    +'<div class="note" style="margin-top:9px">Soft interest drops out of totals once an agreement is signed. Received money reduces what\'s outstanding on the signed amount, so nothing counts twice. Log receipts only once the money has cleared.</div></div>';
-  // Data room access
-  h+='<div class="card"><div class="sec-head"><h2>Data Room access</h2>'+(ro?'':'<a onclick="drShareOpen(\''+a.id+'\')">Share Data Room</a>')+'</div>'
-    +(grants.length?grants.map(g=>drGrantRow(g)).join(''):'<div class="d" style="color:var(--faint)">Not shared yet.</div>')+'</div>';
-  // Raise tasks for this investor
-  h+='<div class="card"><div class="sec-head"><h2>Raise tasks for this investor</h2><a class="ro-hide" onclick="openRaiseTask(acctId)">＋ Assign</a></div>'
-    +(mine.length?mine.map(x=>'<div class="kv"><span>'+esc(x.title)+'</span><b>'+esc(x.ownerName||'')+(x.due?' · '+esc(x.due):'')+'</b></div>').join(''):'<div class="d" style="color:var(--faint)">None yet — assign a follow-up, deck send or diligence item.</div>')+'</div>';
+    +'<div class="note" style="margin-top:9px">Soft interest drops out of totals once an agreement is signed. Received money reduces what\'s outstanding on the signed amount, so nothing counts twice. Log receipts only once the money has cleared.</div></div></details>';
+  // Data room access (sharing stays its own action, separate from logging outreach)
+  h+='<details class="acct-sec" data-k="dr"><summary>Data Room access <span class="pill '+(grants.length?'wave':'dim')+'">'+(grants.length?grants.length+' shared':'not shared')+'</span></summary><div class="acct-sec-b">'
+    +(ro?'':'<div class="row" style="justify-content:flex-end;margin-bottom:6px"><a onclick="drShareOpen(\''+a.id+'\')" style="font-weight:600;cursor:pointer">Share Data Room ›</a></div>')
+    +(grants.length?grants.map(g=>drGrantRow(g)).join(''):'<div class="d" style="color:var(--faint)">Not shared yet.</div>')+'</div></details>';
+  // Raise tasks: extra work for this investor (the primary follow-up is the next step above)
+  h+='<details class="acct-sec" data-k="tasks"><summary>Raise tasks <span class="pill '+(mine.length?'wave':'dim')+'">'+mine.length+'</span></summary><div class="acct-sec-b">'
+    +'<div class="row ro-hide" style="justify-content:flex-end;margin-bottom:6px"><a onclick="openRaiseTask(acctId)" style="font-weight:600;cursor:pointer">＋ Assign</a></div>'
+    +(mine.length?mine.map(x=>'<div class="kv tap" onclick="openRaiseTaskView(\''+esc(x.id)+'\')"><span>'+esc(x.title)+'</span><b>'+esc(x.ownerName||'')+(x.due?' · '+esc(x.due):'')+'</b></div>').join(''):'<div class="d" style="color:var(--faint)">None — the follow-up above is the primary task. Use raise tasks for extra work (deck send, diligence item).</div>')+'</div></details>';
   // Stage history
   const log=(a.stageLog||[]).slice().reverse();
-  if(log.length)h+='<details class="acct-sec"><summary>Stage history</summary><div class="acct-sec-b">'+log.map(e=>'<div class="kv"><span>'+esc(e.from||'')+' → '+esc(e.to||'')+(e.note?' · '+esc(e.note):'')+'</span><b>'+esc(new Date(e.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+(e.by?' · '+esc(e.by):'')+'</b></div>').join('')+'</div></details>';
+  if(log.length)h+='<details class="acct-sec" data-k="hist"><summary>Stage history</summary><div class="acct-sec-b">'+log.map(e=>'<div class="kv"><span>'+(e.from?esc(e.from)+' → ':'Added as ')+esc(e.to||'')+(e.note&&e.note!=='added'?' · '+esc(e.note):'')+'</span><b>'+esc(new Date(e.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+(e.by?' · '+esc(e.by):'')+'</b></div>').join('')+'</div></details>';
   return h}
 function invSaveProfile(){const a=findAcct(acctId);if(!a)return;const v=id=>(document.getElementById(id)||{}).value||'';
-  updateAccount(a.id,{invType:v('inv-type'),invPhase:v('inv-phase'),invSource:v('inv-source').trim(),invPotential:Number(v('inv-pot'))||0});invProfileRefresh();refreshPulse();toast('✓ Investor details saved')}
+  updateAccount(a.id,{invType:v('inv-type'),invPhase:v('inv-phase'),invRole:v('inv-role'),invSource:v('inv-source').trim(),invPotential:Number(v('inv-pot'))||0});invProfileRefresh();refreshPulse();toast('✓ Investor details saved')}
 function invSaveMoney(){const a=findAcct(acctId);if(!a)return;const n=id=>Math.max(0,Number((''+((document.getElementById(id)||{}).value||'')).replace(/[^0-9.]/g,''))||0);
   const soft=n('inv-soft'),signed=n('inv-signed'),rec=n('inv-rec');
   if(rec>signed&&signed>0&&!confirm('Received ('+fmtMoney(rec)+') is more than the signed amount ('+fmtMoney(signed)+'). Save anyway?'))return;
@@ -9961,31 +10178,64 @@ function raiseOverviewHTML(s){if(!RAISE_ORDERS)loadRaiseOrders();if(!financeData
   if(!ro)h+='<button class="btn" onclick="openAddInvestor()">＋ Add investor</button>';
   return h}
 
-/* ---- Investors / Pipeline ---- */
-let invStageFilter='',invsQ='',invOwner='all',invPhaseF='all';
+/* ---- Investors / Pipeline ----
+   Action first: + Add Investor, weekly outreach, follow-ups, search and filters, the working
+   list — then stage counts and the capital summary (collapsible; collapsed on phones). */
+let invStageFilter='',invsQ='',invOwner='all',invPhaseF='all',invFuOpen='',invStagesOpen=null,invCapOpen=null;
+function invWide(){return (window.innerWidth||0)>=760}
+function invFollowBuckets(){const t=todayMs();const b={overdue:[],today:[],upcoming:[]};
+  raiseAccounts().filter(invHasFollowUp).forEach(a=>{const d=dayMs(a.dueAt);(d<t?b.overdue:d===t?b.today:b.upcoming).push(a)});
+  Object.keys(b).forEach(k=>b[k].sort((x,y)=>dayMs(x.dueAt)-dayMs(y.dueAt)));return b}
+function invFuRow(a){const ro=!canEditRaise();const d=dayMs(a.dueAt);const late=d<=todayMs();const who=a.nextOwner||(a.owner&&a.owner!=='Unassigned'?a.owner:'');
+  return '<div class="row fu-row" style="gap:10px"><div class="grow tap" style="min-width:0;cursor:pointer" onclick="openInvestor(\''+a.id+'\')"><div class="t" style="font-size:14px">'+esc(displayName(a))+'</div>'
+    +'<div class="d">'+esc(a.nextStep||'Follow up')+' · <span style="color:var('+(late?'--amber':'--muted')+')">'+esc(ivDay(a.dueAt))+'</span>'+(who?' · '+esc(who):'')+'</div></div>'
+    +(ro?'':'<button class="btn ghost" style="width:auto;padding:6px 12px;font-size:13px;margin:0;flex-shrink:0" onclick="invFollowDone(\''+a.id+'\',event)">✓ Done</button>')+'</div>'}
+function invFollowHTML(){const b=invFollowBuckets();const n=b.overdue.length+b.today.length+b.upcoming.length;
+  const btn=(k,label,cls)=>'<button class="fu-b'+(invFuOpen===k?' on':'')+(b[k].length&&cls?' '+cls:'')+'" onclick="invFuOpen=invFuOpen===\''+k+'\'?\'\':\''+k+'\';invFuRefresh()" aria-expanded="'+(invFuOpen===k)+'"><b>'+b[k].length+'</b> '+label+'</button>';
+  let h='<div class="sec-head" style="margin-bottom:8px"><h2>Follow-ups</h2>'+(n?'':'<span class="pill dim">none</span>')+'</div>'
+    +'<div class="fu-sum">'+btn('overdue','overdue','amber')+btn('today','due today','amber')+btn('upcoming','upcoming','')+'</div>';
+  if(invFuOpen&&b[invFuOpen])h+='<div class="fu-list">'+(b[invFuOpen].length?b[invFuOpen].map(invFuRow).join(''):'<div class="d" style="color:var(--faint);padding:8px 0 2px">Nothing '+(invFuOpen==='upcoming'?'upcoming':invFuOpen==='today'?'due today':'overdue')+'.</div>')+'</div>';
+  return h}
+function invFuRefresh(){const el=document.getElementById('inv-fu');if(el)el.innerHTML=invFollowHTML()}
+function invWeeklyHTML(){const w=invWeekly();const goal=invWeeklyGoal();const ro=!canEditRaise();
+  const names=w.ids.map(id=>findAcct(id)).filter(Boolean);
+  return '<details class="inv-wk"'+(invWkOpen?' open':'')+' ontoggle="invWkOpen=this.open"><summary><div class="inv-wk-h"><span>Weekly outreach</span><span class="d">Week of '+esc(ivDay(w.wk.start))+' · ET</span></div>'
+    +'<div class="inv-wk-n"><b>'+w.unique+'</b><span class="of"> / '+goal+'</span><span class="d">unique investors advanced</span></div>'
+    +'<div class="inv-wk-s"><span><b>'+w.direct+'</b> direct touch'+(w.direct===1?'':'es')+'</span><span><b>'+w.intro+'</b> intro request'+(w.intro===1?'':'s')+'</span></div></summary>'
+    +'<div class="inv-wk-b">'+(names.length?names.map(a=>'<div class="kv tap" onclick="openInvestor(\''+a.id+'\')"><span>'+esc(displayName(a))+'</span><b>'+[w.directIds.has(a.id)?'Direct':'',w.introIds.has(a.id)?'Intro request':''].filter(Boolean).join(' + ')+'</b></div>').join(''):'<div class="d" style="color:var(--faint)">No direct touches or intro requests logged this week.</div>')
+    +'<div class="d" style="margin-top:8px">A firm counts once a week, whatever the number of channels. Saving a prospect, replies and auto-receipts add nothing.'+(ro?'':' <a onclick="editWeeklyGoal()" style="cursor:pointer;font-weight:600">Change goal</a>')+'</div></div></details>'}
+let invWkOpen=false;
 function raisePipelineHTML(s){const all=raiseAccounts();const ro=!canEditRaise();const c=raiseStageCounts();
   const active=c['Meeting scheduled']+c['In conversation']+c['Due diligence'];
-  let h='<div class="card"><div class="sec-head"><h2>Investor metrics</h2></div><div class="tiles">'
+  let h=(ro?'':'<button class="btn inv-add" onclick="openAddInvestor()">＋ Add Investor</button>');
+  h+='<div class="card">'+invWeeklyHTML()+'</div>';
+  h+='<div class="card" id="inv-fu">'+invFollowHTML()+'</div>';
+  const owners=Array.from(new Set(all.map(a=>a.owner||'Unassigned'))).sort();
+  h+='<div class="searchbar"><svg viewBox="0 0 24 24" width="16" height="16" style="stroke:var(--faint);fill:none;stroke-width:2;stroke-linecap:round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg><input type="search" placeholder="Search investors or firms" value="'+esc(invsQ)+'" oninput="invsQ=this.value;invListRefresh()" aria-label="Search investors"></div>'
+    +'<div class="chips" style="margin-bottom:10px">'+sel2('Owner',invOwner,owners,'invOwner')+sel2('Phase',invPhaseF,raisePhases().map(p=>p.id),'invPhaseF',raisePhases().map(p=>p.label))
+    +(invStageFilter?'<button class="chip on" onclick="invStageFilter=\'\';renderRaise()" aria-label="Clear stage filter">'+esc(invStageFilter)+' ✕</button>':'')+'</div>'
+    +'<div id="inv-list">'+invListHTML()+'</div>';
+  const stOpen=invStagesOpen==null?invWide():invStagesOpen,capOpen=invCapOpen==null?invWide():invCapOpen;
+  h+='<details class="acct-sec"'+(stOpen?' open':'')+' ontoggle="invStagesOpen=this.open"><summary>Stage counts'+(invStageFilter?' <span class="pill wave">'+esc(invStageFilter)+'</span>':'')+'</summary><div class="acct-sec-b">'
+    +RAISE_STAGES.map(st=>'<button class="raise-stage'+(invStageFilter===st?' on':'')+'" onclick="invStageTap(\''+st+'\')"><span>'+esc(st)+'</span><b>'+c[st]+'</b></button>').join('')
+    +'<div class="d" style="margin-top:6px">Tap a stage to filter the list above.</div></div></details>';
+  h+='<details class="acct-sec"'+(capOpen?' open':'')+' ontoggle="invCapOpen=this.open"><summary>Capital summary</summary><div class="acct-sec-b"><div class="tiles">'
     +'<div class="tile"><div class="n">'+all.length+'</div><div class="l">Investors</div></div>'
     +'<div class="tile"><div class="n">'+active+'</div><div class="l">Active conversations</div></div>'
     +'<div class="tile"><div class="n">'+fmtMoney(s.potential)+'</div><div class="l">Potential (estimates)</div></div>'
-    +'<div class="tile"><div class="n">'+fmtMoney(s.committed)+'</div><div class="l">Signed</div></div></div></div>';
-  h+='<div class="card"><div class="sec-head"><h2>Investor pipeline</h2>'+(invStageFilter?'<a onclick="invStageFilter=\'\';renderRaise()">Show all</a>':'')+'</div>'
-    +RAISE_STAGES.map(st=>'<button class="raise-stage'+(invStageFilter===st?' on':'')+'" onclick="invStageFilter=invStageFilter===\''+st+'\'?\'\':\''+st+'\';renderRaise()"><span>'+esc(st)+'</span><b>'+c[st]+'</b></button>').join('')+'</div>';
-  const owners=Array.from(new Set(all.map(a=>a.owner||'Unassigned'))).sort();
-  h+='<div class="searchbar"><svg viewBox="0 0 24 24" width="16" height="16" style="stroke:var(--faint);fill:none;stroke-width:2;stroke-linecap:round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg><input type="search" placeholder="Search investors or firms" value="'+esc(invsQ)+'" oninput="invsQ=this.value;invListRefresh()" aria-label="Search investors"></div>'
-    +'<div class="chips" style="margin-bottom:10px">'+sel2('Owner',invOwner,owners,'invOwner')+sel2('Phase',invPhaseF,raisePhases().map(p=>p.id),'invPhaseF',raisePhases().map(p=>p.label))+'</div>'
-    +(ro?'':'<button class="btn" style="margin-bottom:12px" onclick="openAddInvestor()">＋ Add investor</button>')
-    +'<div id="inv-list">'+invListHTML()+'</div>';
-  const today=Date.now(),wk=today+7*864e5;const fu=all.filter(a=>{const d=dayMs(a.dueAt);return d&&d<=wk&&!['Funded','Passed'].includes(raiseStageOf(a))}).sort((a,b)=>dayMs(a.dueAt)-dayMs(b.dueAt));
-  h+='<div class="card"><div class="sec-head"><h2>Follow-ups due</h2><span class="pill '+(fu.some(a=>dayMs(a.dueAt)<today)?'amber':'dim')+'">'+fu.length+'</span></div>'
-    +(fu.length?fu.map(a=>{const dm=dueMeta(dayMs(a.dueAt));return '<div class="kv tap" onclick="openInvestor(\''+a.id+'\')"><span>'+esc(displayName(a))+(a.nextStep?' · '+esc(a.nextStep):'')+'</span><b>'+esc(dm.label||'')+'</b></div>'}).join(''):'<div class="d" style="color:var(--faint)">No follow-ups in the next 7 days.</div>')+'</div>';
+    +'<div class="tile"><div class="n" style="color:var(--muted)">'+fmtMoney(s.soft)+'</div><div class="l">Soft interest</div></div>'
+    +'<div class="tile"><div class="n">'+fmtMoney(s.outstanding)+'</div><div class="l">Signed, outstanding</div></div>'
+    +'<div class="tile"><div class="n" style="color:var(--good)">'+fmtMoney(s.received)+'</div><div class="l">Received (verified)</div></div></div>'
+    +'<div class="note" style="margin-top:9px">Outreach never changes these. Verified receipts reduce signed outstanding.</div></div></details>';
   return h}
+function invStageTap(st){invStageFilter=invStageFilter===st?'':st;renderRaise();setTimeout(()=>{const l=document.getElementById('inv-list');if(l&&invStageFilter)l.scrollIntoView({block:'start',behavior:'smooth'})},40)}
 function sel2(label,cur,vals,varn,labels){return '<select onchange="'+varn+'=this.value;invListRefresh()" class="chip-sel" aria-label="'+esc(label)+'"><option value="all"'+(cur==='all'?' selected':'')+'>'+label+': All</option>'+vals.map((o,i)=>'<option value="'+esc(o)+'"'+(cur===o?' selected':'')+'>'+esc(labels?labels[i]:o)+'</option>').join('')+'</select>'}
-function invListHTML(){let all=raiseAccounts();if(invStageFilter)all=all.filter(a=>raiseStageOf(a)===invStageFilter);
+function investorFilter(list){let all=list;if(invStageFilter)all=all.filter(a=>raiseStageOf(a)===invStageFilter);
   if(invOwner!=='all')all=all.filter(a=>(a.owner||'Unassigned')===invOwner);if(invPhaseF!=='all')all=all.filter(a=>a.invPhase===invPhaseF);
   if(invsQ){const q=invsQ.toLowerCase();all=all.filter(a=>[a.name,a.company,a.contact,a.email,a.invSource].some(v=>(v||'').toLowerCase().includes(q)))}
-  if(!raiseAccounts().length)return '<div class="empty"><div class="ico">💰</div><div class="t">No investors yet</div><div class="d">Add an investor to start the pipeline: owner, source, phase and next action live on their profile.</div></div>';
+  return all}
+function invListHTML(){const all=investorFilter(raiseAccounts());
+  if(!raiseAccounts().length)return '<div class="empty"><div class="ico">💰</div><div class="t">No investors yet</div><div class="d">Use ＋ Add Investor above: only the firm or investor name is required. Owner, phase, first touch and next action live on their profile.</div></div>';
   if(!all.length)return '<div class="d" style="color:var(--faint);padding:8px 2px">No investors match.</div>';
   const rank=a=>{const i=RAISE_FLOW.indexOf(raiseStageOf(a));return i<0?-1:i};
   return all.slice().sort((a,b)=>rank(b)-rank(a)||(invMoney(b).signed-invMoney(a).signed)).map(fundraiseCard).join('')}
@@ -9996,8 +10246,8 @@ function invEmailNotes(){const out=[];raiseAccounts().forEach(a=>(a.notes||[]).f
   return out.sort((x,y)=>(Date.parse(y.n.at)||0)-(Date.parse(x.n.at)||0))}
 function raiseOutreachHTML(){if(!CAMP.length&&hasFirestore()&&!raiseCampLoaded){raiseCampLoaded=true;loadCampaigns().then(raiseRerender)}
   const ro=!canEditRaise();const notes=invEmailNotes();const sent=notes.filter(x=>!x.reply).length,replies=notes.filter(x=>x.reply).length;
-  const fu=raiseAccounts().filter(a=>{const d=dayMs(a.dueAt);return d&&d<=Date.now()+7*864e5&&!['Funded','Passed'].includes(raiseStageOf(a))}).length;
-  let h='<div class="card"><div class="sec-head"><h2>Outreach metrics</h2></div><div class="tiles"><div class="tile"><div class="n">'+sent+'</div><div class="l">Emails sent</div></div><div class="tile"><div class="n">'+replies+'</div><div class="l">Responses received</div></div><div class="tile"><div class="n">'+fu+'</div><div class="l">Follow-ups due</div></div></div></div>';
+  const fb=invFollowBuckets();const fu=fb.overdue.length+fb.today.length;const wk=invWeekly();
+  let h='<div class="card"><div class="sec-head"><h2>Outreach metrics</h2></div><div class="tiles"><div class="tile"><div class="n">'+wk.unique+'</div><div class="l">Investors advanced this week ('+wk.direct+' direct · '+wk.intro+' intro)</div></div><div class="tile"><div class="n">'+sent+'</div><div class="l">Emails sent</div></div><div class="tile"><div class="n">'+replies+'</div><div class="l">Responses received</div></div><div class="tile"><div class="n">'+fu+'</div><div class="l">Follow-ups due now</div></div></div></div>';
   if(!ro){const list=raiseAccounts().filter(a=>a.email||(a.contacts&&a.contacts[0]&&a.contacts[0].email)).sort((a,b)=>displayName(a).localeCompare(displayName(b)));
     h+='<div class="card"><div class="sec-head"><h2>Compose outreach</h2></div><div class="d" style="margin-bottom:8px">Pick the investor or the person making the introduction, review the draft, then send. The email is logged on their profile.</div>'
       +'<select class="field" id="out-to" style="margin:0 0 8px" aria-label="Recipient"><option value="">Choose recipient…</option>'+list.map(a=>'<option value="'+a.id+'">'+esc(displayName(a))+' · '+esc(raiseStageOf(a))+'</option>').join('')+'</select>'
@@ -10006,7 +10256,9 @@ function raiseOutreachHTML(){if(!CAMP.length&&hasFirestore()&&!raiseCampLoaded){
   const camps=(CAMP||[]).filter(c=>c.useCase==='investor_seed'||(c.segment&&c.segment.board==='Fundraise'));
   h+='<div class="card"><div class="sec-head"><h2>Templates &amp; sequences</h2>'+(ro?'':'<a onclick="newInvestorCampaign()">＋ New sequence</a>')+'</div>'
     +OUT_TPL.map(t=>'<div class="kv"><span>'+esc(t.name)+'</span><b class="d">'+esc(t.when)+'</b></div>').join('')
-    +(camps.length?'<div class="pulse-sub-h" style="margin-top:10px">Sequences</div>'+camps.map(c=>'<div class="kv tap" onclick="crmTab=\'campaigns\';goto(\'s-crm\');later(()=>editCampaign(\''+c.id+'\'))"><span>'+esc(c.name||'Sequence')+'</span><b><span class="pill '+(c.status==='active'?'good':'dim')+'">'+esc(c.status||'paused')+'</span></b></div>').join(''):'')+'</div>';
+    +(camps.length?'<div class="pulse-sub-h" style="margin-top:10px">Sequences</div>'+camps.map(c=>'<div class="kv tap" onclick="crmTab=\'campaigns\';goto(\'s-crm\');later(()=>editCampaign(\''+c.id+'\'))"><span>'+esc(c.name||'Sequence')+'</span><b><span class="pill '+(c.status==='active'?'good':'dim')+'">'+esc(c.status||'paused')+'</span></b></div>').join(''):'')
+    // Sequence enrollment for investors lives here, not on the investor profile.
+    +(!ro&&camps.length?'<div class="pulse-sub-h" style="margin-top:10px">Enroll an investor</div><div class="row" style="gap:8px;flex-wrap:wrap"><select class="field" id="out-enroll" style="margin:0;flex:1 1 180px" aria-label="Investor to enroll"><option value="">Choose investor…</option>'+raiseAccounts().filter(a=>a.email||(a.contacts&&a.contacts[0]&&a.contacts[0].email)).sort((a,b)=>displayName(a).localeCompare(displayName(b))).map(a=>'<option value="'+a.id+'">'+esc(displayName(a))+'</option>').join('')+'</select><button class="btn ghost" style="width:auto;margin:0" onclick="const v=document.getElementById(\'out-enroll\').value;if(!v){toast(\'Choose an investor\');return}acctId=v;openEnroll(v)">🚀 Enroll in sequence</button></div>':'')+'</div>';
   h+='<div class="card"><div class="sec-head"><h2>Outreach history</h2><span class="pill dim">'+notes.length+'</span></div>'
     +(notes.length?notes.slice(0,25).map(x=>'<div class="kv tap" onclick="openInvestor(\''+x.a.id+'\')"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(displayName(x.a))+' · '+esc((x.n.text||'').replace(/^✉️\s*/,'').split('\n')[0].slice(0,90))+'</span><b class="d">'+esc(x.n.at||'')+'</b></div>').join(''):'<div class="d" style="color:var(--faint)">No outreach yet.</div>')+'</div>';
   return h}
@@ -10512,7 +10764,7 @@ function acctSpend(a){return (a.notes||[]).reduce((s,n)=>s+(Number(n.spend)||0),
 function money0(n){return '$'+Math.round(Number(n)||0).toLocaleString('en-US')}
 function metricsHint(){const el=document.getElementById('m-hint');if(!el)return;const mrr=Number(document.getElementById('m-mrr').value)||0,u=Number(document.getElementById('m-wunits').value)||0,pr=Number(document.getElementById('m-wprice').value)||0;
   el.innerHTML=(mrr||u)?('ARR '+money0(mrr*12)+' + wholesale '+money0(u*pr)+' = <b style="color:var(--text)">'+money0(mrr*12+u*pr)+'</b> a year'):'ARR is MRR × 12. Wholesale is bands sold × price — e.g. 30 bands at $275.'}
-function renderMetrics(a){const m=a.metrics||{};const rv=acctRevenue(a),sp=acctSpend(a);
+function renderMetrics(a){if(!document.getElementById('ac-metrics'))return;const m=a.metrics||{};const rv=acctRevenue(a),sp=acctSpend(a);
   const tiles=[['Bands online',m.bandsOnline],['Active users',m.activeUsers],['MRR',(m.mrr!=null&&m.mrr!=='')?money0(m.mrr):''],['ARR',rv.arr?money0(rv.arr):''],['Wholesale',rv.wholesale?(money0(rv.wholesale)+(m.wholesaleUnits?' · '+m.wholesaleUnits+' bands':'')):''],['Billing',m.billingStatus],['Open invoices',m.openInvoices]];
   if(sp)tiles.push(['Spent on account',money0(sp)],['Return',rv.total?(Math.round(rv.total/sp*10)/10+'× ('+money0(rv.total-sp)+')'):'—']);
   document.getElementById('ac-metrics').innerHTML=tiles.map(t=>'<div class="tile"><div class="n">'+((t[1]!=null&&t[1]!=='')?esc(String(t[1])):'—')+'</div><div class="l">'+t[0]+'</div></div>').join('')}
@@ -10623,7 +10875,7 @@ async function loadRaise(){if(!hasFirestore())return;try{const d=await firebase.
 function saveRaise(){if(hasFirestore())firebase.firestore().collection('settings').doc('raise').set(RAISE,{merge:true}).catch(e=>toast('Save failed — '+((e&&e.code)||'')))}
 function raiseAccounts(){return (CRMA||[]).filter(a=>a.board==='Fundraise')}
 function editRaiseTarget(){const t=prompt('Round target ($):',RAISE.target||'');if(t===null)return;RAISE.target=Number((''+t).replace(/[^0-9.]/g,''))||0;const r=prompt('Round name (e.g. Pre-seed, Seed):',RAISE.round||'');if(r!==null)RAISE.round=r.trim();saveRaise();renderCRM();refreshPulse()}
-function openAddInvestor(){openAddAcct();addAcctBoard='Fundraise';const h=document.querySelector('#sh-addacct h1');if(h)h.textContent='Add an investor'}
+// Investors are added with their own Quick Add sheet (openAddInvestor, Fundraising) — never the sales form.
 /* ================= FUNDRAISE SCREEN (its own tab) =================
    Investors still live in the finance-gated collection and outreach still
    runs through CRM campaigns; this screen is the home for the raise. */
@@ -11370,8 +11622,8 @@ function renderAccountView(host,ctx){const inRaise=ctx==='raise';
   const a=findAcct(acctId);if(!a){backToPipeline();return}
   const nm=displayName(a),col=acctColor(nm);
   const h1=document.getElementById(inRaise?'raise-h1':'crm-h1');if(h1){h1.textContent=nm;h1.style.display='none'}
-  document.getElementById(inRaise?'raise-sub':'crm-sub').innerHTML=inRaise?'<a onclick="backToRaise()" style="color:var(--wave);cursor:pointer;font-weight:600">← Back to Fundraising</a>':'<a onclick="backToPipeline()" style="color:var(--wave);cursor:pointer;font-weight:600">← Back to pipeline</a>';
-  const inv=a.board==='Fundraise';
+  document.getElementById(inRaise?'raise-sub':'crm-sub').innerHTML=inRaise?'<a onclick="backToRaise()" style="color:var(--wave);cursor:pointer;font-weight:600">'+(raiseSec==='investors'&&(raiseSub.investors||'pipeline')==='pipeline'?'‹ Back to Pipeline':'← Back to Fundraising')+'</a>':'<a onclick="backToPipeline()" style="color:var(--wave);cursor:pointer;font-weight:600">← Back to pipeline</a>';
+  const inv=a.board==='Fundraise';const salesLower=inv?'':acctSalesLowerHTML();
   host.innerHTML=
     '<div class="card acct-top">'
       +'<div class="row" style="align-items:flex-start;gap:12px">'
@@ -11382,14 +11634,14 @@ function renderAccountView(host,ctx){const inRaise=ctx==='raise';
           +'<div class="d" id="ac-subline" style="color:var(--muted);margin-top:4px"></div></div>'
         +'<button class="btn ghost" id="ac-email" style="width:auto;padding:8px 12px">✉️ Email</button>'
       +'</div>'
+      // Investors: one Log outreach action, kept apart from Email (which sends) and Share Data Room.
+      +(inv&&canEditRaise()?'<button class="btn inv-logbtn" onclick="openLogOutreach(acctId)">＋ Log outreach</button>':'')
       +'<div id="ac-owner-edit" style="display:none;margin-top:10px"><input class="field" id="ac-owner" style="margin:0" onchange="saveOwner(acctId);toggleOwnerEdit(false)" placeholder="Owner (e.g. Trevon)"></div>'
       +'<div id="ac-stage-pick" style="display:none;margin-top:12px"><div class="rolepick" id="ac-stage"></div><div class="d" id="ac-stage-exit" style="margin-top:8px;color:var(--muted)"></div><div id="ac-stage-guide"></div></div>'
     +'</div>'
     +'<div id="ac-archived-banner"></div>'
-    +'<div class="card" id="ac-meet"></div>'
-    +'<div class="card" id="ac-next"></div>'
-    +(inv?fundraiseEditorCard():'')
-    +'<div class="card"><div class="sec-head"><h2>Activity</h2><span id="ac-campaign-badge"></span></div><div class="d" style="margin:-6px 0 8px">Past meetings, notes and decisions</div><div id="ac-meetlog"></div><div id="ac-notes"></div>'
+    +(inv?'<div id="inv-flag"></div><div class="card" id="ac-next"></div><div class="card" id="ac-last"></div>':'<div class="card" id="ac-meet"></div><div class="card" id="ac-next"></div>')
+    +'<div class="card"><div class="sec-head"><h2>'+(inv?'Recent activity':'Activity')+'</h2><span id="ac-campaign-badge"></span></div><div class="d" style="margin:-6px 0 8px">'+(inv?'Logged outreach, past meetings and notes':'Past meetings, notes and decisions')+'</div>'+(inv?'<div id="ac-outlog"></div>':'')+'<div id="ac-meetlog"></div><div id="ac-notes"></div>'
       +'<details class="acct-compose"><summary>＋ Log a note or call</summary>'
         +'<textarea class="field" id="note-input" placeholder="Add a note, call or email summary…" onpaste="notePaste(event)" style="min-height:76px;resize:vertical;font-family:var(--font-b);margin-top:10px"></textarea>'
         +'<div class="row" style="gap:8px;align-items:center;margin-bottom:8px"><label class="flabel" for="note-spend" style="margin:0;white-space:nowrap">Money spent ($)</label><input class="field" id="note-spend" type="number" inputmode="decimal" min="0" placeholder="optional — travel, samples, demo kits" style="margin:0;flex:1"></div>'
@@ -11398,6 +11650,12 @@ function renderAccountView(host,ctx){const inRaise=ctx==='raise';
         +'<div class="d" style="margin-top:6px;font-size:12px">Attach a screenshot of an email you sent or got, or paste one straight into the note.</div>'
         +'<div class="note" style="margin-top:10px">Recording transcribes the call live in your browser into the note above — review, then Save.</div>'
       +'</details></div>'
+    // Investors: next meeting, then deeper details. Customer-only modules (deal, client
+    // dashboard, company dashboard, segment playbook, invoices) are never shown here.
+    +(inv?'<div class="card" id="ac-meet"></div>'+invLowerHTML(a):salesLower);
+  populateAccount(a);
+}
+function acctSalesLowerHTML(){return ''
     +'<details class="acct-sec"><summary>Deal details</summary><div class="acct-sec-b">'
       +'<div id="ac-deal-card"></div>'
       +'<div class="pulse-sub-h" style="margin-top:12px">Tags</div><div id="ac-tags" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px"></div>'
@@ -11408,12 +11666,10 @@ function renderAccountView(host,ctx){const inRaise=ctx==='raise';
     +'<details class="acct-sec"><summary>Contacts <span class="pill dim" id="ac-ccount"></span></summary><div class="acct-sec-b"><div id="ac-contacts"></div>'
       +'<div class="row" style="gap:6px;margin-top:9px"><input class="field" id="ac-c-name" placeholder="Name" style="margin:0;flex:1"><input class="field" id="ac-c-email" placeholder="Email" style="margin:0;flex:1"></div>'
       +'<button class="btn ghost" style="margin-top:9px" onclick="addContact(acctId)">＋ Add contact</button></div></details>'
-    +(inv||!NAV_ALLOWED.has('s-invoices')?'':'<details class="acct-sec"><summary>Invoices &amp; POs</summary><div class="acct-sec-b"><div id="ac-billing"></div></div></details>')
+    +(!NAV_ALLOWED.has('s-invoices')?'':'<details class="acct-sec"><summary>Invoices &amp; POs</summary><div class="acct-sec-b"><div id="ac-billing"></div></div></details>')
     +'<details class="acct-sec"><summary>Company dashboard</summary><div class="acct-sec-b"><div class="row" style="justify-content:flex-end;margin-bottom:6px"><a class="ro-hide" onclick="openMetrics(acctId)">Edit</a></div><div class="tiles" id="ac-metrics"></div><div class="note" style="margin-top:11px">Revenue counts software (ARR = MRR × 12) plus wholesale band sales. Money logged on activity notes shows here as spend.</div></div></details>'
-    +'<details class="acct-sec"><summary>How this segment buys</summary><div class="acct-sec-b"><div id="ac-playbook"></div></div></details>';
-  populateAccount(a);
-}
-function populateAccount(a){const id=a.id;
+    +'<details class="acct-sec"><summary>How this segment buys</summary><div class="acct-sec-b"><div id="ac-playbook"></div></div></details>'}
+function populateAccount(a){const id=a.id;if(!document.getElementById('ac-name'))return; // not on the account view (e.g. enrolled from Fundraising → Outreach)
   document.getElementById('ac-seg').textContent=a.board||'';
   document.getElementById('ac-name').textContent=displayName(a);
   const sub=document.getElementById('ac-subline');if(sub){const t=[a.location,a.email].filter(Boolean).join('  ·  ');sub.textContent=t;sub.style.display=t?'':'none'}
@@ -11424,14 +11680,14 @@ function populateAccount(a){const id=a.id;
   const rows=[['Contact',a.contact],['Title',a.title],['Company',a.company],['Email',a.email],['Phone',a.phone],['Location',a.location],['Website',a.website],['Source status',a.status]].filter(x=>x[1]);
   Object.keys(a.extra||{}).forEach(k=>rows.push([k,a.extra[k]]));
   document.getElementById('ac-body').innerHTML=rows.map(x=>'<div class="kv"><span>'+esc(x[0])+'</span><b>'+linkify(x[1])+'</b></div>').join('')||'<div class="d" style="color:var(--faint)">No further details yet.</div>';
-  const dash=document.getElementById('ac-dash');dash.textContent=a.dashboardUrl?'Open client dashboard ↗':'Link client dashboard';
-  dash.onclick=()=>{if(a.dashboardUrl){window.open(a.dashboardUrl,'_blank','noopener')}else{const u=prompt('Paste this client\'s Safewave dashboard link (temporary — the live device feed connects next):');if(u){updateAccount(id,{dashboardUrl:u});toast('✓ Dashboard linked');dash.textContent='Open client dashboard ↗'}}};
+  const dash=document.getElementById('ac-dash');if(dash){dash.textContent=a.dashboardUrl?'Open client dashboard ↗':'Link client dashboard';
+  dash.onclick=()=>{if(a.dashboardUrl){window.open(a.dashboardUrl,'_blank','noopener')}else{const u=prompt('Paste this client\'s Safewave dashboard link (temporary — the live device feed connects next):');if(u){updateAccount(id,{dashboardUrl:u});toast('✓ Dashboard linked');dash.textContent='Open client dashboard ↗'}}}}
   const eb=document.getElementById('ac-email');if(a.email){eb.style.display='';eb.onclick=openCompose}else{eb.style.display='none'}
   renderMetrics(a);renderContacts(a);renderCampaignBadge(a);renderDealCard(a);renderBillingCard(a);renderPlaybook(a);renderArchiveState(a);
   const ex=document.getElementById('ac-stage-exit');if(ex){const info=STAGE_INFO[a.stage||'New'];ex.innerHTML=(!inv&&info)?('<b style="color:var(--text)">To be here:</b> '+esc(info.exit)+(info.p?' · '+info.p+'% win probability':'')):''}
   const sb=document.getElementById('ac-stage-btn');if(sb)sb.textContent=curStg+' ▾';
   const ol=document.getElementById('ac-owner-lbl');if(ol)ol.textContent=(a.owner&&a.owner!=='Unassigned')?a.owner:'Unassigned';
-  const ds=document.getElementById('ac-desc');if(ds){ds.textContent=a.description||'';ds.classList.toggle('empty',!a.description);if(!a.description)ds.textContent='Add a one-line description of this account';}
+  const ds=document.getElementById('ac-desc');if(ds){ds.textContent=acctDescText(a);ds.classList.toggle('empty',!a.description)}
   const cc=document.getElementById('ac-ccount');if(cc){const n=(a.contacts||[]).length;cc.textContent=n?String(n):'';cc.style.display=n?'':'none'}
   const sg=document.getElementById('ac-stage-guide');if(sg)sg.innerHTML=inv?'':'<div class="stage-guide">'+STAGES.map(st=>{const i=STAGE_INFO[st]||{};return '<div class="'+(st===curStg?'on':'')+'"><b>'+esc(st)+'</b>'+(i.exit?' — '+esc(i.exit):'')+'</div>'}).join('')+'</div>';
   renderNextStepCard(a);renderAcctMeeting(a);
@@ -11818,10 +12074,12 @@ function calGridHTML(vis){if(!calAnchor)calAnchor=calTodayMs();const a=new Date(
   return h}
 function toggleStagePick(){const el=document.getElementById('ac-stage-pick');if(el)el.style.display=el.style.display==='none'?'':'none'}
 function toggleOwnerEdit(on){if(isObserver())return;const el=document.getElementById('ac-owner-edit');if(!el)return;const show=on===undefined?el.style.display==='none':on;el.style.display=show?'':'none';if(show){const i=document.getElementById('ac-owner');if(i)i.focus()}}
+// Investors use the one-line description as "why this fund fits".
+function acctDescText(a){const inv=a&&a.board==='Fundraise';return a&&a.description?(inv?'Fit: ':'')+a.description:(inv?'Add why this fund fits (one line)':'Add a one-line description of this account')}
 function editAcctDesc(){if(isObserver())return;const a=findAcct(acctId);if(!a)return;const el=document.getElementById('ac-desc');if(!el||el.querySelector('textarea'))return;
-  el.innerHTML='<textarea class="field" id="ac-desc-in" style="margin:6px 0 0;min-height:54px;resize:vertical;font-family:var(--font-b)" placeholder="e.g. Enterprise pilot for accessible alerts."></textarea>';
+  el.innerHTML='<textarea class="field" id="ac-desc-in" style="margin:6px 0 0;min-height:54px;resize:vertical;font-family:var(--font-b)" placeholder="'+(a.board==='Fundraise'?'Why this fund fits, e.g. early industrial supply chain':'e.g. Enterprise pilot for accessible alerts.')+'"></textarea>';
   const t=document.getElementById('ac-desc-in');t.value=a.description||'';t.focus();
-  t.onblur=()=>{const v=t.value.trim();updateAccount(acctId,{description:v});el.textContent=v||'Add a one-line description of this account';el.classList.toggle('empty',!v)};
+  t.onblur=()=>{const v=t.value.trim();updateAccount(acctId,{description:v});el.textContent=acctDescText(findAcct(acctId));el.classList.toggle('empty',!v)};
   t.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();t.blur()}}}
 /* ---- Next step: one clear action, with who and when ---- */
 let acNextEdit=false;
@@ -11829,8 +12087,8 @@ function renderNextStepCard(a){const el=document.getElementById('ac-next');if(!e
   const d=a.dueAt?new Date(String(a.dueAt).slice(0,10)+'T12:00:00'):null;const late=d&&d<new Date(new Date().toDateString());
   if(acNextEdit||!a.nextStep){if(ro){el.innerHTML='<div class="sec-head"><h2>Next step</h2></div><div class="d" style="color:var(--faint)">No next step yet.</div>';return}
     el.innerHTML='<div class="sec-head"><h2>Next step</h2>'+(a.nextStep?'<a onclick="acNextEdit=false;renderNextStepCard(findAcct(acctId))">Cancel</a>':'')+'</div>'
-      +'<input class="field" id="ac-nextstep" placeholder="e.g. Send pilot recap, book a demo" style="margin:0 0 8px">'
-      +'<div class="row" style="gap:8px;flex-wrap:wrap"><select class="field" id="ac-next-who" style="margin:0;flex:1 1 140px">'+assigneeOptions(who||(CURRENT_USER&&CURRENT_USER.name)||'')+'</select><input class="field" id="ac-due" type="date" style="margin:0;flex:1 1 140px"></div>'
+      +'<input class="field" id="ac-nextstep" placeholder="'+(a.board==='Fundraise'?'e.g. Follow up on deck submission':'e.g. Send pilot recap, book a demo')+'" style="margin:0 0 8px">'
+      +'<div class="row" style="gap:8px;flex-wrap:wrap"><select class="field" id="ac-next-who" style="margin:0;flex:1 1 140px">'+assigneeOptionsWith(who||(CURRENT_USER&&CURRENT_USER.name)||'')+'</select><input class="field" id="ac-due" type="date" style="margin:0;flex:1 1 140px"></div>'
       +'<button class="btn" style="margin-top:8px" onclick="saveNextStep()">Save next step</button>'
       +'<div class="d" style="margin-top:6px">It lands in that person’s My Work on the due date.</div>';
     document.getElementById('ac-nextstep').value=a.nextStep||'';document.getElementById('ac-due').value=a.dueAt?String(a.dueAt).slice(0,10):'';return}
@@ -11843,7 +12101,7 @@ function doneNextStep(){const a=findAcct(acctId);if(!a||!a.nextStep)return;const
 function renderTags(a){document.getElementById('ac-tags').innerHTML=(a.tags||[]).length?(a.tags||[]).map(t=>'<span class="pill wave" style="cursor:pointer" onclick="rmTag(\''+a.id+'\',decodeURIComponent(\''+encodeURIComponent(t)+'\'))">'+esc(t)+' ✕</span>').join(' '):'<span class="d" style="color:var(--faint)">No tags yet</span>'}
 function addTag(id){const inp=document.getElementById('ac-tag-input');const t=inp.value.trim();if(!t)return;const a=findAcct(id);const tags=(a.tags||[]).slice();if(!tags.includes(t))tags.push(t);updateAccount(id,{tags:tags});inp.value='';renderTags(a);renderCrmMain()}
 function rmTag(id,t){const a=findAcct(id);const tags=(a.tags||[]).filter(x=>x!==t);updateAccount(id,{tags:tags});renderTags(a);renderCrmMain()}
-function renderNotes(a){const notes=(a.notes||[]);document.getElementById('ac-notes').innerHTML=notes.length?notes.map(n=>'<div class="note" style="margin-top:8px;white-space:pre-wrap"><div class="meta">'+esc([n.user,n.at].filter(Boolean).join(' · '))+(Number(n.spend)?' · <b style="color:var(--amber)">'+money0(n.spend)+' spent</b>':'')+'</div>'+esc(n.text||'')+noteFilesHTML(n.files)+'</div>').join(''):'<div class="d" style="color:var(--faint)">No activity yet — add a note or record a call.</div>'}
+function renderNotes(a){const notes=(a.notes||[]);document.getElementById('ac-notes').innerHTML=(!notes.length&&a.board==='Fundraise'&&(a.outreach||[]).length)?'':notes.length?notes.map(n=>'<div class="note" style="margin-top:8px;white-space:pre-wrap"><div class="meta">'+esc([n.user,n.at].filter(Boolean).join(' · '))+(Number(n.spend)?' · <b style="color:var(--amber)">'+money0(n.spend)+' spent</b>':'')+'</div>'+esc(n.text||'')+noteFilesHTML(n.files)+'</div>').join(''):'<div class="d" style="color:var(--faint)">No activity yet — add a note or record a call.</div>'}
 async function addNote(id){const inp=document.getElementById('note-input');const sEl=document.getElementById('note-spend');const spend=Math.max(0,Number(sEl&&sEl.value)||0);let t=inp.value.trim();if(!t&&!spend&&!noteFiles.length)return;if(!t)t=noteFiles.length?'📎 Attachment':'Spend logged';const a=findAcct(id);const notes=(a.notes||[]).slice();const n={user:(CURRENT_USER&&CURRENT_USER.name)||'you',at:new Date().toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric'}),text:t};if(spend)n.spend=spend;if(noteFiles.length){const up=await noteUpload(id);if(up===null)return;n.files=up}notes.unshift(n);updateAccount(id,{notes:notes});inp.value='';if(sEl)sEl.value='';renderNotes(a);renderMetrics(a);renderCrmMain();toast(spend?'✓ Note + '+money0(spend)+' spend logged':'✓ Note logged')}
 /* Note attachments (email screenshots, PDFs): uploaded to Storage under
    crm/<account>/…; the note keeps the links. */
