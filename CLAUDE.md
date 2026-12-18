@@ -189,6 +189,20 @@ others' captions). **Meeting notes:** each person saves their OWN finished capti
   many attendees) show on the account and each attendee's Home (Upcoming meetings);
   Save recap logs to Activity and sets the next step. `.rolepick[data-multi]`
   groups are multi-select.
+- **Playbooks** (Resources → Playbooks, `s-pb`): internal PDFs in `playbooks/{id}`
+  (title, category, owner, `access` everyone|leadership, append-only `versions`,
+  `currentId`, `linkQR` = the Quarterly Operating Playbook). Decision group uploads.
+  Storage `playbooks/<doc>/<ver>/` is never client-readable: Open/Download call
+  `playbookLink` (re-checks access, 2-min ticket in `playbook_tickets`) → `playbookFile`.
+  Never commit the PDFs (public repo).
+- **Quarterly Reviews** (Operations → Quarterly Reviews, `s-qr`): `qr_cycles/{id}`
+  (period, status preparation→collecting→review→finalized→archived, checkpoints,
+  `meetings.{exec,board,investor}.id` = Calendar `meetings` ids via `openMeeting`'s
+  `onSave`), `reports/{dept}` (playbook template; owners edit their own while open;
+  leadership-only reports readable by leadership + owner), `decisions/` (minutes,
+  votes, materials — decision group only). KPIs: `qr_kpis/{id}` + `entries/` (missing =
+  null/not tracked, no status without target + actual). Objectives, follow-ups and
+  "submit your report" reminders are `actions` docs tagged `qrCycle`/`qrKind` (My Work).
 - **Data is Firestore.** Collections include: `users`, `crm_accounts`, `tickets`,
   `campaigns`, `build_tasks`, `build_projects`, `inventory`, `fulfillments`,
   `bands`, `returns`, `orders` (server-write only), `purchase_orders` (supplier POs),

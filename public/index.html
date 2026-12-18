@@ -1317,6 +1317,38 @@ details.qa-opt{margin:4px 0 0}
 .drs-preview{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)}
 .drv-hist{margin-top:14px}.drv-hist>summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);list-style:none}.drv-hist>summary::-webkit-details-marker{display:none}
 .drv-hist>summary span:first-child::before{content:'▸ ';color:var(--wave)}.drv-hist[open]>summary span:first-child::before{content:'▾ '}
+/* ================= PLAYBOOKS + QUARTERLY REVIEWS ================= */
+.pb-card{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.pb-card>.grow{flex:1 1 180px}
+.pb-ico{flex:none;width:38px;height:46px;border-radius:7px;border:1px solid var(--line);background:var(--surface-2);color:var(--wave);font:700 9.5px var(--font-m);letter-spacing:.06em;display:flex;align-items:flex-end;justify-content:center;padding-bottom:7px}
+.pb-meta{margin-top:5px;color:var(--faint);font-size:11.5px}
+.pb-view{width:auto;flex:none;padding:8px 12px;font-size:13px}
+@media(max-width:520px){.pb-view{flex:1 1 100%}}
+.qr-top{display:flex;gap:10px;align-items:center;margin-bottom:10px}.qr-sel{margin:0;flex:1;max-width:360px;font-weight:700}
+.qr-steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.qr-steps span{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:99px;background:var(--surface);color:var(--faint);border:1px solid var(--line)}
+.qr-steps span.on{color:var(--wave);border-color:var(--wave);background:var(--wave-dim)}.qr-steps span.done{color:var(--good)}
+.qr-meets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.qr-meet{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;cursor:pointer;min-width:0;box-shadow:var(--shadow)}
+.qr-meet:focus-visible,.qr-row:focus-visible{outline:2px solid var(--wave);outline-offset:1px}
+.qr-mlabel{font-size:12px;font-weight:700;color:var(--muted);line-height:1.25}
+.qr-mdate{font:700 18px var(--font-d);margin:4px 0 6px;letter-spacing:-.01em}
+.qr-meet .pill{white-space:normal;line-height:1.25}
+@media(max-width:420px){.qr-meet{padding:10px 9px}.qr-mdate{font-size:16px}}
+.qr-list{padding:2px 14px}
+.qr-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.qr-list>.qr-row:first-child,.card>.qr-row:first-child{border-top:0}
+.qr-mine{padding-bottom:4px;margin-bottom:12px}
+.qr-pblink{margin:16px 0 6px;font-size:14.5px}
+.qr-backbar{margin:0 0 4px}.qr-backbar:empty{display:none}
+.qr-back{background:none;border:0;padding:6px 0;color:var(--wave);font:600 14px var(--font-b);cursor:pointer}
+.qr-links{display:flex;gap:18px;justify-content:flex-end;font-size:13px;margin:0 0 14px}
+.qr-kgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.qr-kgrid span{display:block;font-size:10.5px;color:var(--faint);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.qr-kgrid b{display:block;font-size:13px;font-weight:600;overflow-wrap:anywhere}.qr-kgrid i{display:block;font-style:normal;color:var(--faint);font-weight:500;font-size:11.5px}
+@media(max-width:420px){.qr-kgrid{grid-template-columns:1fr 1fr}.qr-kgrid>div:first-child{grid-column:1/-1}}
+.qr-ta{min-height:70px;resize:vertical;font-family:var(--font-b)}
+.qr-read{white-space:pre-wrap;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--hair);margin-bottom:10px;overflow-wrap:anywhere}
+.qr-mini{width:auto;padding:6px 12px;font-size:12.5px}
+.pill.qr-off{background:var(--amber);color:var(--surface)}
 </style>
 </head>
 <body>
@@ -1640,10 +1672,28 @@ details.qa-opt{margin:4px 0 0}
       <div id="fbx-list"></div>
     </main>
 
+    <!-- QUARTERLY REVIEWS · Operations: the active review cycle (reports, KPIs, meetings, follow-through) -->
+    <main class="screen" id="s-qr">
+      <div class="qr-backbar" id="qr-eyebrow"></div>
+      <h1 id="qr-h">Quarterly Reviews</h1>
+      <p class="sub" id="qr-sub"></p>
+      <div id="qr-body"></div>
+    </main>
+
+    <!-- PLAYBOOKS · Resources: internal operating documents (PDFs, versioned, access-levelled) -->
+    <main class="screen" id="s-pb">
+      <p class="eyebrow">Resources</p>
+      <h1>Playbooks</h1>
+      <p class="sub">How the company runs: the current copy of each operating document, with earlier versions kept.</p>
+      <div id="pb-body"></div>
+    </main>
+
   </div>
 </div>
 
 <!-- ================= SHEETS ================= -->
+<div class="sheet" id="sh-pb" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="pb-sheet"></div></div>
+<div class="sheet" id="sh-qr" onclick="if(event.target===this)closeSheets()"><div class="sheet-body" id="qr-sheet"></div></div>
 <div class="sheet" id="sh-edit" onclick="if(event.target===this)closeSheets()">
   <div class="sheet-body">
     <div class="grab"></div>
@@ -2529,6 +2579,8 @@ const NAV_ITEMS = [
   {id:'s-vault',   label:'Vault',    roles:['admin','manager'],          svg:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'},
   {id:'s-know',    label:'Knowledge',roles:['admin','manager','member'], svg:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/>'},
   {id:'s-guides',  label:'Guides',   roles:['admin','manager','member'], svg:'<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20"/><path d="M9 7h7M9 11h5"/>'},
+  {id:'s-pb',      label:'Playbooks',roles:['admin','manager','member'], svg:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h5"/>'},
+  {id:'s-qr',      label:'Quarterly Reviews',roles:['admin','manager','member'], svg:ICON_CAL},
 ];
 
 /* ================= STOCK · INVENTORY & FULFILLMENT ================= */
@@ -6338,6 +6390,8 @@ const NAV_FIND=[
   ['s-field',/\bfield( monitor)?\b/],
   ['s-feedback',/\bfeedback\b/],
   ['s-chat',/\b(messages|chat|channels?)\b/],
+  ['s-pb',/\b(playbooks?|operating playbook)\b/],
+  ['s-qr',/\b(quarterly reviews?|review cycles?|board meeting|kpi scorecard)\b/],
   ['s-guides',/\bguides?\b/],
   ['s-know',/\b(assistant|knowledge|copilot)\b/],
   ['s-users',/\b(users|team roster|roles?|invite)\b/],
@@ -7319,7 +7373,7 @@ function financeAllowed(u){u=u||CURRENT_USER;if(!u)return false;const em=(u.emai
    and the super admin are unaffected and still see everything. Members with no
    dept (Google sign-ups, legacy accounts) keep the classic member nav. */
 const DEPTS=['ops','sales','tech'];
-const DEPT_COMMON=['s-pulse','s-calendar','s-chat','s-know','s-guides','s-feedback']; // everyone gets these
+const DEPT_COMMON=['s-pulse','s-calendar','s-chat','s-know','s-guides','s-feedback','s-pb','s-qr']; // everyone gets these
 const DEPT_TABS={ops:['s-stock','s-support','s-invoices'], sales:['s-crm','s-stock','s-invoices'], tech:['s-support','s-build','s-qc']};
 function deptLabel(d){return {ops:'Ops',sales:'Sales',tech:'Tech'}[d]||''}
 function navAllowedIds(user){
@@ -7342,10 +7396,11 @@ const NAV_GROUPS=[
            {k:'accounts',l:'Accounts',page:'s-crm',go:()=>{crmTab='pipeline';acctId=null;crmDrill=null;crmView='list'},on:()=>crmTab==='pipeline'&&!crmDrill&&crmView!=='hub'},
            {k:'invoices',l:'Invoices & POs',page:'s-invoices'}]},
   {id:'support',   label:'Support',    pages:['s-support'], svg:'<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/>'},
-  {id:'operations',label:'Operations', pages:['s-stock'], svg:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".55"/>',
+  {id:'operations',label:'Operations', pages:['s-stock','s-qr'], svg:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".55"/>',
     pills:[{k:'orders',l:'Orders',page:'s-stock',go:()=>{if(STOCK_ORDER_TABS.indexOf(stockTab)<0)stockTab='fulfill'},on:()=>STOCK_ORDER_TABS.indexOf(stockTab)>=0},
            {k:'inventory',l:'Inventory',page:'s-stock',go:()=>{stockTab='inventory'},on:()=>stockTab==='inventory'},
-           {k:'forecast',l:'Stock Forecast',page:'s-stock',go:()=>{stockTab='forecast'},on:()=>stockTab==='forecast'}]},
+           {k:'forecast',l:'Stock Forecast',page:'s-stock',go:()=>{stockTab='forecast'},on:()=>stockTab==='forecast'},
+           {k:'qr',l:'Quarterly Reviews',page:'s-qr',go:()=>{qrView='home'}}]},
   {id:'product',   label:'Product & Quality', pages:['s-build','s-qc','s-field','s-feedback'], svg:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
     pills:[{k:'priorities',l:'Priorities',page:'s-build',go:()=>{buildTab='focus';buildProj=null},on:()=>buildTab==='focus'},
            {k:'projects',l:'Projects',page:'s-build',go:()=>{buildTab='projects';buildProj=null},on:()=>buildTab==='projects'},
@@ -7353,12 +7408,12 @@ const NAV_GROUPS=[
            {k:'qc',l:'Release Checks',page:'s-qc'},{k:'field',l:'Field Testing',page:'s-field'},{k:'feedback',l:'Feedback',page:'s-feedback'}]},
   {id:'raise',     label:'Fundraising',pages:['s-raise'], svg:'<path d="M12 2v20M17 5.5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'},
   {id:'finance',   label:'Finance',    pages:['s-finance'], svg:'<path d="M5 20v-6M10 20V9M15 20v-9M20 20V4"/>'},
-  {id:'resources', label:'Resources',  pages:['s-guides','s-know'], svg:'<path d="M2 5.5C4.5 4 8 4 11 5.5v14C8 18 4.5 18 2 19.5zM22 5.5C19.5 4 16 4 13 5.5v14c3-1.5 6.5-1.5 9 0z"/>'},
+  {id:'resources', label:'Resources',  pages:['s-guides','s-know','s-pb'], svg:'<path d="M2 5.5C4.5 4 8 4 11 5.5v14C8 18 4.5 18 2 19.5zM22 5.5C19.5 4 16 4 13 5.5v14c3-1.5 6.5-1.5 9 0z"/>'},
   {id:'settings',  label:'Settings',   pages:['s-users','s-comply','s-vault'], svg:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'},
 ];
 const STOCK_ORDER_TABS=['fulfill','orders','map','returns'];
 const PAGE_LABEL={'s-raise':'Fundraising','s-crm':'Pipeline','s-support':'Support','s-invoices':'Invoices & POs','s-stock':'Orders','s-build':'Priorities','s-qc':'Release Checks','s-field':'Field Testing','s-feedback':'Feedback',
-  's-finance':'Finance','s-calendar':'Calendar','s-guides':'Guides','s-know':'Knowledge','s-users':'Users','s-comply':'Compliance','s-vault':'Vault'};
+  's-finance':'Finance','s-calendar':'Calendar','s-guides':'Guides','s-know':'Knowledge','s-pb':'Playbooks','s-qr':'Quarterly Reviews','s-users':'Users','s-comply':'Compliance','s-vault':'Vault'};
 let NAV_ALLOWED=new Set(['s-pulse']), NAV_LAST={};
 function navGroupOf(id){return NAV_GROUPS.find(g=>g.pages.indexOf(id)>=0)||null}
 function navPages(g){return g.pages.filter(p=>NAV_ALLOWED.has(p))}
@@ -7432,6 +7487,7 @@ function goto(id,btn){
   // 's-guides:<id>' opens one guide (notification links and #guide= deep links).
   if(typeof id==='string'&&id.indexOf('s-guides:')===0){if(!guideLeaveOk())return;guideOpenId=id.slice(9);guideMode='read';guideVersionView=null;guideDirty=false;id='s-guides'}
   else if(id==='s-guides'&&btn&&guideMode!=='edit'){guideOpenId=null;guideMode='read'}
+  if(typeof id==='string'&&/^s-(qr|pb):/.test(id)){qrDeep(id);return}
   if(typeof id==='string'&&id.indexOf('s-calendar:meet:')===0){const mid=id.slice(16);goto('s-calendar');setTimeout(()=>openMeetView(mid),80);return}
   if(typeof id==='string'&&id.indexOf('s-support:')===0){const tid=id.slice(10);goto('s-support');setTimeout(()=>openTicket(tid),60);return}
   if(typeof id==='string'&&/^s-(chat|build|crm|raise|stock|feedback|invoices):/.test(id)){deepOpen(id);return}
@@ -7458,6 +7514,8 @@ function goto(id,btn){
   if(id==='s-know')renderAgent();
   if(id==='s-guides')renderGuides();
   if(id==='s-invoices')renderInvoices();
+  if(id==='s-pb')renderPlaybooks();
+  if(id==='s-qr')renderQR();
 }
 /* Notification deep links: 's-<screen>:<what>[:<id>]' lands on the exact
    record the alert is about, not just its screen. If the record is gone (or
@@ -8081,6 +8139,698 @@ window.addEventListener('load',()=>{
     document.getElementById('login-foot').after(pv);
   }
 });
+
+/* ================= PLAYBOOKS (Resources → Playbooks) =================
+   Internal operating documents (PDFs): title, category, owner and an access
+   level — Everyone, or Leadership only (the decision group, super admins and
+   the observer, as canSeeRaise() in firestore.rules). The decision group
+   uploads; every version is kept (append-only `versions`) and `currentId`
+   marks the live one. Files sit under Storage playbooks/<doc>/<version>/,
+   which no client can read: Open/Download ask playbookLink for a two-minute
+   link that re-checks access server-side, so a restricted file is never
+   reachable by a direct link. Seeded by uploading — never committed here. */
+let PB={}, pbUnsub=null, pbMode='', pbLoaded=false, pbViewId=null, pbForm=null, pbBusy=false, PB_LOCAL_URLS={};
+const PB_CATS=['Company governance','Operations','Finance','Sales & enterprise','Engineering','Support','People','Other'];
+const PB_ACCESS={everyone:'Everyone',leadership:'Leadership only'};
+function pbCanEdit(){return financeAllowed()&&!isObserver()}
+function pbCanSeeAll(){return financeView()}
+function pbCol(){return firebase.firestore().collection('playbooks')}
+function pbMe(){return (CURRENT_USER&&CURRENT_USER.name)||''}
+function subscribePlaybooks(){
+  if(!hasFirestore()){pbLoaded=true;return}
+  const mode=pbCanSeeAll()?'all':'open';if(pbUnsub&&pbMode===mode)return;
+  if(pbUnsub){try{pbUnsub()}catch(e){}pbUnsub=null}pbMode=mode;
+  const q=mode==='all'?pbCol():pbCol().where('access','==','everyone');
+  try{pbUnsub=q.onSnapshot(qs=>{PB={};qs.forEach(d=>PB[d.id]=Object.assign({id:d.id},d.data()));pbLoaded=true;pbRefresh()},()=>{pbLoaded=true;pbRefresh()})}catch(e){pbLoaded=true}}
+function pbRefresh(){const s=document.getElementById('s-pb');if(s&&s.classList.contains('on'))renderPlaybookList();
+  const sh=document.getElementById('sh-pb');if(sh&&sh.classList.contains('on')&&!pbForm)renderPbSheet();
+  const q=document.getElementById('s-qr');if(q&&q.classList.contains('on')&&qrView==='home')renderQR()}
+function pbMs(x){const n=Date.parse(x||'');return isNaN(n)?0:n}
+function pbDate(x){const n=pbMs(x);return n?new Date(n).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'—'}
+function pbVersions(p){return (p.versions||[]).slice().sort((a,b)=>pbMs(b.at)-pbMs(a.at))}
+function pbCurrent(p){const vs=p.versions||[];return vs.find(v=>v.id===p.currentId)||pbVersions(p)[0]||null}
+function pbVerLabel(v){return v?(v.label||pbDate(v.at)):'—'}
+function pbSize(n){return !n?'':n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+function pbAccessPill(p){return p.access==='everyone'?'<span class="pill dim">Everyone</span>':'<span class="pill wave">🔒 Leadership only</span>'}
+function renderPlaybooks(){const body=document.getElementById('pb-body');if(!body)return;subscribePlaybooks();
+  if(!document.getElementById('pb-q')){
+    body.innerHTML='<div class="row" style="gap:8px;margin-bottom:12px"><div class="searchbar" style="flex:1;margin:0"><svg viewBox="0 0 24 24" width="16" height="16" style="stroke:var(--faint);fill:none;stroke-width:2;stroke-linecap:round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg><input id="pb-q" type="search" placeholder="Search playbooks" aria-label="Search playbooks" oninput="renderPlaybookList()"></div>'
+      +'<span id="pb-addbtn"></span></div><div id="pb-list"></div>';}
+  document.getElementById('pb-addbtn').innerHTML=pbCanEdit()?'<button class="btn" style="width:auto;white-space:nowrap" onclick="pbNew()">＋ Upload</button>':'';
+  renderPlaybookList()}
+function renderPlaybookList(){const wrap=document.getElementById('pb-list');if(!wrap)return;
+  const q=((document.getElementById('pb-q')||{}).value||'').trim().toLowerCase();
+  let items=Object.values(PB).filter(p=>!p.archived&&(p.access==='everyone'||pbCanSeeAll())).sort((a,b)=>(a.title||'').localeCompare(b.title||''));
+  if(q)items=items.filter(p=>[p.title,p.category,p.ownerName,PB_ACCESS[p.access]].concat((p.versions||[]).map(v=>(v.name||'')+' '+(v.label||''))).join(' ').toLowerCase().includes(q));
+  wrap.innerHTML=!pbLoaded?'<div class="empty"><div class="d">Loading…</div></div>'
+    :items.length?items.map(p=>{const v=pbCurrent(p);
+      return '<div class="card tap pb-card" tabindex="0" onclick="openPlaybook('+ocjson(p.id)+')" onkeydown="if(event.key===\'Enter\')openPlaybook('+ocjson(p.id)+')">'
+        +'<div class="pb-ico" aria-hidden="true">PDF</div><div class="grow" style="min-width:0"><div class="t">'+esc(p.title||'Untitled')+'</div>'
+        +'<div class="d">'+esc(p.category||'Other')+' · '+(p.access==='everyone'?'Everyone':'🔒 Leadership only')+' · PDF</div>'
+        +'<div class="d pb-meta">Version: '+esc(pbVerLabel(v))+(p.ownerName?' · Owner: '+esc(p.ownerName):'')+'</div></div>'
+        +(v?'<button class="btn ghost pb-view" onclick="event.stopPropagation();pbOpenFile('+ocjson(p.id)+',\'\',false)">View PDF ›</button>':'')+'</div>'}).join('')
+    :'<div class="empty"><div class="d">'+(q?'No playbook matches that.':pbCanEdit()?'No playbooks yet. Upload the first one — a PDF, with who owns it and who may read it.':'No playbooks yet.')+'</div></div>'}
+function openPlaybook(id){pbViewId=id;pbForm=null;renderPbSheet();closeSheets();openSheet('sh-pb')}
+function renderPbSheet(){const el=document.getElementById('pb-sheet');if(!el)return;
+  if(pbForm){renderPbForm();return}
+  const p=PB[pbViewId];
+  if(!p){el.innerHTML='<div class="grab"></div><div class="empty"><div class="t">Not available</div><div class="d">This document doesn’t exist, or it’s limited to leadership.</div></div>';return}
+  const ed=pbCanEdit(),cur=pbCurrent(p),vs=pbVersions(p);
+  let h='<div class="grab"></div><div class="drv-crumb">Playbooks · '+esc(p.category||'Other')+'</div><div class="drv-title">'+esc(p.title||'Untitled')+'</div>'
+    +'<div class="dr-meta">'+pbAccessPill(p)+'<span class="pill dim">PDF</span>'+(p.linkQR?'<span class="pill dim">Linked from Quarterly Reviews</span>':'')+'</div>';
+  if(cur)h+='<div class="row" style="gap:8px;margin:14px 0 4px;flex-wrap:wrap"><button class="btn" style="flex:2 1 160px" onclick="pbOpenFile('+ocjson(p.id)+',\'\',false)">View PDF</button><button class="btn ghost" style="flex:1 1 110px" onclick="pbOpenFile('+ocjson(p.id)+',\'\',true)">Download</button></div><div id="pb-ready"></div>';
+  else h+='<div class="note" style="margin-top:12px">No file uploaded yet.</div>';
+  h+='<div class="drv-sec">Document details</div><div class="card" style="padding:4px 14px">'
+    +'<div class="kv"><span>Owner</span><b>'+esc(p.ownerName||'—')+'</b></div>'
+    +'<div class="kv"><span>Last updated</span><b>'+esc(pbDate(p.updatedAt))+(p.updatedBy?' · '+esc(p.updatedBy):'')+'</b></div>'
+    +'<div class="kv"><span>Current version</span><b>'+esc(pbVerLabel(cur))+'</b></div>'
+    +'<div class="kv"><span>Access level</span><b>'+esc(PB_ACCESS[p.access]||'Leadership only')+'</b></div>'
+    +'<div class="kv" style="border-bottom:0"><span>Category</span><b>'+esc(p.category||'Other')+'</b></div></div>';
+  h+='<div class="drv-sec">Version history ('+vs.length+')</div>'+vs.map(v=>{const isCur=cur&&v.id===cur.id;
+    return '<div class="drv-file"><div class="row" style="gap:8px;align-items:flex-start"><div class="grow" style="min-width:0"><span class="drv-fname" style="color:var(--text)">'+esc(pbVerLabel(v))+'</span>'
+      +'<div class="drv-fmeta">'+esc(v.name||'')+(v.size?' · '+esc(pbSize(v.size)):'')+' · '+esc(pbDate(v.at))+(v.by?' · '+esc(v.by):'')+'</div></div>'+(isCur?'<span class="pill good">Current</span>':'')+'</div>'
+      +'<div class="drv-acts"><button class="drv-act" onclick="pbOpenFile('+ocjson(p.id)+','+ocjson(v.id)+',false)">Open</button><button class="drv-act" onclick="pbOpenFile('+ocjson(p.id)+','+ocjson(v.id)+',true)">Download</button>'
+      +(ed&&!isCur?'<button class="drv-act" onclick="pbMakeCurrent('+ocjson(v.id)+')">Make current</button>':'')+'</div></div>'}).join('');
+  if(ed)h+='<div class="row" style="gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn" style="flex:1 1 150px" onclick="pbForm={mode:\'version\'};renderPbSheet()">Upload new version</button><button class="btn ghost" style="flex:1 1 120px" onclick="pbForm={mode:\'edit\'};renderPbSheet()">Edit details</button></div>';
+  h+='<div class="note" style="margin-top:14px">'+(p.access==='everyone'?'Everyone signed in can open this document.':'Only leadership can open this document — it isn’t listed for anyone else, and its links work only for them.')+' Links last two minutes; share the document by its name, not a link.</div>';
+  el.innerHTML=h}
+function pbNew(){if(!pbCanEdit())return;pbViewId=null;pbForm={mode:'new'};renderPbForm();closeSheets();openSheet('sh-pb')}
+function renderPbForm(){const el=document.getElementById('pb-sheet');const f=pbForm;const p=f.mode==='new'?{}:(PB[pbViewId]||{});
+  const opt=(arr,sel)=>arr.map(c=>'<option'+(c===sel?' selected':'')+'>'+esc(c)+'</option>').join('');
+  const today=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  let h='<div class="grab"></div><span class="pill wave">PLAYBOOK</span><h1 style="font-size:20px;margin:11px 0 10px">'+(f.mode==='new'?'Upload a playbook':f.mode==='version'?'Upload a new version':'Edit details')+'</h1>';
+  if(f.mode!=='edit')h+='<label class="flabel" for="pb-file">PDF file</label><input class="field" id="pb-file" type="file" accept="application/pdf,.pdf">'
+    +'<label class="flabel" for="pb-label">Version label</label><input class="field" id="pb-label" value="'+esc(today)+'" placeholder="e.g. Dec 13, 2026">';
+  if(f.mode!=='version'){
+    h+='<label class="flabel" for="pb-title">Title</label><input class="field" id="pb-title" value="'+esc(p.title||'')+'" placeholder="e.g. 2027 Quarterly Operating Playbook">'
+      +'<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 150px"><label class="flabel" for="pb-cat">Category</label><select class="field" id="pb-cat">'+opt(PB_CATS,p.category||PB_CATS[0])+'</select></div>'
+      +'<div style="flex:1 1 150px"><label class="flabel" for="pb-owner">Owner</label><select class="field" id="pb-owner">'+assigneeOptions(p.ownerName||pbMe())+'</select></div></div>'
+      +'<label class="flabel">Who can open it</label><div class="rolepick" id="pb-access" style="margin:0 0 12px">'
+      +['leadership','everyone'].map(a=>'<button type="button" data-v="'+a+'" class="'+((p.access||'leadership')===a?'on':'')+'">'+PB_ACCESS[a]+'</button>').join('')+'</div>'
+      +'<div class="mt-checks"><label><input type="checkbox" id="pb-qr"'+(p.linkQR?' checked':'')+'> <span>This is the Quarterly Operating Playbook <span class="d">— Operations → Quarterly Reviews links here</span></span></label></div>';}
+  else h+='<div class="mt-checks"><label><input type="checkbox" id="pb-cur" checked> <span>Make it the current version <span class="d">— earlier versions stay in the history</span></span></label></div>';
+  h+='<button class="btn" id="pb-save" onclick="pbSave()"'+(pbBusy?' disabled':'')+'>'+(pbBusy?'Saving…':f.mode==='edit'?'Save':'Upload')+'</button>'
+    +'<button class="btn ghost" style="margin-top:8px" onclick="if(pbViewId){pbForm=null;renderPbSheet()}else closeSheets()">Cancel</button>';
+  el.innerHTML=h}
+async function pbSave(){if(!pbCanEdit()||pbBusy)return;const f=pbForm;if(!f)return;const v=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
+  const now=new Date().toISOString(),me=pbMe();let file=null;
+  if(f.mode!=='edit'){const inp=document.getElementById('pb-file');file=inp&&inp.files&&inp.files[0];
+    if(!file){toast('Choose the PDF to upload');return}
+    if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf'){toast('Playbooks are PDFs — export it as a PDF first');return}
+    if(file.size>50*1024*1024){toast('That PDF is over 50 MB — compress it first');return}}
+  let meta=null;
+  if(f.mode!=='version'){const acc=(document.querySelector('#pb-access button.on')||{}).dataset;
+    meta={title:v('pb-title'),category:v('pb-cat')||'Other',ownerName:v('pb-owner'),access:(acc&&acc.v)||'leadership',linkQR:!!(document.getElementById('pb-qr')||{}).checked};
+    if(!meta.title){toast('Give it a title');return}}
+  const id=f.mode==='new'?('pb'+Date.now().toString(36)):pbViewId;const prev=PB[id];
+  const label=v('pb-label')||new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),makeCur=!!(document.getElementById('pb-cur')||{}).checked;
+  pbBusy=true;renderPbForm();
+  try{let ver=null;
+    if(file){const vid='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const safe=file.name.replace(/[^A-Za-z0-9._-]+/g,'_').slice(-80)||'document.pdf';
+      const path='playbooks/'+id+'/'+vid+'/'+safe;
+      if(hasFirestore())await firebase.storage().ref(path).put(file,{contentType:'application/pdf'});else PB_LOCAL_URLS[vid]=URL.createObjectURL(file);
+      ver={id:vid,name:file.name,path:path,size:file.size,label:label,at:now,by:me,byUid:(CURRENT_USER&&CURRENT_USER.uid)||''}}
+    let rec;
+    if(f.mode==='new')rec=Object.assign({},meta,{versions:[ver],currentId:ver.id,createdAt:now,createdBy:me,updatedAt:now,updatedBy:me});
+    else if(f.mode==='version')rec={currentId:makeCur||!prev.currentId?ver.id:prev.currentId,updatedAt:now,updatedBy:me};
+    else rec=Object.assign({},meta,{updatedAt:now,updatedBy:me});
+    if(meta&&meta.linkQR)Object.values(PB).forEach(x=>{if(x.id!==id&&x.linkQR){x.linkQR=false;if(hasFirestore())pbCol().doc(x.id).set({linkQR:false},{merge:true}).catch(()=>{})}});
+    if(hasFirestore()){const w=Object.assign({},rec);if(f.mode==='version')w.versions=firebase.firestore.FieldValue.arrayUnion(ver);
+      await pbCol().doc(id).set(w,{merge:true})}
+    const loc=Object.assign({id:id},prev||{},rec);if(f.mode==='version')loc.versions=(prev.versions||[]).concat([ver]);PB[id]=loc;
+    pbBusy=false;pbForm=null;pbViewId=id;renderPbSheet();renderPlaybookList();
+    toast(f.mode==='new'?'✓ Uploaded':f.mode==='version'?'✓ New version saved':'✓ Saved');
+  }catch(e){pbBusy=false;renderPbForm();toast('Didn’t save — '+((e&&e.code)||'try again'))}}
+function pbMakeCurrent(vid){const p=PB[pbViewId];if(!p||!pbCanEdit())return;const now=new Date().toISOString();
+  p.currentId=vid;p.updatedAt=now;p.updatedBy=pbMe();renderPbSheet();renderPlaybookList();
+  if(hasFirestore())pbCol().doc(p.id).set({currentId:vid,updatedAt:now,updatedBy:pbMe()},{merge:true}).then(()=>toast('✓ Current version changed')).catch(e=>toast('Save failed — '+((e&&e.code)||'')))}
+/* Open or download one version. The window opens in the tap itself (phones
+   block a pop-up opened after a wait) and is pointed at the link when it comes. */
+function pbOpenFile(id,verId,download){const p=PB[id];if(!p){toast('Not available');return}
+  const ver=verId?(p.versions||[]).find(x=>x.id===verId):pbCurrent(p);if(!ver){toast('No file uploaded yet');return}
+  if(!hasFirestore()){const u=PB_LOCAL_URLS[ver.id];if(!u){toast('Files open on the live site');return}
+    if(download){const a=document.createElement('a');a.href=u;a.download=ver.name||'document.pdf';document.body.appendChild(a);a.click();a.remove()}else window.open(u,'_blank','noopener');return}
+  let w=null;if(!download){try{w=window.open('','_blank')}catch(e){w=null}}
+  toast(download?'Preparing the download…':'Opening…');
+  firebase.functions().httpsCallable('playbookLink')({id:id,ver:ver.id,download:!!download}).then(r=>{const url=r&&r.data&&r.data.url;if(!url)throw new Error('No link');
+    if(w&&!w.closed){try{w.opener=null}catch(e){}w.location.href=url;return}
+    if(download){const a=document.createElement('a');a.href=url;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();return}
+    const rd=document.getElementById('pb-ready');
+    if(rd)rd.innerHTML='<div class="note" style="margin-top:8px">Your link is ready (2 minutes): <a class="guide-link" href="'+esc(url)+'" target="_blank" rel="noopener">Open '+esc(ver.name||'PDF')+' ↗</a></div>';
+    else{pbViewId=id;pbForm=null;renderPbSheet();openSheet('sh-pb');const r2=document.getElementById('pb-ready');if(r2)r2.innerHTML='<div class="note" style="margin-top:8px">Your link is ready (2 minutes): <a class="guide-link" href="'+esc(url)+'" target="_blank" rel="noopener">Open '+esc(ver.name||'PDF')+' ↗</a></div>'}
+  }).catch(e=>{if(w)try{w.close()}catch(x){}toast(e&&e.code&&/permission/.test(e.code)?'You don’t have access to this document':'Couldn’t open it — '+((e&&e.message)||'try again'))})}
+/* The Quarterly Operating Playbook: the one marked for Quarterly Reviews, else by title. */
+function qrPlaybook(){const all=Object.values(PB).filter(p=>!p.archived&&(p.access==='everyone'||pbCanSeeAll()));return all.find(p=>p.linkQR)||all.find(p=>/quarterly operating playbook/i.test(p.title||''))||null}
+function qrOpenPlaybook(){const p=qrPlaybook();
+  if(p&&pbCurrent(p)){pbOpenFile(p.id,'',false);return}
+  if(p){openPlaybook(p.id);return}
+  goto('s-pb');setTimeout(()=>{const q=document.getElementById('pb-q');if(q){q.value='playbook';renderPlaybookList()}},40);
+  toast(pbLoaded?'The Quarterly Operating Playbook isn’t uploaded yet':'Loading playbooks…')}
+
+/* ================= QUARTERLY REVIEWS (Operations → Quarterly Reviews) =================
+   One review cycle per reporting period: create cycle → assign owners →
+   collect inputs → review & finalize → record decisions → track actions →
+   archive. Builds on what exists:
+   · the three meetings are Calendar records (`meetings`); the cycle keeps
+     only their ids (meetings.exec|board|investor.id) plus proposed dates;
+   · objectives, follow-up actions and "submit your report" reminders are
+     `actions` items (My Work / Today) tagged qrCycle — no second task list;
+   · departmental reports: qr_cycles/{id}/reports/{dept} (the playbook's
+     submission template); leadership-only reports (finance, strategy,
+     governance, enterprise) are read by leadership and their owner only;
+   · minutes, votes, decisions and board materials: qr_cycles/{id}/decisions,
+     decision group only (rules);
+   · KPI scorecard: qr_kpis/{kpi} definitions + entries/{id} dated actuals.
+     Missing stays "not tracked"; no status is computed without a target and
+     an actual. Writes: decision group (cycles, KPIs), report owners (their
+     own report while the cycle is open), KPI owners (entries). */
+let QR={cycles:{},reports:{},decisions:{},actions:{},kpis:{},entries:{}}, qrCid=null, qrView='home', qrSub={}, qrLoaded=false, qrKpiLoaded=false,
+    qrSheetCtx=null, QR_LOCAL={reports:{},decisions:{},actions:{}}, qrKpiSeeded=false;
+const QR_STAGES=[['preparation','Prepare','Create cycle · assign owners'],['collecting','Collect','Collect inputs'],['review','Review','Review & finalize'],['finalized','Decide & act','Record decisions · track actions'],['archived','Archived','Kept for reference']];
+const QR_STAGE_PILL={preparation:'wave',collecting:'wave',review:'wave',finalized:'good',archived:'dim'};
+const QR_STAGE_LABEL={preparation:'Preparation',collecting:'Collecting inputs',review:'In review',finalized:'Finalized',archived:'Archived'};
+const QR_MEETS=[['exec','Executive review','internal',false,'Review results; set objectives'],['board','Board meeting','other',true,'Governance, strategy, decisions'],['investor','Investor update','investor',true,'Results, outlook, Q&A']];
+const QR_DEPTS=[
+  ['finance','Finance','CEO + bookkeeping','leadership','P&L for the year and quarter, balance sheet, cash flow, cash balance, liabilities, receivables, burn and runway. Reconcile bank and accounting records.'],
+  ['consumer','Consumer','Operations','everyone','Shopify and other channel sales, units, returns, inventory and support issues. Verify dates, definitions and totals before reusing earlier traction figures.'],
+  ['enterprise','Enterprise','CEO + sales','leadership','Pilot status, signed scope, payments and milestones; deployments and revenue; pipeline by stage, owner and next step. Separate contracted, invoiced and collected amounts.'],
+  ['engineering','Engineering','Engineering lead','everyone','Firmware reliability, failure modes, OTA status, returns, Adapt roadmap, engineering capacity and risks.'],
+  ['technology','Technology','Technical lead','everyone','Enterprise software, AI sound recognition, uptime, security and deployment readiness.'],
+  ['strategy','Strategy','CEO','leadership','Annual plan, fundraising materials, use of funds, IP status and key decisions.'],
+  ['governance','Governance','CEO + secretary','leadership','Bylaws, cap table, equity agreements, director roster, previous consents and minutes, notice rules and approval authority.']];
+const QR_REPORT_FIELDS=[
+  ['accomplishments','Top three accomplishments and evidence','1. … (evidence: link or source)'],
+  ['kpiResults','KPI results','For each KPI: definition, target, actual, prior period, status and source. Write “not tracked” or “not available” where that’s the truth — never 0.'],
+  ['missed','Missed commitments','What slipped, the cause, and the corrective action'],
+  ['risks','Top risks, dependencies and decisions needed',''],
+  ['commitments','Next-quarter commitments','Each with owner, due date and acceptance criteria'],
+  ['evidence','Evidence and sources','Links to source records, reports, dashboards']];
+const QR_REPORT_STATE={not_started:['Not started','dim'],draft:['Draft','dim'],submitted:['Submitted','wave'],accepted:['Accepted','good']};
+const QR_KPI_STATE={not_tracked:['Not tracked','dim'],pending:['Pending','wave'],on_track:['On track','good'],at_risk:['At risk','amber'],off_track:['Off track','amber qr-off']};
+const QR_ITEM_STATE={not_started:['Not started','dim'],in_progress:['In progress','wave'],at_risk:['At risk','amber'],done:['Done','good']};
+const QR_OUTCOME={proposed:['Proposed','dim'],approved:['Approved','good'],not_approved:['Not approved','dim'],deferred:['Deferred','dim'],noted:['Noted','dim']};
+const QR_KPI_SEED=[
+  ['revenue','Revenue','Finance','Recognized revenue by channel','Monthly','USD','Board-approved plan','leadership','up'],
+  ['runway','Cash runway','Finance','Unrestricted cash ÷ average monthly net burn','Monthly','months','Set after close','leadership','up'],
+  ['returns','Return rate','Operations','Returned units ÷ shipped units for a defined cohort','Monthly','%','Baseline first','everyone','down'],
+  ['reliability','Notification reliability','Engineering','Delivered eligible test alerts ÷ attempted eligible test alerts','Weekly','%','Proposed ≥99%; define test protocol','everyone','up'],
+  ['pipeline','Enterprise pipeline','Sales','Qualified opportunities by stage, value and next action','Weekly','USD','Set Q1 targets','everyone','up'],
+  ['ontime','On-time commitments','All leads','Commitments completed on time ÷ commitments due','Weekly','%','Baseline first','everyone','up'],
+  ['adapt','Adapt milestones','Engineering','Milestones accepted against the dated plan','Monthly','milestones','Approve Q1 milestones','everyone','up']];
+// Standing cadence from the operating playbook (proposed until confirmed).
+const QR_CADENCE={
+  '2026-Q4':{name:'Q4 & Annual 2026',exec:'2027-01-11',board:'2027-01-14',investor:'2027-01-21',owners:'2026-12-18',prelim:'2026-12-23',final:'2027-01-08'},
+  '2027-Q1':{name:'Q1 2027',exec:'2027-04-05',board:'2027-04-08',investor:'2027-04-15'},
+  '2027-Q2':{name:'Q2 2027',exec:'2027-07-06',board:'2027-07-08',investor:'2027-07-15'},
+  '2027-Q3':{name:'Q3 2027',exec:'2027-10-11',board:'2027-10-14',investor:'2027-10-21'},
+  '2027-Q4':{name:'Q4 & Annual 2027',exec:'2028-01-10',board:'2028-01-13',investor:'2028-01-20'}};
+const QR_TIMES={exec:['09:00','11:00'],board:['10:00','11:30'],investor:['13:00','14:00']};
+const QR_HIST_FROM='2027-01-01'; // prospective KPI tracking starts here
+function qrCanLead(){return financeAllowed()&&!isObserver()}
+function qrCanSeeAll(){return financeView()}
+function qrMe(){return (CURRENT_USER&&CURRENT_USER.name)||''}
+function qrUid(){return (CURRENT_USER&&CURRENT_USER.uid)||''}
+function qrNow(){return new Date().toISOString()}
+function qrCycle(){return qrCid?QR.cycles[qrCid]:null}
+function qrOpenCycle(c){return !!c&&['preparation','collecting','review'].indexOf(c.status)>=0}
+function qrDay(d){if(!d)return '—';const t=Date.parse(d+'T12:00:00');return isNaN(t)?d:new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+function qrDayY(d){if(!d)return '—';const t=Date.parse(d+'T12:00:00');return isNaN(t)?d:new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+function qrPill(map,k,extra){const s=map[k]||[k||'—','dim'];return '<span class="pill '+s[1]+'">'+esc(s[0])+(extra||'')+'</span>'}
+function qrIsMine(uid,name){return !!((uid&&uid===qrUid())||(name&&isMine(name)))}
+function qrMerge(a,b){const o=Object.assign({},a||{});Object.keys(b||{}).forEach(k=>{const v=b[k];o[k]=(v&&typeof v==='object'&&!Array.isArray(v)&&o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k]))?qrMerge(o[k],v):v});return o}
+/* One write path: memory first (so the screen moves at once, and Preview works), then Firestore. */
+function qrPut(path,data,merge){const p=path.split('/');
+  const put=(box,id)=>{box[id]=Object.assign({id:id},merge?qrMerge(box[id],data):data)};
+  if(p[0]==='qr_cycles'&&p.length===2)put(QR.cycles,p[1]);
+  else if(p[0]==='qr_cycles'&&p[2]==='reports'){const box=QR_LOCAL.reports[p[1]]=QR_LOCAL.reports[p[1]]||{};put(box,p[3]);if(p[1]===qrCid)put(QR.reports,p[3])}
+  else if(p[0]==='qr_cycles'&&p[2]==='decisions'){const box=QR_LOCAL.decisions[p[1]]=QR_LOCAL.decisions[p[1]]||{};put(box,p[3]);if(p[1]===qrCid)put(QR.decisions,p[3])}
+  else if(p[0]==='qr_kpis'&&p.length===2)put(QR.kpis,p[1]);
+  else if(p[0]==='qr_kpis'&&p[2]==='entries'){const box=QR.entries[p[1]]=QR.entries[p[1]]||{};put(box,p[3])}
+  else if(p[0]==='actions'){put(QR_LOCAL.actions,p[1]);const a=QR_LOCAL.actions[p[1]];if(a.qrCycle===qrCid)QR.actions[a.id]=a;
+    if(!hasFirestore()){ACTIONS=ACTIONS.filter(x=>x.id!==a.id);if(a.status==='open')ACTIONS.push(a)}}
+  if(!hasFirestore())return Promise.resolve();
+  return firebase.firestore().doc(path).set(data,{merge:!!merge}).catch(e=>{toast('Save failed — '+((e&&e.code)||''));throw e})}
+function qrDel(path){const p=path.split('/');
+  if(p[2]==='decisions'){delete QR.decisions[p[3]];if(QR_LOCAL.decisions[p[1]])delete QR_LOCAL.decisions[p[1]][p[3]]}
+  if(p[0]==='qr_kpis'&&p[2]==='entries'&&QR.entries[p[1]])delete QR.entries[p[1]][p[3]];
+  if(!hasFirestore())return Promise.resolve();
+  return firebase.firestore().doc(path).delete().catch(e=>{toast('Delete failed — '+((e&&e.code)||''));throw e})}
+/* ---------- live data ---------- */
+function qrSubscribe(){
+  if(!hasFirestore()){qrLoaded=true;qrKpiLoaded=true;if(!qrKpiSeeded){qrKpiSeeded=true;qrSeedKpis()}if(!qrCid||!QR.cycles[qrCid])qrCid=qrDefaultCid();return}
+  const fs=firebase.firestore(),mode=qrCanSeeAll()?'all':'open';
+  if(!qrSub.cycles){try{qrSub.cycles=fs.collection('qr_cycles').onSnapshot(qs=>{QR.cycles={};qs.forEach(d=>QR.cycles[d.id]=Object.assign({id:d.id},d.data()));qrLoaded=true;
+    if(!qrCid||!QR.cycles[qrCid])qrCid=qrDefaultCid();qrSubCycle();qrRefresh()},()=>{qrLoaded=true;qrRefresh()})}catch(e){qrLoaded=true}}
+  if(!qrSub.kpis||qrSub.kpiMode!==mode){if(qrSub.kpis){try{qrSub.kpis()}catch(e){}}qrSub.kpiMode=mode;
+    const col=fs.collection('qr_kpis');
+    try{qrSub.kpis=(mode==='all'?col:col.where('access','==','everyone')).onSnapshot(qs=>{QR.kpis={};qs.forEach(d=>QR.kpis[d.id]=Object.assign({id:d.id},d.data()));qrKpiLoaded=true;
+      if(!qrKpiSeeded&&qrCanLead()&&qs.empty){qrKpiSeeded=true;qrSeedKpis()}qrSubEntries();qrRefresh()},()=>{qrKpiLoaded=true;qrRefresh()})}catch(e){qrKpiLoaded=true}}
+  qrSubCycle()}
+function qrSubCycle(){if(!hasFirestore()){// Preview: everything lives in memory, per cycle
+    QR.reports=Object.assign({},QR_LOCAL.reports[qrCid]||{});QR.decisions=Object.assign({},QR_LOCAL.decisions[qrCid]||{});
+    QR.actions={};Object.values(QR_LOCAL.actions).forEach(a=>{if(a.qrCycle===qrCid)QR.actions[a.id]=a});return}const key=(qrCid||'')+'|'+(qrCanSeeAll()?'all':'open');if(qrSub.cycleKey===key)return;
+  (qrSub.cycleUnsubs||[]).forEach(u=>{try{u()}catch(e){}});qrSub.cycleUnsubs=[];qrSub.cycleKey=key;QR.reports={};QR.decisions={};QR.actions={};if(!qrCid)return;
+  const fs=firebase.firestore(),cref=fs.collection('qr_cycles').doc(qrCid),U=qrSub.cycleUnsubs;
+  const boxes=[{},{}],mergeReports=()=>{QR.reports=Object.assign({},boxes[0],boxes[1]);qrRefresh()};
+  const snap=(i)=>qs=>{boxes[i]={};qs.forEach(d=>boxes[i][d.id]=Object.assign({id:d.id},d.data()));mergeReports()};
+  try{if(qrCanSeeAll())U.push(cref.collection('reports').onSnapshot(snap(0),()=>{}));
+    else{U.push(cref.collection('reports').where('access','==','everyone').onSnapshot(snap(0),()=>{}));
+      if(qrUid())U.push(cref.collection('reports').where('ownerUid','==',qrUid()).onSnapshot(snap(1),()=>{}))}
+    if(qrCanSeeAll())U.push(cref.collection('decisions').onSnapshot(qs=>{QR.decisions={};qs.forEach(d=>QR.decisions[d.id]=Object.assign({id:d.id},d.data()));qrRefresh()},()=>{}));
+    U.push(fs.collection('actions').where('qrCycle','==',qrCid).onSnapshot(qs=>{QR.actions={};qs.forEach(d=>QR.actions[d.id]=Object.assign({id:d.id},d.data()));qrRefresh()},()=>{}))}catch(e){}}
+function qrSubEntries(){if(!hasFirestore())return;qrSub.entries=qrSub.entries||{};
+  Object.keys(QR.kpis).forEach(kid=>{if(qrSub.entries[kid])return;
+    try{qrSub.entries[kid]=firebase.firestore().collection('qr_kpis').doc(kid).collection('entries').orderBy('date','desc').limit(40).onSnapshot(qs=>{const box={};qs.forEach(d=>box[d.id]=Object.assign({id:d.id},d.data()));QR.entries[kid]=box;qrRefresh()},()=>{})}catch(e){}})}
+function qrRefresh(){const s=document.getElementById('s-qr');if(s&&s.classList.contains('on'))renderQR();
+  const sh=document.getElementById('sh-qr');if(sh&&sh.classList.contains('on')&&qrSheetCtx&&qrSheetCtx.live)qrRenderSheet()}
+function qrDefaultCid(){const cs=Object.values(QR.cycles).sort((a,b)=>(b.period||'').localeCompare(a.period||''));const live=cs.find(c=>c.status!=='archived');return (live||cs[0]||{}).id||null}
+function qrSeedKpis(){const now=qrNow();QR_KPI_SEED.forEach((s,i)=>{const id='kpi-'+s[0];if(QR.kpis[id])return;
+  const rec={name:s[1],ownerRole:s[2],definition:s[3],cadence:s[4],unit:s[5],target:s[6],targetValue:null,dir:s[8],access:s[7],source:'',ownerName:'',ownerUid:'',order:i,createdAt:now,createdBy:qrMe()};
+  if(!hasFirestore()){qrPut('qr_kpis/'+id,rec);return}
+  const ref=firebase.firestore().collection('qr_kpis').doc(id);
+  firebase.firestore().runTransaction(tx=>tx.get(ref).then(d=>{if(!d.exists)tx.set(ref,rec)})).catch(()=>{})})}
+/* ---------- page ---------- */
+function qrHeader(eyebrow,title,sub){const e=document.getElementById('qr-eyebrow'),h=document.getElementById('qr-h'),s=document.getElementById('qr-sub');if(e)e.innerHTML=eyebrow;if(h)h.textContent=title;if(s)s.innerHTML=sub}
+function qrBack(){return '<button class="qr-back" onclick="qrGo(\'home\')">‹ Quarterly Reviews</button>'}
+function qrGo(v){qrView=v;window.scrollTo(0,0);renderQR();refreshSubnav()}
+function qrPick(cid){qrCid=cid;qrSubCycle();renderQR()}
+function renderQR(){const body=document.getElementById('qr-body');if(!body)return;qrSubscribe();subscribePlaybooks();
+  const c=qrCycle();
+  if(qrView!=='home'&&qrView!=='history'&&!c)qrView='home';
+  if(qrView==='kpis')return qrRenderKpis(body);
+  if(qrView==='reports')return qrRenderReports(body);
+  if(qrView==='objectives')return qrRenderObjectives(body);
+  if(qrView==='decisions')return qrRenderDecisions(body);
+  if(qrView==='history')return qrRenderHistory(body);
+  qrHeader('','Quarterly Reviews','One review cycle per reporting period: owners, inputs, the KPI scorecard, meetings and follow-through.');
+  if(!qrLoaded){body.innerHTML='<div class="empty"><div class="d">Loading…</div></div>';return}
+  if(!c){body.innerHTML='<div class="empty"><div class="t">No review cycle yet</div><div class="d" style="margin-top:4px">The first cycle covers Q4 and the full year 2026.</div>'
+      +(qrCanLead()?'<button class="btn" style="width:auto;margin-top:12px" onclick="qrNewCycle(\'2026-Q4\')">Set up Q4 &amp; Annual 2026</button>':'<div class="d" style="margin-top:8px">Brad or Trey starts it.</div>')+'</div>'
+      +qrPlaybookLink();return}
+  const cs=Object.values(QR.cycles).sort((a,b)=>(b.period||'').localeCompare(a.period||''));
+  const si=Math.max(0,QR_STAGES.findIndex(s=>s[0]===c.status));const lead=qrCanLead();
+  let h='<div class="qr-top"><select class="field qr-sel" aria-label="Review cycle" onchange="qrPick(this.value)">'+cs.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===c.id?' selected':'')+'>'+esc(x.name||x.period)+(x.status==='archived'?' (archived)':'')+'</option>').join('')+'</select>'
+    +qrPill({[c.status]:[QR_STAGE_LABEL[c.status]||c.status,QR_STAGE_PILL[c.status]||'dim']},c.status)+'</div>';
+  h+='<div class="qr-steps" aria-label="Cycle progress">'+QR_STAGES.map((s,i)=>'<span class="'+(i<si?'done':i===si?'on':'')+'" title="'+esc(s[2])+'">'+(i<si?'✓ ':'')+esc(s[1])+'</span>').join('')+'</div>';
+  h+='<div class="d" style="margin:-4px 0 12px">'+esc(QR_STAGES[si][2])+(c.ownerName?' · Cycle owner: <b style="color:var(--text)">'+esc(c.ownerName)+'</b>':'')+'</div>';
+  if(lead)h+=qrStageActions(c);
+  // Meetings
+  h+='<div class="qr-meets">'+QR_MEETS.map(m=>qrMeetCard(c,m)).join('')+'</div>';
+  // Your part
+  const mine=qrMyPart(c);if(mine)h+=mine;
+  // Sections
+  const reps=Object.values(QR.reports),sub=reps.filter(r=>r.status==='submitted'||r.status==='accepted').length,own=reps.filter(r=>r.ownerName).length;
+  const kpis=Object.values(QR.kpis),tracked=kpis.filter(k=>qrKpiState(k).s!=='not_tracked').length;
+  const objs=Object.values(QR.actions).filter(a=>a.qrKind==='objective'),risk=objs.filter(a=>qrItemState(a)==='at_risk'||qrItemOverdue(a)).length;
+  const acts=Object.values(QR.actions).filter(a=>a.qrKind==='action'),openActs=acts.filter(a=>a.status==='open').length;
+  const prev=cs.filter(x=>x.id!==c.id).length;
+  const row=(v,t,d)=>'<div class="qr-row" tabindex="0" onclick="qrGo(\''+v+'\')" onkeydown="if(event.key===\'Enter\')qrGo(\''+v+'\')"><div class="grow" style="min-width:0"><div class="t">'+t+'</div><div class="d">'+d+'</div></div><span class="dr-chev">›</span></div>';
+  h+='<div class="card qr-list">'
+    +row('kpis','KPI Scorecard',(kpis.length?kpis.length+' KPIs · '+tracked+' with a current reading':'Definitions, targets, actuals'))
+    +row('reports','Departmental Reports',reps.length?sub+' of '+reps.length+' submitted · '+own+' with an owner':'Owners, submissions, evidence')
+    +row('objectives','Quarterly Objectives',objs.length?objs.length+' objective'+(objs.length>1?'s':'')+(risk?' · '+risk+' need attention':''):'Milestones and acceptance criteria')
+    +row('decisions','Decisions &amp; Actions',(qrCanSeeAll()?'🔒 Restricted minutes and follow-up':'Follow-up actions (minutes are restricted)')+(acts.length?' · '+openActs+' open':''))
+    +row('history','Previous Reviews',prev?prev+' other cycle'+(prev>1?'s':''):'Archived reporting cycles')+'</div>';
+  h+=qrCheckpoints(c);
+  h+=qrPlaybookLink();
+  body.innerHTML=h}
+function qrPlaybookLink(){return '<div class="qr-pblink"><a class="guide-link" onclick="qrOpenPlaybook()">View Quarterly Operating Playbook ›</a></div>'}
+function qrStageActions(c){const st=c.status;let b='';
+  const btn=(l,fn,ghost)=>'<button class="btn'+(ghost?' ghost':'')+'" style="flex:1 1 150px;max-width:340px" onclick="'+fn+'">'+l+'</button>';
+  if(st==='preparation')b=btn('Start collecting inputs','qrSetStage(\'collecting\')');
+  else if(st==='collecting')b=btn('Move to review','qrSetStage(\'review\')');
+  else if(st==='review')b=btn('Finalize cycle','qrSetStage(\'finalized\')');
+  else if(st==='finalized')b=btn('Archive cycle','qrSetStage(\'archived\')',true)+btn('Reopen','qrSetStage(\'review\')',true);
+  else if(st==='archived')b=btn('Reopen','qrSetStage(\'review\')',true);
+  return '<div class="row" style="gap:8px;flex-wrap:wrap;margin:0 0 8px">'+b+'</div><div class="qr-links"><a class="guide-link" onclick="qrEditCycle()">Edit cycle</a><a class="guide-link" onclick="qrNewCycle()">＋ New cycle</a></div>'}
+function qrSetStage(st){const c=qrCycle();if(!c||!qrCanLead())return;
+  const msg={collecting:'Start collecting inputs? Report owners are reminded in My Work.',review:c.status==='finalized'||c.status==='archived'?'Reopen “'+c.name+'”? Owners can edit their reports again until it’s finalized.':'Move to review? Owners can still edit until you finalize.',
+    finalized:'Finalize “'+c.name+'”? Departmental reports lock. Decisions and actions stay open for follow-through.',archived:'Archive “'+c.name+'”? It stays viewable under Previous Reviews.'}[st];
+  if(msg&&!confirm(msg))return;
+  if(st==='finalized'){const missing=Object.values(QR.reports).filter(r=>r.status!=='submitted'&&r.status!=='accepted');if(missing.length&&!confirm(missing.length+' report'+(missing.length>1?'s are':' is')+' not submitted ('+missing.map(r=>r.deptLabel).join(', ')+'). Finalize anyway?'))return}
+  const now=qrNow(),log=(c.log||[]).concat([{status:st,at:now,by:qrMe()}]);
+  const patch={status:st,log:log,updatedAt:now,updatedBy:qrMe()};if(st==='finalized'){patch.finalizedAt=now;patch.finalizedBy=qrMe()}if(st==='archived')patch.archivedAt=now;
+  qrPut('qr_cycles/'+c.id,patch,true).then(()=>toast('✓ '+(QR_STAGE_LABEL[st]||st))).catch(()=>{});renderQR()}
+function qrMeetCard(c,m){const k=m[0],cm=(c.meetings||{})[k]||{},mt=cm.id?MEETINGS.find(x=>x.id===cm.id):null;
+  let date=qrDay(cm.date),state='Proposed',cls='dim';
+  if(cm.id&&mt){try{date=new Date(mt.start).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:mt.tz||undefined})}catch(e){}
+    state=mt.status==='cancelled'?'Cancelled':mt.status==='done'||meetOver(mt)?'Held':'Scheduled';cls=mt.status==='cancelled'?'amber':state==='Held'?'good':'wave'}
+  else if(cm.id){state='On Calendar · private';cls='wave'}
+  return '<div class="qr-meet" tabindex="0" onclick="qrMeetTap(\''+k+'\')" onkeydown="if(event.key===\'Enter\')qrMeetTap(\''+k+'\')"><div class="qr-mlabel">'+esc(m[1])+'</div><div class="qr-mdate">'+esc(date)+'</div><span class="pill '+cls+'">'+esc(state)+'</span></div>'}
+function qrMeetTap(k){const c=qrCycle();if(!c)return;const cm=(c.meetings||{})[k]||{};const mt=cm.id?MEETINGS.find(x=>x.id===cm.id):null;
+  if(mt&&!qrCanLead()){openMeetView(mt.id);return}
+  if(!qrCanLead()){toast(cm.id?'This meeting is private to its participants':'Not on the Calendar yet — proposed for '+qrDayY(cm.date));return}
+  qrOpenSheet({kind:'meet',k:k})}
+function qrMyPart(c){const me=qrUid();const reps=Object.values(QR.reports).filter(r=>qrIsMine(r.ownerUid,r.ownerName)&&r.status!=='accepted');
+  const acts=Object.values(QR.actions).filter(a=>a.status==='open'&&a.qrKind!=='report'&&qrIsMine(a.owner,a.ownerName));
+  if(!reps.length&&!acts.length)return '';
+  const fin=(c.checkpoints||[]).find(x=>x.k==='final');
+  return '<div class="card qr-mine"><div class="sec-head" style="margin-bottom:6px"><h2>Your part</h2></div>'
+    +reps.map(r=>'<div class="qr-row" onclick="qrOpenReport(\''+r.id+'\')"><div class="grow"><div class="t">'+esc(r.deptLabel)+' report</div><div class="d">'+(r.status==='submitted'?'Submitted — waiting for review':'Due '+esc(fin?qrDay(fin.date):'before the executive review'))+'</div></div>'+qrPill(QR_REPORT_STATE,r.status||'not_started')+'</div>').join('')
+    +acts.map(a=>'<div class="qr-row" onclick="qrOpenItem(\''+a.id+'\')"><div class="grow"><div class="t">'+esc(a.title)+'</div><div class="d">'+(a.qrKind==='objective'?'Objective':'Action')+(a.due?' · due '+esc(qrDay(a.due)):'')+'</div></div>'+qrItemPill(a)+'</div>').join('')+'</div>'}
+function qrCheckpoints(c){const cps=c.checkpoints||[];if(!cps.length)return '';const lead=qrCanLead()&&c.status!=='archived',today=new Date().toISOString().slice(0,10);
+  return '<div class="sec" style="margin-top:16px"><div class="sec-head"><h2>Checkpoints</h2></div><div class="card" style="padding:4px 14px">'
+    +cps.map((x,i)=>{const late=!x.done&&x.date&&x.date<today;return '<div class="kv"'+(i===cps.length-1?' style="border-bottom:0"':'')+'><span>'+(lead?'<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox"'+(x.done?' checked':'')+' onchange="qrTickCheckpoint('+i+',this.checked)">':'')+(x.done?'✓ ':'')+esc(x.l)+(lead?'</label>':'')+'</span><b'+(late?' style="color:var(--amber)"':'')+'>'+esc(qrDay(x.date))+'</b></div>'}).join('')+'</div></div>'}
+function qrTickCheckpoint(i,on){const c=qrCycle();if(!c||!qrCanLead())return;const cps=(c.checkpoints||[]).map((x,j)=>j===i?Object.assign({},x,{done:on,doneAt:on?qrNow():''}):x);qrPut('qr_cycles/'+c.id,{checkpoints:cps},true).catch(()=>{});renderQR()}
+/* ---------- cycle create / edit ---------- */
+function qrPeriodOptions(sel){const out=[];for(let y=2026;y<=2028;y++)for(let q=1;q<=4;q++){const k=y+'-Q'+q;if(k<'2026-Q4')continue;out.push(k)}
+  return out.map(k=>'<option value="'+k+'"'+(k===sel?' selected':'')+'>'+esc((QR_CADENCE[k]||{}).name||k.replace('-',' '))+'</option>').join('')}
+function qrPlanFor(period){const p=QR_CADENCE[period]||{};const [y,q]=period.split('-Q').map(Number);
+  const name=p.name||('Q'+q+' '+y+(q===4?' & Annual':''));
+  const nextQ=q===4?{y:y+1,m:1}:{y:y,m:q*3+1};const base=new Date(nextQ.y,nextQ.m-1,10);
+  const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const add=(d,n)=>{const x=new Date(Date.parse(d+'T12:00:00'));x.setDate(x.getDate()+n);return iso(x)};
+  const exec=p.exec||iso(base),board=p.board||add(exec,3),investor=p.investor||add(exec,10);
+  return {name:name,exec:exec,board:board,investor:investor,owners:p.owners||add(exec,-24),prelim:p.prelim||add(exec,-19),final:p.final||add(exec,-3)}}
+function qrNewCycle(period){if(!qrCanLead())return;const taken=Object.values(QR.cycles).map(c=>c.period);
+  if(!period){period=Object.keys(QR_CADENCE).concat(['2028-Q1']).find(k=>taken.indexOf(k)<0)||'2028-Q1'}
+  qrOpenSheet({kind:'cycle',period:period})}
+function qrEditCycle(){const c=qrCycle();if(!c||!qrCanLead())return;qrOpenSheet({kind:'cycle',id:c.id,period:c.period})}
+function qrCycleForm(ctx){const c=ctx.id?QR.cycles[ctx.id]:null;const plan=qrPlanFor(ctx.period);const cm=k=>((c&&c.meetings)||{})[k]||{};
+  const cp=k=>{const x=((c&&c.checkpoints)||[]).find(y=>y.k===k);return x?x.date:plan[k]};
+  let h='<span class="pill wave">REVIEW CYCLE</span><h1 style="font-size:20px;margin:11px 0 10px">'+(c?'Edit cycle':'New review cycle')+'</h1>';
+  h+='<label class="flabel" for="qc-period">Reporting period</label><select class="field" id="qc-period"'+(c?' disabled':' onchange="qrSheetCtx.period=this.value;qrRenderSheet()"')+'>'+qrPeriodOptions(ctx.period)+'</select>'
+    +'<label class="flabel" for="qc-name">Name</label><input class="field" id="qc-name" value="'+esc(c?c.name:plan.name)+'">'
+    +'<label class="flabel" for="qc-owner">Cycle owner</label><select class="field" id="qc-owner">'+assigneeOptions(c?c.ownerName:qrMe())+'</select>'
+    +'<div class="drv-sec">Meetings <span style="font-weight:400;text-transform:none;letter-spacing:0">— proposed dates, Eastern</span></div>'
+    +QR_MEETS.map(m=>'<label class="flabel" for="qc-'+m[0]+'">'+esc(m[1])+'</label><input class="field" type="date" id="qc-'+m[0]+'" value="'+esc(cm(m[0]).date||plan[m[0]])+'">').join('')
+    +'<div class="drv-sec">Checkpoints</div>'
+    +[['owners','Owners and availability confirmed'],['prelim','Preliminary inputs due'],['final','Final (or labeled preliminary) inputs due']].map(x=>'<label class="flabel" for="qc-cp-'+x[0]+'">'+x[1]+'</label><input class="field" type="date" id="qc-cp-'+x[0]+'" value="'+esc(cp(x[0]))+'">').join('');
+  if(!c)h+='<div class="note" style="margin:6px 0 12px">Creates the cycle with the seven reporting areas from the playbook (Finance, Consumer, Enterprise, Engineering, Technology, Strategy, Governance). Assign an owner to each next — they get a reminder in My Work. Dates stay “proposed” until you put each meeting on the Calendar.</div>';
+  h+='<button class="btn" onclick="qrSaveCycle()">'+(c?'Save':'Create cycle')+'</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Cancel</button>';
+  return h}
+function qrSaveCycle(){if(!qrCanLead())return;const ctx=qrSheetCtx,v=id=>{const e=document.getElementById(id);return e?e.value.trim():''};const c=ctx.id?QR.cycles[ctx.id]:null;
+  const name=v('qc-name');if(!name){toast('Name the cycle');return}
+  const period=c?c.period:v('qc-period');if(!c&&Object.values(QR.cycles).some(x=>x.period===period)){toast('There’s already a cycle for that period');return}
+  const now=qrNow(),owner=v('qc-owner');const meetings={};QR_MEETS.forEach(m=>{const prev=((c&&c.meetings)||{})[m[0]]||{};meetings[m[0]]=Object.assign({id:'',start:QR_TIMES[m[0]][0],end:QR_TIMES[m[0]][1]},prev,{date:v('qc-'+m[0])})});
+  const prevCp=(c&&c.checkpoints)||[];const checkpoints=[['owners','Owners and availability confirmed'],['prelim','Preliminary inputs'],['final','Final or labeled-preliminary inputs']].map(x=>{const p=prevCp.find(y=>y.k===x[0])||{};return Object.assign({k:x[0],l:x[1],done:false},p,{date:v('qc-cp-'+x[0])})});
+  const rec={name:name,ownerName:owner,ownerUid:uidForName(owner)||'',meetings:meetings,checkpoints:checkpoints,updatedAt:now,updatedBy:qrMe()};
+  if(c){qrPut('qr_cycles/'+c.id,rec,true).then(()=>toast('✓ Saved')).catch(()=>{});closeSheets();renderQR();return}
+  const id='qr-'+period.toLowerCase();
+  Object.assign(rec,{period:period,status:'preparation',log:[{status:'preparation',at:now,by:qrMe()}],createdAt:now,createdBy:qrMe()});
+  const reports=QR_DEPTS.map((d,i)=>[d[0],{dept:d[0],deptLabel:d[1],suggestedOwner:d[2],access:d[3],help:d[4],order:i,period:name,ownerName:'',ownerUid:'',status:'not_started',
+    accomplishments:'',kpiResults:'',missed:'',risks:'',commitments:'',evidence:'',preliminary:false,createdAt:now}]);
+  qrCid=id;QR.reports={};QR.decisions={};QR.actions={};
+  if(hasFirestore()){const fs=firebase.firestore(),b=fs.batch(),cref=fs.collection('qr_cycles').doc(id);b.set(cref,rec);reports.forEach(r=>b.set(cref.collection('reports').doc(r[0]),r[1]));
+    QR.cycles[id]=Object.assign({id:id},rec);reports.forEach(r=>QR.reports[r[0]]=Object.assign({id:r[0]},r[1]));
+    b.commit().then(()=>toast('✓ '+name+' created — assign an owner to each report')).catch(e=>toast('Save failed — '+((e&&e.code)||'')));qrSubCycle()}
+  else{qrPut('qr_cycles/'+id,rec);reports.forEach(r=>qrPut('qr_cycles/'+id+'/reports/'+r[0],r[1]));toast('✓ '+name+' created — assign an owner to each report')}
+  closeSheets();qrView='home';renderQR()}
+/* ---------- meetings: link to the Calendar ---------- */
+function qrMeetForm(ctx){const c=qrCycle(),m=QR_MEETS.find(x=>x[0]===ctx.k),cm=(c.meetings||{})[ctx.k]||{},mt=cm.id?MEETINGS.find(x=>x.id===cm.id):null;
+  let h='<span class="pill wave">'+esc(m[1].toUpperCase())+'</span><h1 style="font-size:20px;margin:11px 0 4px">'+esc(c.name)+' · '+esc(m[1])+'</h1><div class="d" style="margin-bottom:12px">'+esc(m[4])+'</div>';
+  if(mt)h+='<div class="drv-card"><div class="t">'+esc(mt.title)+'</div><div class="d">'+esc(meetWhen(mt))+' · '+esc(meetPeople(mt))+'</div><div class="drv-btns"><button class="btn" onclick="openMeetView(\''+mt.id+'\')">Open on Calendar</button><button class="btn ghost" onclick="qrUnlinkMeet(\''+ctx.k+'\')">Unlink</button></div></div>';
+  else if(cm.id)h+='<div class="drv-card"><div class="d">Linked to a private meeting you’re not on.</div><div class="drv-btns"><button class="btn ghost" onclick="qrUnlinkMeet(\''+ctx.k+'\')">Unlink</button></div></div>';
+  else{h+='<div class="note" style="margin-bottom:12px">Proposed for <b style="color:var(--text)">'+esc(qrDayY(cm.date))+'</b>, '+esc(cm.start||'')+'–'+esc(cm.end||'')+' Eastern. Schedule it to put it on the Calendar (with invites, and Safewave video unless you paste a link). '+(m[3]?'It’s saved private: only participants and the decision group see it.':'')+'</div>'
+    +'<button class="btn" onclick="qrScheduleMeet(\''+ctx.k+'\')">Schedule on the Calendar</button>';
+    const cands=MEETINGS.filter(x=>x.status!=='cancelled'&&Date.parse(x.start)>Date.now()-30*864e5).slice(0,40);
+    if(cands.length)h+='<label class="flabel" for="qm-link" style="margin-top:14px">Or link a meeting that’s already on the Calendar</label><select class="field" id="qm-link"><option value="">— Choose —</option>'+cands.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title+' · '+meetWhen(x))+'</option>').join('')+'</select><button class="btn ghost" onclick="qrLinkMeet(\''+ctx.k+'\',document.getElementById(\'qm-link\').value)">Link it</button>'}
+  h+='<button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Close</button>';return h}
+function qrSetMeetId(k,id,cid){const c=cid?QR.cycles[cid]:qrCycle();if(!c)return Promise.resolve();const o={meetings:{}};o.meetings[k]={id:id||''};
+  if(id){const mt=MEETINGS.find(x=>x.id===id);if(mt&&mt.start){try{const f=new Intl.DateTimeFormat('en-CA',{timeZone:mt.tz||'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(mt.start));const g=t=>(f.find(x=>x.type===t)||{}).value;o.meetings[k].date=g('year')+'-'+g('month')+'-'+g('day')}catch(e){}}}
+  return qrPut('qr_cycles/'+c.id,o,true).catch(()=>{})}
+function qrLinkMeet(k,id){if(!id){toast('Choose a meeting');return}qrSetMeetId(k,id).then(()=>toast('✓ Linked'));closeSheets();renderQR()}
+function qrUnlinkMeet(k){if(!confirm('Unlink this meeting from the cycle? It stays on the Calendar.'))return;qrSetMeetId(k,'');closeSheets();renderQR()}
+function qrScheduleMeet(k){const c=qrCycle();if(!c)return;const m=QR_MEETS.find(x=>x[0]===k),cm=(c.meetings||{})[k]||{};const cid=c.id;
+  openMeeting(null,null,{title:'Safewave '+m[1]+' · '+c.name,date:cm.date||'',onSave:(id)=>{qrSetMeetId(k,id,cid).then(()=>toast('✓ On the Calendar and linked to '+c.name));renderQR()}});
+  const set=(id,v)=>{const e=document.getElementById(id);if(e&&v!=null)e.value=v};
+  const ty=document.getElementById('mt-type');if(ty&&Array.from(ty.options).some(o=>o.value===m[2])){ty.value=m[2];if(typeof mtTypeChanged==='function')mtTypeChanged()}
+  set('mt-time',cm.start||QR_TIMES[k][0]);set('mt-end',cm.end||QR_TIMES[k][1]);
+  const tz=document.getElementById('mt-tz');if(tz&&Array.from(tz.options).some(o=>o.value==='America/New_York'))tz.value='America/New_York';
+  const pv=document.getElementById('mt-private');if(pv)pv.checked=m[3];
+  const nt=document.getElementById('mt-notes');if(nt&&!nt.value)nt.value=QR_AGENDA[k]||''}
+const QR_AGENDA={exec:'Run of show (120 min): financial and commercial performance 25 · operations and product reliability 25 · engineering, roadmap and dependencies 25 · risks, capacity and missed commitments 20 · objectives, owners and deadlines 25',
+  board:'Run of show (90 min): call to order, quorum, conflicts, prior minutes 10 · CEO report and financial position 20 · enterprise, product and strategic risks 20 · plan, budget, fundraising and decisions requested 30 · confirm resolutions, actions and adjourn 10',
+  investor:'Run of show (60 min): CEO opening and summary 5 · financial performance 10 · consumer and enterprise performance 10 · product, technology and IP 10 · fundraising, outlook and investor asks 10 · questions 15'};
+/* ---------- KPI scorecard ---------- */
+function qrEntries(kid){return Object.values(QR.entries[kid]||{}).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||'').localeCompare(a.at||''))}
+function qrKpiState(k){const last=qrEntries(k.id)[0];
+  if(!last)return {s:'not_tracked',why:'No entries yet'};
+  if(last.value==null)return {s:'not_tracked',why:'Latest reading: not available',e:last};
+  if(k.targetValue==null)return {s:'pending',why:'No approved target yet',e:last};
+  if(!last.status)return {s:'pending',why:'Status not assessed',e:last};
+  return {s:last.status,e:last}}
+function qrFmt(k,v){if(v==null||v==='')return '—';const n=Number(v);if(isNaN(n))return esc(String(v));const u=(k.unit||'').trim();
+  if(u==='USD'||u==='$')return '$'+n.toLocaleString('en-US',{maximumFractionDigits:0});
+  if(u==='%')return (Math.round(n*100)/100)+'%';
+  return n.toLocaleString('en-US',{maximumFractionDigits:2})+(u?' '+esc(u):'')}
+function qrKpiTarget(k){return k.targetValue!=null?(k.dir==='down'?'≤ ':'≥ ')+qrFmt(k,k.targetValue)+(k.target?' · '+esc(k.target):''):esc(k.target||'Not set')}
+function qrRenderKpis(body){qrHeader(qrBack(),'KPI Scorecard','Measured prospectively from Jan 1, 2027. Missing stays <b>not tracked</b> — never zero — and no status is shown without both a target and an actual.');
+  const ks=Object.values(QR.kpis).filter(k=>k.access==='everyone'||qrCanSeeAll()).sort((a,b)=>(a.order||0)-(b.order||0)||(a.name||'').localeCompare(b.name||''));const lead=qrCanLead();
+  let h=lead?'<div class="row" style="justify-content:flex-end;margin:-6px 0 10px"><button class="btn ghost" style="width:auto" onclick="qrOpenSheet({kind:\'kpidef\'})">＋ Add KPI</button></div>':'';
+  if(!qrKpiLoaded)h+='<div class="empty"><div class="d">Loading…</div></div>';
+  else if(!ks.length)h+='<div class="empty"><div class="d">No KPIs defined yet.'+(lead?'':' Brad or Trey sets them up.')+'</div></div>';
+  h+=ks.map(k=>{const st=qrKpiState(k),es=qrEntries(k.id),last=es[0],prev=es[1];
+    const canAdd=!isObserver()&&(lead||(k.ownerUid&&k.ownerUid===qrUid()));
+    return '<div class="card tap qr-kpi" tabindex="0" onclick="qrOpenSheet({kind:\'kpi\',id:\''+k.id+'\',live:true})" onkeydown="if(event.key===\'Enter\')this.click()">'
+      +'<div class="row" style="gap:8px;align-items:flex-start"><div class="grow" style="min-width:0"><div class="t">'+esc(k.name)+(k.access==='leadership'?' <span class="pill dim">🔒 Leadership</span>':'')+'</div>'
+      +'<div class="d">'+esc(k.ownerName||k.ownerRole||'No owner')+' · '+esc(k.cadence||'')+'</div></div>'+qrPill(QR_KPI_STATE,st.s)+'</div>'
+      +'<div class="qr-kgrid"><div><span>Target</span><b>'+qrKpiTarget(k)+'</b></div><div><span>Latest</span><b>'+(last?(last.value==null?'Not available':qrFmt(k,last.value))+' <i>'+esc(last.period||qrDay(last.date))+(last.preliminary?' · preliminary':'')+'</i>':'Not tracked')+'</b></div>'
+      +'<div><span>Previous</span><b>'+(prev?(prev.value==null?'Not available':qrFmt(k,prev.value))+' <i>'+esc(prev.period||qrDay(prev.date))+'</i>':'—')+'</b></div></div>'
+      +(st.why&&st.e?'<div class="d" style="margin-top:6px;color:var(--faint)">'+esc(st.why||'')+'</div>':'')
+      +(canAdd?'<div class="row" style="margin-top:8px"><button class="btn ghost qr-mini" onclick="event.stopPropagation();qrOpenSheet({kind:\'entry\',kid:\''+k.id+'\'})">＋ Add entry</button></div>':'')+'</div>'}).join('');
+  body.innerHTML=h}
+function qrKpiSheet(ctx){const k=QR.kpis[ctx.id];if(!k)return '<div class="empty"><div class="d">Not available.</div></div>';
+  const es=qrEntries(k.id),st=qrKpiState(k),lead=qrCanLead(),canAdd=!isObserver()&&(lead||(k.ownerUid&&k.ownerUid===qrUid()));
+  let h='<span class="pill wave">KPI</span> '+qrPill(QR_KPI_STATE,st.s)+'<h1 style="font-size:20px;margin:11px 0 4px">'+esc(k.name)+'</h1><div class="d" style="margin-bottom:10px">'+esc(k.definition||'')+'</div>'
+    +'<div class="card" style="padding:4px 14px"><div class="kv"><span>Owner</span><b>'+esc(k.ownerName||('Proposed: '+(k.ownerRole||'—')))+'</b></div><div class="kv"><span>Cadence</span><b>'+esc(k.cadence||'—')+'</b></div>'
+    +'<div class="kv"><span>Unit</span><b>'+esc(k.unit||'—')+'</b></div><div class="kv"><span>Target</span><b>'+qrKpiTarget(k)+'</b></div><div class="kv"><span>Source</span><b>'+esc(k.source||'—')+'</b></div>'
+    +'<div class="kv" style="border-bottom:0"><span>Who sees it</span><b>'+(k.access==='leadership'?'Leadership only':'Everyone')+'</b></div></div>';
+  if(canAdd||lead)h+='<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">'+(canAdd?'<button class="btn" style="flex:1 1 140px" onclick="qrOpenSheet({kind:\'entry\',kid:\''+k.id+'\'})">＋ Add entry</button>':'')+(lead?'<button class="btn ghost" style="flex:1 1 120px" onclick="qrOpenSheet({kind:\'kpidef\',id:\''+k.id+'\'})">Edit definition</button>':'')+'</div>';
+  h+='<div class="drv-sec">Entries ('+es.length+')</div>'+(es.length?es.map(e=>'<div class="drv-file"><div class="row" style="gap:8px;align-items:flex-start"><div class="grow" style="min-width:0"><span class="drv-fname" style="color:var(--text)">'+(e.value==null?'Not available':qrFmt(k,e.value))+'</span>'
+      +'<div class="drv-fmeta">'+esc(e.period||'')+' · measured '+esc(qrDayY(e.date))+(e.num!=null&&e.den!=null?' · '+esc(String(e.num))+' / '+esc(String(e.den)):'')+(e.preliminary?' · preliminary':'')+(e.historical?' · verified historical':'')+'</div>'
+      +'<div class="drv-fmeta">'+(e.source?'Source: '+esc(e.source)+' · ':'')+esc(e.by||'')+(e.note?' — '+esc(e.note):'')+'</div></div>'
+      +(e.value!=null&&k.targetValue!=null&&e.status?qrPill(QR_KPI_STATE,e.status):'')+'</div>'
+      +((lead||(e.byUid&&e.byUid===qrUid()))&&!isObserver()?'<div class="drv-acts"><button class="drv-act" onclick="qrOpenSheet({kind:\'entry\',kid:\''+k.id+'\',id:\''+e.id+'\'})">Edit</button>'+(lead?'<button class="drv-act" onclick="qrDelEntry(\''+k.id+'\',\''+e.id+'\')">Delete</button>':'')+'</div>':'')+'</div>').join('')
+    :'<div class="d" style="color:var(--faint)">Not tracked yet. The first reading goes in after Jan 1.</div>');
+  h+='<button class="btn ghost" style="margin-top:14px" onclick="closeSheets()">Close</button>';return h}
+function qrKpiDefForm(ctx){const k=ctx.id?QR.kpis[ctx.id]:{};const units=['USD','%','months','count','milestones'];
+  return '<span class="pill wave">KPI DEFINITION</span><h1 style="font-size:20px;margin:11px 0 10px">'+(ctx.id?'Edit KPI':'New KPI')+'</h1>'
+    +'<label class="flabel" for="kd-name">Name</label><input class="field" id="kd-name" value="'+esc(k.name||'')+'">'
+    +'<label class="flabel" for="kd-def">Definition</label><textarea class="field qr-ta" id="kd-def" placeholder="Numerator ÷ denominator, cohort, what counts">'+esc(k.definition||'')+'</textarea>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 150px"><label class="flabel" for="kd-owner">Owner</label><select class="field" id="kd-owner">'+assigneeOptions(k.ownerName||'')+'</select></div>'
+    +'<div style="flex:1 1 120px"><label class="flabel" for="kd-cad">Cadence</label><select class="field" id="kd-cad">'+['Weekly','Monthly','Quarterly'].map(x=>'<option'+(x===(k.cadence||'Monthly')?' selected':'')+'>'+x+'</option>').join('')+'</select></div>'
+    +'<div style="flex:1 1 110px"><label class="flabel" for="kd-unit">Unit</label><input class="field" id="kd-unit" list="kd-units" value="'+esc(k.unit||'')+'"><datalist id="kd-units">'+units.map(u=>'<option value="'+u+'">').join('')+'</datalist></div></div>'
+    +'<label class="flabel" for="kd-target">Target (as agreed, in words)</label><input class="field" id="kd-target" value="'+esc(k.target||'')+'" placeholder="e.g. Board-approved plan, Baseline first">'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 150px"><label class="flabel" for="kd-tv">Approved numeric target <span style="font-weight:400;color:var(--faint)">(blank until approved)</span></label><input class="field" id="kd-tv" type="number" step="any" inputmode="decimal" value="'+(k.targetValue!=null?esc(String(k.targetValue)):'')+'"></div>'
+    +'<div style="flex:1 1 150px"><label class="flabel" for="kd-dir">Better is</label><select class="field" id="kd-dir"><option value="up"'+(k.dir!=='down'?' selected':'')+'>Higher</option><option value="down"'+(k.dir==='down'?' selected':'')+'>Lower</option></select></div></div>'
+    +'<label class="flabel" for="kd-src">Source</label><input class="field" id="kd-src" value="'+esc(k.source||'')+'" placeholder="System or record the number comes from">'
+    +'<label class="flabel" for="kd-acc">Who sees it</label><select class="field" id="kd-acc"><option value="everyone"'+(k.access==='everyone'?' selected':'')+'>Everyone</option><option value="leadership"'+(k.access==='leadership'?' selected':'')+'>Leadership only</option></select>'
+    +'<button class="btn" onclick="qrSaveKpiDef()">Save</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Cancel</button>'}
+function qrSaveKpiDef(){if(!qrCanLead())return;const ctx=qrSheetCtx,v=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
+  const name=v('kd-name');if(!name){toast('Name the KPI');return}const tv=v('kd-tv');const owner=v('kd-owner');
+  const rec={name:name,definition:v('kd-def'),ownerName:owner,ownerUid:uidForName(owner)||'',cadence:v('kd-cad'),unit:v('kd-unit'),target:v('kd-target'),targetValue:tv===''?null:Number(tv),dir:v('kd-dir')||'up',source:v('kd-src'),access:v('kd-acc')||'everyone',updatedAt:qrNow(),updatedBy:qrMe()};
+  if(rec.targetValue!=null&&isNaN(rec.targetValue)){toast('The numeric target isn’t a number');return}
+  const id=ctx.id||('kpi-'+Date.now().toString(36));if(!ctx.id){rec.order=Object.keys(QR.kpis).length;rec.createdAt=rec.updatedAt;rec.createdBy=qrMe()}
+  const prev=QR.kpis[id];qrPut('qr_kpis/'+id,rec,true).then(()=>{toast('✓ KPI saved');if(owner&&(!prev||prev.ownerName!==owner)&&!isMine(owner))notifyAssignee(owner,'You own a KPI: '+name,'Add readings in Quarterly Reviews → KPI Scorecard','s-qr:kpis','task')}).catch(()=>{});
+  qrSubEntries();qrOpenSheet({kind:'kpi',id:id,live:true});renderQR()}
+function qrPeriodGuess(k,date){const d=new Date(Date.parse(date+'T12:00:00'));if(isNaN(d))return '';
+  if((k.cadence||'')==='Weekly'){const m=new Date(d);m.setDate(d.getDate()-((d.getDay()+6)%7));return 'Week of '+m.toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+  if((k.cadence||'')==='Quarterly')return 'Q'+(Math.floor(d.getMonth()/3)+1)+' '+d.getFullYear();
+  return d.toLocaleDateString('en-US',{month:'short',year:'numeric'})}
+function qrSuggest(k,v){if(k.targetValue==null||v==null||isNaN(v))return '';const t=Number(k.targetValue);
+  if(k.dir==='down')return v<=t?'on_track':v<=t*1.05?'at_risk':'off_track';return v>=t?'on_track':v>=t*0.95?'at_risk':'off_track'}
+function qrEntryForm(ctx){const k=QR.kpis[ctx.kid];if(!k)return '';const e=ctx.id?(QR.entries[k.id]||{})[ctx.id]||{}:{};const today=new Date().toISOString().slice(0,10);const date=e.date||today;
+  return '<span class="pill wave">KPI ENTRY</span><h1 style="font-size:20px;margin:11px 0 4px">'+esc(k.name)+'</h1><div class="d" style="margin-bottom:10px">Target: '+qrKpiTarget(k)+(k.unit?' · unit '+esc(k.unit):'')+'</div>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 140px"><label class="flabel" for="ke-date">Measurement date</label><input class="field" type="date" id="ke-date" value="'+esc(date)+'" onchange="qrEntryChanged(true)"></div>'
+    +'<div style="flex:1 1 140px"><label class="flabel" for="ke-per">Period</label><input class="field" id="ke-per" value="'+esc(e.period||qrPeriodGuess(k,date))+'"></div></div>'
+    +'<label class="flabel" for="ke-val">Actual <span style="font-weight:400;color:var(--faint)">— leave blank if not available (it’s recorded as not available, never 0)</span></label><input class="field" id="ke-val" type="number" step="any" inputmode="decimal" value="'+(e.value!=null?esc(String(e.value)):'')+'" oninput="qrEntryChanged()">'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 120px"><label class="flabel" for="ke-num">Numerator <span style="font-weight:400;color:var(--faint)">(optional)</span></label><input class="field" id="ke-num" type="number" step="any" inputmode="decimal" value="'+(e.num!=null?esc(String(e.num)):'')+'" oninput="qrEntryChanged()"></div>'
+    +'<div style="flex:1 1 120px"><label class="flabel" for="ke-den">Denominator</label><input class="field" id="ke-den" type="number" step="any" inputmode="decimal" value="'+(e.den!=null?esc(String(e.den)):'')+'" oninput="qrEntryChanged()"></div></div>'
+    +'<label class="flabel" for="ke-src">Source</label><input class="field" id="ke-src" value="'+esc(e.source||k.source||'')+'" placeholder="Where this number comes from">'
+    +'<label class="flabel" for="ke-st">Status</label><select class="field" id="ke-st" data-saved="'+esc(e.status||'')+'"></select><div class="d" id="ke-st-why" style="margin:-4px 0 10px"></div>'
+    +'<label class="flabel" for="ke-note">Note</label><input class="field" id="ke-note" value="'+esc(e.note||'')+'" placeholder="Context, definition changes, caveats">'
+    +'<div class="mt-checks"><label><input type="checkbox" id="ke-pre"'+(e.preliminary?' checked':'')+'> Preliminary figure</label>'
+    +'<label id="ke-hist-row"><input type="checkbox" id="ke-hist"'+(e.historical?' checked':'')+'> <span>Verified historical figure <span class="d">— required for dates before Jan 1, 2027</span></span></label></div>'
+    +'<button class="btn" onclick="qrSaveEntry()">Save entry</button><button class="btn ghost" style="margin-top:8px" onclick="qrOpenSheet({kind:\'kpi\',id:\''+k.id+'\',live:true})">Cancel</button>'}
+function qrEntryVal(){const g=id=>{const x=document.getElementById(id);return x?x.value.trim():''};const v=g('ke-val'),n=g('ke-num'),d=g('ke-den');
+  if(v!=='')return Number(v);if(n!==''&&d!==''&&Number(d)!==0){const k=QR.kpis[qrSheetCtx.kid]||{};const r=Number(n)/Number(d);return (k.unit||'').trim()==='%'?Math.round(r*10000)/100:Math.round(r*10000)/10000}return null}
+function qrEntryChanged(dateChanged){const k=QR.kpis[qrSheetCtx.kid];if(!k)return;const sel=document.getElementById('ke-st'),why=document.getElementById('ke-st-why');if(!sel)return;
+  if(dateChanged){const per=document.getElementById('ke-per'),dt=document.getElementById('ke-date');if(per&&dt)per.value=qrPeriodGuess(k,dt.value)}
+  const v=qrEntryVal();const cur=sel.value||sel.dataset.saved||'';
+  if(k.targetValue==null||v==null){sel.innerHTML='<option value="">Pending — no status</option>';sel.disabled=true;why.textContent=k.targetValue==null?'No approved target yet, so no status is set.':'No actual yet, so no status is set.';return}
+  const sug=qrSuggest(k,v);sel.disabled=false;
+  sel.innerHTML=['on_track','at_risk','off_track'].map(s=>'<option value="'+s+'"'+((cur||sug)===s?' selected':'')+'>'+QR_KPI_STATE[s][0]+(s===sug?' (suggested)':'')+'</option>').join('');
+  why.textContent='Suggested from the target; change it if the owner’s assessment differs.'}
+function qrSaveEntry(){const ctx=qrSheetCtx,k=QR.kpis[ctx.kid];if(!k||isObserver())return;const g=id=>{const x=document.getElementById(id);return x?x.value.trim():''};
+  const date=g('ke-date');if(!date){toast('Pick the measurement date');return}
+  const hist=!!(document.getElementById('ke-hist')||{}).checked;
+  if(date<QR_HIST_FROM&&!hist){toast('Before Jan 1, 2027 only verified historical figures — tick the box and name the source');return}
+  if(date<QR_HIST_FROM&&!g('ke-src')){toast('Name the source for a historical figure');return}
+  const v=qrEntryVal();if(v!=null&&isNaN(v)){toast('The actual isn’t a number');return}
+  const num=g('ke-num'),den=g('ke-den');const st=document.getElementById('ke-st');
+  const rec={date:date,period:g('ke-per'),value:v,num:num===''?null:Number(num),den:den===''?null:Number(den),source:g('ke-src'),note:g('ke-note'),preliminary:!!(document.getElementById('ke-pre')||{}).checked,historical:hist,
+    status:(v!=null&&k.targetValue!=null&&st&&!st.disabled)?st.value:'',by:qrMe(),byUid:qrUid(),at:qrNow()};
+  const id=ctx.id||('e'+Date.now().toString(36));if(ctx.id){const prev=(QR.entries[k.id]||{})[ctx.id]||{};if(prev.byUid&&prev.byUid!==qrUid()&&qrCanLead()){rec.byUid=prev.byUid;rec.by=prev.by;rec.editedBy=qrMe()}}
+  qrPut('qr_kpis/'+k.id+'/entries/'+id,rec,false).then(()=>toast('✓ Entry saved')).catch(()=>{});qrOpenSheet({kind:'kpi',id:k.id,live:true});renderQR()}
+function qrDelEntry(kid,eid){if(!qrCanLead()||!confirm('Delete this entry?'))return;qrDel('qr_kpis/'+kid+'/entries/'+eid).catch(()=>{});qrRenderSheet();renderQR()}
+/* ---------- departmental reports ---------- */
+function qrReportOverdue(r,c){const fin=((c&&c.checkpoints)||[]).find(x=>x.k==='final');return !!(fin&&fin.date&&fin.date<new Date().toISOString().slice(0,10)&&r.status!=='submitted'&&r.status!=='accepted')}
+function qrRenderReports(body){const c=qrCycle();qrHeader(qrBack(),'Departmental Reports',esc(c.name)+' · one submission per reporting area, using the playbook’s template.');
+  const reps=Object.values(QR.reports).filter(r=>r.access==='everyone'||qrCanSeeAll()||qrIsMine(r.ownerUid,r.ownerName)).sort((a,b)=>(a.order||0)-(b.order||0));const hidden=qrCanSeeAll()?0:QR_DEPTS.length-reps.length;
+  let h=reps.map(r=>{const od=qrReportOverdue(r,c);
+    return '<div class="card tap" tabindex="0" onclick="qrOpenReport(\''+r.id+'\')" onkeydown="if(event.key===\'Enter\')this.click()"><div class="row" style="gap:8px;align-items:flex-start"><div class="grow" style="min-width:0">'
+      +'<div class="t">'+esc(r.deptLabel)+(r.access==='leadership'?' <span class="pill dim">🔒 Leadership</span>':'')+'</div>'
+      +'<div class="d">'+(r.ownerName?'Owner: '+esc(r.ownerName):'No owner yet · suggested: '+esc(r.suggestedOwner||'—'))+(r.submittedAt?' · submitted '+esc(qrDay(r.submittedAt.slice(0,10))):'')+(r.preliminary?' · preliminary':'')+'</div></div>'
+      +(od?'<span class="pill amber">Overdue</span>':qrPill(QR_REPORT_STATE,r.status||'not_started'))+'</div></div>'}).join('');
+  if(!reps.length)h='<div class="empty"><div class="d">No reports you can see in this cycle yet.</div></div>';
+  if(hidden>0)h+='<div class="note" style="margin-top:6px">'+hidden+' report'+(hidden>1?'s are':' is')+' limited to leadership (finance, enterprise, strategy, governance).</div>';
+  body.innerHTML=h}
+function qrOpenReport(rid){qrOpenSheet({kind:'report',id:rid,live:false})}
+function qrReportForm(ctx){const c=qrCycle(),r=QR.reports[ctx.id];if(!r||!c)return '<div class="empty"><div class="d">Not available.</div></div>';
+  const lead=qrCanLead(),owner=!isObserver()&&qrIsMine(r.ownerUid,r.ownerName),open=qrOpenCycle(c),canEdit=(lead&&c.status!=='archived')||(owner&&open);
+  let h='<span class="pill wave">'+esc((r.deptLabel||'').toUpperCase())+' REPORT</span> '+qrPill(QR_REPORT_STATE,r.status||'not_started')
+    +'<h1 style="font-size:20px;margin:11px 0 4px">'+esc(r.deptLabel)+' · '+esc(c.name)+'</h1><div class="d" style="margin-bottom:10px">'+esc(r.help||'')+'</div>';
+  h+='<div class="card" style="padding:4px 14px;margin-bottom:10px"><div class="kv"><span>Reporting period</span><b>'+esc(c.name)+'</b></div><div class="kv"><span>Owner</span><b>'+esc(r.ownerName||'—')+'</b></div>'
+    +'<div class="kv" style="border-bottom:0"><span>Submitted</span><b>'+(r.submittedAt?esc(qrDayY(r.submittedAt.slice(0,10)))+(r.submittedBy?' · '+esc(r.submittedBy):''):'—')+'</b></div></div>';
+  if(lead&&c.status!=='archived')h+='<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:2 1 170px"><label class="flabel" for="qrr-owner">Owner</label><select class="field" id="qrr-owner">'+assigneeOptions(r.ownerName||'')+'</select></div>'
+    +'<div style="flex:1 1 130px"><label class="flabel" for="qrr-acc">Who sees it</label><select class="field" id="qrr-acc"><option value="everyone"'+(r.access==='everyone'?' selected':'')+'>Everyone</option><option value="leadership"'+(r.access!=='everyone'?' selected':'')+'>Leadership + owner</option></select></div></div>'
+    +'<button class="btn ghost" style="margin-bottom:8px" onclick="qrSaveReportOwner()">Save owner</button>';
+  if(!open&&!lead)h+='<div class="note" style="margin-bottom:10px">This cycle is '+esc(QR_STAGE_LABEL[c.status]||c.status)+', so reports are locked. Brad or Trey can reopen it.</div>';
+  QR_REPORT_FIELDS.forEach(f=>{h+='<label class="flabel" for="qrr-'+f[0]+'">'+esc(f[1])+'</label>'+(canEdit?'<textarea class="field qr-ta" id="qrr-'+f[0]+'" placeholder="'+esc(f[2])+'">'+esc(r[f[0]]||'')+'</textarea>'
+    :'<div class="qr-read">'+(r[f[0]]?esc(r[f[0]]):'<span style="color:var(--faint)">—</span>')+'</div>')});
+  if(canEdit){h+='<div class="mt-checks"><label><input type="checkbox" id="qrr-pre"'+(r.preliminary?' checked':'')+'> <span>Figures are preliminary <span class="d">— label them; final by the final-inputs checkpoint</span></span></label></div>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" style="flex:1 1 140px" onclick="qrSaveReport(\'submitted\')">'+(r.status==='submitted'||r.status==='accepted'?'Save & resubmit':'Submit')+'</button><button class="btn ghost" style="flex:1 1 120px" onclick="qrSaveReport(\'draft\')">Save draft</button></div>';
+    if(lead&&r.status==='submitted')h+='<button class="btn ghost" style="margin-top:8px" onclick="qrAcceptReport()">Accept report</button>'}
+  h+='<button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Close</button>';return h}
+function qrSaveReportOwner(){if(!qrCanLead())return;const c=qrCycle(),r=QR.reports[qrSheetCtx.id];if(!c||!r)return;
+  const owner=document.getElementById('qrr-owner').value,acc=document.getElementById('qrr-acc').value;const uid=uidForName(owner)||'';const changed=owner!==(r.ownerName||'');
+  const patch={ownerName:owner,ownerUid:uid,access:acc,updatedAt:qrNow(),updatedBy:qrMe()};
+  if(changed){const fin=(c.checkpoints||[]).find(x=>x.k==='final');
+    if(r.actionId)qrPut('actions/'+r.actionId,{status:'cancelled',doneAt:qrNow(),doneBy:qrMe()},true).catch(()=>{});
+    if(owner){const aid='a'+Date.now().toString(36);patch.actionId=aid;
+      qrPut('actions/'+aid,{title:'Submit the '+r.deptLabel+' report · '+c.name,ownerName:owner,owner:uid,due:(fin&&fin.date)||'',status:'open',qrCycle:c.id,qrKind:'report',qrReport:r.id,source:'Quarterly review',createdBy:qrMe(),createdAt:qrNow()}).catch(()=>{});
+      if(!isMine(owner))notifyAssignee(owner,'You own the '+r.deptLabel+' report',c.name+(fin&&fin.date?' · final inputs due '+qrDay(fin.date):''),'s-qr:'+c.id+':report:'+r.id,'task')}
+    else patch.actionId=''}
+  qrPut('qr_cycles/'+c.id+'/reports/'+r.id,patch,true).then(()=>toast(changed?(owner?'✓ '+owner.split(' ')[0]+' owns it — it’s in their My Work':'Owner removed'):'✓ Saved')).catch(()=>{});qrRenderSheet();renderQR()}
+function qrSaveReport(status){const c=qrCycle(),r=QR.reports[qrSheetCtx.id];if(!c||!r)return;
+  const patch={};QR_REPORT_FIELDS.forEach(f=>{const e=document.getElementById('qrr-'+f[0]);if(e)patch[f[0]]=e.value.trim()});
+  patch.preliminary=!!(document.getElementById('qrr-pre')||{}).checked;patch.updatedAt=qrNow();patch.updatedBy=qrMe();
+  if(status==='submitted'){if(!patch.accomplishments&&!patch.kpiResults){toast('Add at least accomplishments or KPI results before submitting');return}
+    patch.status='submitted';patch.submittedAt=patch.updatedAt;patch.submittedBy=qrMe()}
+  else if(r.status!=='submitted'&&r.status!=='accepted'||!qrCanLead())patch.status='draft';
+  qrPut('qr_cycles/'+c.id+'/reports/'+r.id,patch,true).then(()=>{toast(status==='submitted'?'✓ Submitted':'✓ Draft saved');
+    if(status==='submitted'){if(r.actionId)qrPut('actions/'+r.actionId,{status:'done',doneAt:qrNow(),doneBy:qrMe()},true).catch(()=>{});
+      if(c.ownerName&&!isMine(c.ownerName))notifyAssignee(c.ownerName,r.deptLabel+' report submitted',c.name,'s-qr:'+c.id+':report:'+r.id,'task')}}).catch(()=>{});
+  closeSheets();renderQR()}
+function qrAcceptReport(){const c=qrCycle(),r=QR.reports[qrSheetCtx.id];if(!c||!r||!qrCanLead())return;
+  qrPut('qr_cycles/'+c.id+'/reports/'+r.id,{status:'accepted',acceptedAt:qrNow(),acceptedBy:qrMe()},true).then(()=>toast('✓ Accepted')).catch(()=>{});closeSheets();renderQR()}
+/* ---------- objectives & actions (My Work items) ---------- */
+function qrItemState(a){return a.status==='done'?'done':(a.qrState||'not_started')}
+function qrItemOverdue(a){return a.status==='open'&&a.due&&a.due<new Date().toISOString().slice(0,10)}
+function qrItemPill(a){return qrItemOverdue(a)&&qrItemState(a)!=='done'?'<span class="pill amber">Overdue</span>':qrPill(QR_ITEM_STATE,qrItemState(a))}
+function qrItemRow(a){return '<div class="card tap" tabindex="0" onclick="qrOpenItem(\''+a.id+'\')" onkeydown="if(event.key===\'Enter\')this.click()"><div class="row" style="gap:8px;align-items:flex-start"><div class="grow" style="min-width:0"><div class="t">'+esc(a.title)+'</div>'
+  +'<div class="d">'+esc(a.ownerName||'No owner')+(a.due?' · due '+esc(qrDay(a.due)):'')+(a.source?' · '+esc(a.source):'')+'</div>'+(a.acceptance?'<div class="d" style="margin-top:4px;color:var(--faint)">Done when: '+esc(a.acceptance)+'</div>':'')+'</div>'+qrItemPill(a)+'</div></div>'}
+function qrRenderObjectives(body){const c=qrCycle();qrHeader(qrBack(),'Quarterly Objectives',esc(c.name)+' · milestones with an owner, a due date and acceptance criteria. Each one is on its owner’s My Work.');
+  const objs=Object.values(QR.actions).filter(a=>a.qrKind==='objective').sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
+  let h=qrCanLead()&&c.status!=='archived'?'<div class="row" style="justify-content:flex-end;margin:-6px 0 10px"><button class="btn ghost" style="width:auto" onclick="qrOpenSheet({kind:\'item\',qrKind:\'objective\'})">＋ Add objective</button></div>':'';
+  h+=objs.length?objs.map(qrItemRow).join(''):'<div class="empty"><div class="d">No objectives yet. They’re set at the executive review.</div></div>';body.innerHTML=h}
+function qrRenderDecisions(body){const c=qrCycle(),all=qrCanSeeAll(),lead=qrCanLead()&&c.status!=='archived';
+  qrHeader(qrBack(),'Decisions & Actions',esc(c.name)+' · '+(all?'minutes, votes and decisions are restricted to the decision group. Follow-up actions go to their owner’s My Work.':'follow-up actions from the review meetings. Minutes and decisions are restricted.'));
+  let h='';
+  if(all){const ds=Object.values(QR.decisions);
+    QR_MEETS.forEach(m=>{const mins=ds.find(d=>d.kind==='minutes'&&d.meeting===m[0]);const decs=ds.filter(d=>d.kind==='decision'&&d.meeting===m[0]).sort((a,b)=>(a.at||'').localeCompare(b.at||''));const mats=ds.filter(d=>d.kind==='material'&&d.meeting===m[0]);
+      h+='<div class="sec"><div class="sec-head"><h2>'+esc(m[1])+' <span class="pill dim">🔒 Restricted</span></h2>'+(lead?'<a onclick="qrOpenSheet({kind:\'decision\',meeting:\''+m[0]+'\'})">＋ Decision</a>':'')+'</div><div class="card">'
+        +'<div class="qr-row" onclick="qrOpenSheet({kind:\'minutes\',meeting:\''+m[0]+'\'})"><div class="grow"><div class="t">Minutes</div><div class="d">'+(mins?esc(qrDayY(mins.date))+' · '+(mins.attendees?esc(mins.attendees.split(/[\n,]+/).filter(Boolean).length+' attendees'):'attendees not recorded')+(m[0]==='board'?' · quorum: '+esc(mins.quorum||'not recorded'):''):'Not recorded yet')+'</div></div><span class="dr-chev">›</span></div>'
+        +decs.map(d=>'<div class="qr-row" onclick="qrOpenSheet({kind:\'decision\',meeting:\''+m[0]+'\',id:\''+d.id+'\'})"><div class="grow" style="min-width:0"><div class="t">'+esc(d.title)+'</div><div class="d">'+(d.vote?esc(d.vote)+' · ':'')+esc(d.by||'')+'</div></div>'+qrPill(QR_OUTCOME,d.outcome||'proposed')+'</div>').join('')
+        +mats.map(d=>'<div class="qr-row"><div class="grow" style="min-width:0"><div class="t">📎 '+(d.url?'<a class="guide-link" href="'+esc(d.url)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">'+esc(d.title)+' ↗</a>':esc(d.title))+'</div><div class="d">Material'+(d.note?' · '+esc(d.note):'')+'</div></div>'+(lead?'<a class="drv-act" onclick="qrDelDecision(\''+d.id+'\')">Remove</a>':'')+'</div>').join('')
+        +(lead?'<div class="row" style="justify-content:flex-end;margin-top:6px"><a style="font-size:13px;cursor:pointer;color:var(--wave);font-weight:600" onclick="qrOpenSheet({kind:\'material\',meeting:\''+m[0]+'\'})">＋ Material link</a></div>':'')+'</div></div>'})}
+  else h+='<div class="note" style="margin-bottom:14px">🔒 Minutes, votes, decisions and board materials are restricted to Brad, Trey and the finance group.</div>';
+  const acts=Object.values(QR.actions).filter(a=>a.qrKind==='action').sort((a,b)=>(a.status==='done')-(b.status==='done')||(a.due||'9').localeCompare(b.due||'9'));
+  h+='<div class="sec"><div class="sec-head"><h2>Follow-up actions</h2>'+(lead?'<a onclick="qrOpenSheet({kind:\'item\',qrKind:\'action\'})">＋ Action</a>':'')+'</div>'+(acts.length?acts.map(qrItemRow).join(''):'<div class="empty"><div class="d">No follow-up actions yet.</div></div>')+'</div>';
+  body.innerHTML=h}
+function qrOpenItem(id){qrOpenSheet({kind:'item',id:id})}
+function qrItemForm(ctx){const c=qrCycle(),a=ctx.id?QR.actions[ctx.id]:null,kind=a?a.qrKind:ctx.qrKind;const lead=qrCanLead()&&c.status!=='archived',owner=a&&!isObserver()&&qrIsMine(a.owner,a.ownerName);
+  const canEdit=lead||owner;const label=kind==='objective'?'Objective':kind==='report'?'Report reminder':'Action';
+  if(a&&!canEdit)return '<span class="pill wave">'+label.toUpperCase()+'</span> '+qrItemPill(a)+'<h1 style="font-size:20px;margin:11px 0 6px">'+esc(a.title)+'</h1><div class="card" style="padding:4px 14px">'
+    +'<div class="kv"><span>Owner</span><b>'+esc(a.ownerName||'—')+'</b></div><div class="kv"><span>Due</span><b>'+esc(qrDayY(a.due))+'</b></div><div class="kv"><span>Source</span><b>'+esc(a.source||'—')+'</b></div></div>'
+    +'<label class="flabel" style="margin-top:10px">Acceptance criteria</label><div class="qr-read">'+esc(a.acceptance||'—')+'</div><label class="flabel">Evidence</label><div class="qr-read">'+esc(a.evidence||'—')+'</div>'
+    +(a&&isObserver()&&qrIsMine(a.owner,a.ownerName)&&a.status==='open'?'<button class="btn" onclick="qrItemDone(\''+a.id+'\')">Mark done</button>':'')+'<button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Close</button>';
+  const srcs=['Executive review','Board meeting','Investor update','Departmental report','Quarterly review'];const decs=qrCanSeeAll()?Object.values(QR.decisions).filter(d=>d.kind==='decision'):[];
+  let h='<span class="pill wave">'+label.toUpperCase()+'</span><h1 style="font-size:20px;margin:11px 0 10px">'+(a?'Edit '+label.toLowerCase():'New '+label.toLowerCase())+'</h1>'
+    +'<label class="flabel" for="qi-title">'+(kind==='objective'?'Objective':'What needs doing')+'</label><input class="field" id="qi-title" value="'+esc(a?a.title:'')+'"'+(lead?'':' disabled')+'>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 150px"><label class="flabel" for="qi-owner">Owner</label><select class="field" id="qi-owner"'+(lead?'':' disabled')+'>'+assigneeOptions(a?a.ownerName:'')+'</select></div>'
+    +'<div style="flex:1 1 130px"><label class="flabel" for="qi-due">Due</label><input class="field" type="date" id="qi-due" value="'+esc(a?a.due||'':'')+'"'+(lead?'':' disabled')+'></div></div>'
+    +'<label class="flabel" for="qi-acc">Acceptance criteria</label><textarea class="field qr-ta" id="qi-acc" placeholder="How we’ll know it’s done"'+(lead?'':' disabled')+'>'+esc(a?a.acceptance||'':'')+'</textarea>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 150px"><label class="flabel" for="qi-state">Status</label><select class="field" id="qi-state">'+Object.keys(QR_ITEM_STATE).map(s=>'<option value="'+s+'"'+((a?qrItemState(a):'not_started')===s?' selected':'')+'>'+QR_ITEM_STATE[s][0]+'</option>').join('')+'</select></div>'
+    +'<div style="flex:1 1 150px"><label class="flabel" for="qi-src">Source</label><select class="field" id="qi-src"'+(lead?'':' disabled')+'>'+srcs.map(s=>'<option'+((a?a.source:(kind==='objective'?'Executive review':'Board meeting'))===s?' selected':'')+'>'+s+'</option>').join('')+'</select></div></div>'
+    +(decs.length&&lead?'<label class="flabel" for="qi-dec">From decision <span style="font-weight:400;color:var(--faint)">(optional, restricted)</span></label><select class="field" id="qi-dec"><option value="">— None —</option>'+decs.map(d=>'<option value="'+esc(d.id)+'"'+(a&&a.qrDecision===d.id||ctx.decision===d.id?' selected':'')+'>'+esc(d.title)+'</option>').join('')+'</select>':'')
+    +'<label class="flabel" for="qi-ev">Evidence</label><textarea class="field qr-ta" id="qi-ev" placeholder="Link or note showing it’s done">'+esc(a?a.evidence||'':'')+'</textarea>'
+    +'<div class="note" style="margin:4px 0 12px">Saved as an item on the owner’s My Work (Today list and 7 am email), so the whole team can see the title — keep restricted board detail out of it.</div>'
+    +'<button class="btn" onclick="qrSaveItem()">Save</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Cancel</button>';
+  return h}
+function qrSaveItem(){const ctx=qrSheetCtx,c=qrCycle();if(!c)return;const a=ctx.id?QR.actions[ctx.id]:null,lead=qrCanLead();const g=id=>{const x=document.getElementById(id);return x?x.value.trim():''};
+  const state=g('qi-state'),now=qrNow();let rec;
+  if(lead){const title=g('qi-title');if(!title){toast('What is it?');return}const owner=g('qi-owner');
+    rec={title:title,ownerName:owner,owner:uidForName(owner)||'',due:g('qi-due'),acceptance:g('qi-acc'),evidence:g('qi-ev'),source:g('qi-src'),qrCycle:c.id,qrKind:a?a.qrKind:ctx.qrKind,updatedAt:now,updatedBy:qrMe()};
+    const dsel=document.getElementById('qi-dec');if(dsel)rec.qrDecision=dsel.value||'';}
+  else rec={evidence:g('qi-ev')};
+  if(state==='done'){rec.status='done';rec.doneAt=now;rec.doneBy=qrMe()}else{rec.status='open';rec.qrState=state}
+  const id=a?a.id:('a'+Date.now().toString(36));if(!a){rec.createdAt=now;rec.createdBy=qrMe()}
+  qrPut('actions/'+id,rec,true).then(()=>{toast('✓ Saved'+(rec.ownerName&&(!a||a.ownerName!==rec.ownerName)?' — it’s on '+(isMine(rec.ownerName)?'your':rec.ownerName.split(' ')[0]+'’s')+' My Work':''));
+    if(lead&&rec.ownerName&&(!a||a.ownerName!==rec.ownerName)&&!isMine(rec.ownerName))notifyAssignee(rec.ownerName,(rec.qrKind==='objective'?'New objective for you: ':'New action for you: ')+rec.title,c.name+(rec.due?' · due '+qrDay(rec.due):''),'s-qr:'+c.id+':item:'+id,'task')}).catch(()=>{});
+  closeSheets();refreshPulse();renderQR()}
+function qrItemDone(id){qrPut('actions/'+id,{status:'done',doneAt:qrNow(),doneBy:qrMe()},true).then(()=>toast('✓ Done')).catch(()=>{});closeSheets();renderQR()}
+/* ---------- restricted: minutes, decisions, materials ---------- */
+function qrMinutesForm(ctx){const c=qrCycle(),m=QR_MEETS.find(x=>x[0]===ctx.meeting),d=Object.values(QR.decisions).find(x=>x.kind==='minutes'&&x.meeting===ctx.meeting)||{};const lead=qrCanLead()&&c.status!=='archived';
+  const cm=(c.meetings||{})[ctx.meeting]||{};const dis=lead?'':' disabled';
+  return '<span class="pill wave">MINUTES</span> <span class="pill dim">🔒 Restricted</span><h1 style="font-size:20px;margin:11px 0 10px">'+esc(m[1])+' · '+esc(c.name)+'</h1>'
+    +'<label class="flabel" for="qn-date">Date</label><input class="field" type="date" id="qn-date" value="'+esc(d.date||cm.date||'')+'"'+dis+'>'
+    +'<label class="flabel" for="qn-att">Attendees</label><textarea class="field qr-ta" id="qn-att" placeholder="One per line"'+dis+'>'+esc(d.attendees||'')+'</textarea>'
+    +(ctx.meeting==='board'?'<label class="flabel" for="qn-q">Quorum</label><select class="field" id="qn-q"'+dis+'>'+['','Present','Not present'].map(x=>'<option value="'+x+'"'+((d.quorum||'')===x?' selected':'')+'>'+(x||'Not recorded')+'</option>').join('')+'</select>'
+      +'<label class="flabel" for="qn-cf">Conflicts declared</label><input class="field" id="qn-cf" value="'+esc(d.conflicts||'')+'" placeholder="None, or who and what"'+dis+'>':'')
+    +'<label class="flabel" for="qn-notes">Minutes</label><textarea class="field qr-ta" id="qn-notes" style="min-height:140px" placeholder="Discussion, votes, resolutions. Mark drafts as drafts until approved."'+dis+'>'+esc(d.notes||'')+'</textarea>'
+    +'<div class="mt-checks"><label><input type="checkbox" id="qn-draft"'+(d.approved?'':' checked')+dis+'> Draft — not yet approved</label></div>'
+    +(lead?'<button class="btn" onclick="qrSaveMinutes()">Save minutes</button>':'')+'<button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Close</button>'}
+function qrSaveMinutes(){const ctx=qrSheetCtx,c=qrCycle();if(!c||!qrCanLead())return;const g=id=>{const x=document.getElementById(id);return x?x.value.trim():''};
+  const rec={kind:'minutes',meeting:ctx.meeting,date:g('qn-date'),attendees:g('qn-att'),quorum:g('qn-q'),conflicts:g('qn-cf'),notes:g('qn-notes'),approved:!(document.getElementById('qn-draft')||{}).checked,by:qrMe(),at:qrNow()};
+  qrPut('qr_cycles/'+c.id+'/decisions/minutes-'+ctx.meeting,rec,true).then(()=>toast('✓ Minutes saved')).catch(()=>{});closeSheets();renderQR()}
+function qrDecisionForm(ctx){const c=qrCycle(),m=QR_MEETS.find(x=>x[0]===ctx.meeting),d=ctx.id?QR.decisions[ctx.id]||{}:{};const lead=qrCanLead()&&c.status!=='archived';const dis=lead?'':' disabled';
+  const linked=ctx.id?Object.values(QR.actions).filter(a=>a.qrDecision===ctx.id):[];
+  return '<span class="pill wave">DECISION</span> <span class="pill dim">🔒 Restricted</span><h1 style="font-size:20px;margin:11px 0 10px">'+esc(m[1])+'</h1>'
+    +'<label class="flabel" for="qd-title">Decision or proposal</label><input class="field" id="qd-title" value="'+esc(d.title||'')+'"'+dis+'>'
+    +'<label class="flabel" for="qd-detail">Detail</label><textarea class="field qr-ta" id="qd-detail"'+dis+'>'+esc(d.detail||'')+'</textarea>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 150px"><label class="flabel" for="qd-out">Outcome</label><select class="field" id="qd-out"'+dis+'>'+Object.keys(QR_OUTCOME).map(o=>'<option value="'+o+'"'+((d.outcome||'proposed')===o?' selected':'')+'>'+QR_OUTCOME[o][0]+'</option>').join('')+'</select></div>'
+    +'<div style="flex:1 1 150px"><label class="flabel" for="qd-vote">Vote</label><input class="field" id="qd-vote" value="'+esc(d.vote||'')+'" placeholder="e.g. 3–0, 1 abstained"'+dis+'></div></div>'
+    +'<div class="note" style="margin:4px 0 12px">Leave it “Proposed” until it is actually approved.</div>'
+    +(linked.length?'<div class="drv-sec">Follow-up actions</div>'+linked.map(a=>'<div class="qr-row" onclick="qrOpenItem(\''+a.id+'\')"><div class="grow"><div class="t">'+esc(a.title)+'</div><div class="d">'+esc(a.ownerName||'')+'</div></div>'+qrItemPill(a)+'</div>').join(''):'')
+    +(lead?'<button class="btn" onclick="qrSaveDecision()">Save</button>'+(ctx.id?'<button class="btn ghost" style="margin-top:8px" onclick="qrOpenSheet({kind:\'item\',qrKind:\'action\',decision:\''+ctx.id+'\'})">＋ Follow-up action</button><button class="btn ghost" style="margin-top:8px" onclick="qrDelDecision(\''+ctx.id+'\')">Delete</button>':''):'')
+    +'<button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Close</button>'}
+function qrSaveDecision(){const ctx=qrSheetCtx,c=qrCycle();if(!c||!qrCanLead())return;const g=id=>{const x=document.getElementById(id);return x?x.value.trim():''};
+  const title=g('qd-title');if(!title){toast('What was decided or proposed?');return}
+  const id=ctx.id||('d'+Date.now().toString(36));const rec={kind:'decision',meeting:ctx.meeting,title:title,detail:g('qd-detail'),outcome:g('qd-out')||'proposed',vote:g('qd-vote'),by:qrMe(),updatedAt:qrNow()};if(!ctx.id)rec.at=rec.updatedAt;
+  qrPut('qr_cycles/'+c.id+'/decisions/'+id,rec,true).then(()=>toast('✓ Saved')).catch(()=>{});qrOpenSheet({kind:'decision',meeting:ctx.meeting,id:id});renderQR()}
+function qrMaterialForm(ctx){const m=QR_MEETS.find(x=>x[0]===ctx.meeting);
+  return '<span class="pill wave">MATERIAL</span> <span class="pill dim">🔒 Restricted</span><h1 style="font-size:20px;margin:11px 0 10px">'+esc(m[1])+' material</h1>'
+    +'<label class="flabel" for="qm-title">Title</label><input class="field" id="qm-title" placeholder="e.g. Board deck (draft 2)">'
+    +'<label class="flabel" for="qm-url">Link</label><input class="field" id="qm-url" inputmode="url" placeholder="https://…">'
+    +'<label class="flabel" for="qm-note">Note</label><input class="field" id="qm-note" placeholder="Version, status">'
+    +'<div class="note" style="margin:4px 0 12px">For a file, upload it to Resources → Playbooks as “Leadership only” and note its name here.</div>'
+    +'<button class="btn" onclick="qrSaveMaterial()">Add</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Cancel</button>'}
+function qrSaveMaterial(){const ctx=qrSheetCtx,c=qrCycle();if(!c||!qrCanLead())return;const g=id=>{const x=document.getElementById(id);return x?x.value.trim():''};
+  const title=g('qm-title');let url=g('qm-url');if(!title){toast('Give it a title');return}if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
+  qrPut('qr_cycles/'+c.id+'/decisions/m'+Date.now().toString(36),{kind:'material',meeting:ctx.meeting,title:title,url:url,note:g('qm-note'),by:qrMe(),at:qrNow()}).then(()=>toast('✓ Added')).catch(()=>{});closeSheets();renderQR()}
+function qrDelDecision(id){const c=qrCycle();if(!c||!qrCanLead()||!confirm('Delete this record?'))return;qrDel('qr_cycles/'+c.id+'/decisions/'+id).catch(()=>{});closeSheets();renderQR()}
+/* ---------- previous reviews ---------- */
+function qrRenderHistory(body){qrHeader(qrBack(),'Previous Reviews','Every cycle stays here by reporting period. Archived cycles are read-only; Brad or Trey can reopen one.');
+  const cs=Object.values(QR.cycles).sort((a,b)=>(b.period||'').localeCompare(a.period||''));
+  body.innerHTML=cs.length?cs.map(c=>'<div class="card tap" tabindex="0" onclick="qrPick(\''+c.id+'\');qrGo(\'home\')" onkeydown="if(event.key===\'Enter\')this.click()"><div class="row" style="gap:8px"><div class="grow"><div class="t">'+esc(c.name)+(c.id===qrCid?' <span class="pill dim">Selected</span>':'')+'</div>'
+    +'<div class="d">'+esc(c.period||'')+(c.finalizedAt?' · finalized '+esc(qrDayY(c.finalizedAt.slice(0,10))):'')+(c.archivedAt?' · archived '+esc(qrDayY(c.archivedAt.slice(0,10))):'')+'</div></div>'+qrPill({[c.status]:[QR_STAGE_LABEL[c.status]||c.status,QR_STAGE_PILL[c.status]||'dim']},c.status)+'</div></div>').join('')
+    :'<div class="empty"><div class="d">No cycles yet.</div></div>'}
+/* ---------- one sheet for every form ---------- */
+function qrOpenSheet(ctx){qrSheetCtx=ctx;qrRenderSheet();const sh=document.getElementById('sh-qr');if(!sh.classList.contains('on')){closeSheets();openSheet('sh-qr')}
+  const b=sh.querySelector('.sheet-body');if(b)b.scrollTop=0;if(ctx.kind==='entry')setTimeout(()=>qrEntryChanged(),0)}
+function qrRenderSheet(){const el=document.getElementById('qr-sheet');const ctx=qrSheetCtx;if(!el||!ctx)return;const f={cycle:qrCycleForm,meet:qrMeetForm,kpi:qrKpiSheet,kpidef:qrKpiDefForm,entry:qrEntryForm,report:qrReportForm,item:qrItemForm,minutes:qrMinutesForm,decision:qrDecisionForm,material:qrMaterialForm}[ctx.kind];
+  if(ctx.kind!=='cycle'&&ctx.kind!=='kpi'&&ctx.kind!=='kpidef'&&ctx.kind!=='entry'&&!qrCycle()){el.innerHTML='';return}
+  el.innerHTML='<div class="grab"></div>'+(f?f(ctx):'');if(ctx.kind==='entry')qrEntryChanged()}
+/* Deep links: s-qr[:<cycle>[:report|item:<id>]] · s-qr:kpis · s-pb:<id> */
+function qrDeep(link){const p=link.split(':');
+  // Records arrive a moment after the screen opens on a cold start, so wait for them (up to ~5 s).
+  const when=(test,fn,n)=>{n=n||0;if(test()){fn();return}if(n<25)setTimeout(()=>when(test,fn,n+1),200)};
+  if(p[0]==='s-pb'){goto('s-pb');if(p[1])when(()=>!!PB[p[1]],()=>openPlaybook(p[1]));return}
+  qrView='home';if(p[1]==='kpis'){qrView='kpis'}else if(p[1])qrCid=p[1];goto('s-qr');
+  if(p[2]==='report'&&p[3])when(()=>qrCid===p[1]&&!!QR.reports[p[3]],()=>qrOpenReport(p[3]));
+  if(p[2]==='item'&&p[3])when(()=>qrCid===p[1]&&!!QR.actions[p[3]],()=>qrOpenItem(p[3]))}
 
 /* ================= SUPPORT TICKETS (interim: saved on this device) ================= */
 const TK_KEY='sw_tickets_v1';
@@ -11759,7 +12509,7 @@ function saveOwner(id){const v=document.getElementById('ac-owner').value.trim()|
    One meeting, many attendees: it shows as Next meeting on the account and in
    every attendee's Home → Upcoming meetings, with its Join link. After the call,
    Save recap logs it to the account's Activity and asks for the next step. */
-let MEETINGS=[],meetUnsub=null,meetUnsub2=null,mtEditId=null,mtAcct=null,MEET_A={},MEET_B={};
+let MEETINGS=[],meetUnsub=null,meetUnsub2=null,mtEditId=null,mtAcct=null,MEET_A={},MEET_B={},mtAfterSave=null;
 const MEET_TYPES=[['enterprise','Enterprise'],['internal','Internal'],['investor','Investor'],['engineering','Engineering'],['other','Other']];
 const MEET_TYPE_LABEL={enterprise:'Enterprise',internal:'Internal',investor:'Investor',engineering:'Engineering',other:'Other'};
 function meetCanSeeAll(){return typeof financeView==='function'&&financeView()}
@@ -11772,7 +12522,8 @@ function meetMerge(){const by={};Object.values(MEET_A).concat(Object.values(MEET
   meetBackfill();
   const a=typeof acctId!=='undefined'&&acctId&&findAcct(acctId);if(a&&document.getElementById('ac-meet')){renderAcctMeeting(a);renderMeetLog(a)}
   refreshPulse();const c=document.getElementById('s-calendar');if(c&&c.classList.contains('on'))renderCalendar();
-  const mv=document.getElementById('sh-meetview');if(mv&&mv.classList.contains('on')&&mvId)renderMeetView()}
+  const mv=document.getElementById('sh-meetview');if(mv&&mv.classList.contains('on')&&mvId)renderMeetView();
+  const qr=document.getElementById('s-qr');if(qr&&qr.classList.contains('on')&&typeof renderQR==='function'&&qrView==='home')renderQR()}
 /* Who can read a meeting (firestore.rules): everyone, unless it's private
    (restricted) — then only its participants (attendeeUids) and the finance
    group. So the finance group listens to everything; everyone else listens to
@@ -11868,7 +12619,7 @@ function guestsToText(g){return (g||[]).map(x=>x.name&&x.email?x.name+' <'+x.ema
 function parseGuests(txt){return String(txt||'').split(/[\n;]+/).map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)[\s,]*<\s*([^>\s]+@[^>\s]+)\s*>\s*$/);if(m)return {name:m[1].replace(/^["']|["']$/g,'').trim(),email:m[2].toLowerCase()};
   const e=l.match(/([^\s<>,]+@[^\s<>,]+\.[^\s<>,]+)/);return e?{name:l.replace(e[1],'').replace(/[<>,-]/g,' ').trim(),email:e[1].toLowerCase()}:{name:l,email:''}})}
 function hhmm(ms,tz){try{const f=new Intl.DateTimeFormat('en-CA',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms));const g=k=>(f.find(x=>x.type===k)||{}).value;return g('hour')+':'+g('minute')}catch(e){return ''}}
-function openMeeting(id,forAcct,opts){if(isObserver())return;opts=opts||{};const m=id?MEETINGS.find(x=>x.id===id):null;mtEditId=m?m.id:null;mtAcct=m?(m.acctId||null):(forAcct||null);const a=mtAcct?findAcct(mtAcct):null;
+function openMeeting(id,forAcct,opts){if(isObserver())return;opts=opts||{};mtAfterSave=opts.onSave||null;const m=id?MEETINGS.find(x=>x.id===id):null;mtEditId=m?m.id:null;mtAcct=m?(m.acctId||null):(forAcct||null);const a=mtAcct?findAcct(mtAcct):null;
   document.getElementById('mt-h').textContent=m?'Edit meeting':'Schedule meeting';
   document.getElementById('mt-title').value=m?m.title:(opts.title||(a?'Safewave x '+displayName(a):''));
   const type=m?(m.type||(m.acctId?'enterprise':'other')):(a?(a.board==='Fundraise'?'investor':'enterprise'):'internal');
@@ -11917,6 +12668,7 @@ function saveMeeting(){const title=document.getElementById('mt-title').value.tri
   rec.video=!link;if(rec.video&&!(prev&&prev.roomKey))rec.roomKey=meetKey();if(!prev)rec.lobby=true;
   const id=mtEditId||('mt'+Date.now().toString(36));const m=Object.assign({id:id},prev||{},rec);
   MEET_A[id]=m;meetMerge();
+  if(mtAfterSave){const f=mtAfterSave;mtAfterSave=null;try{f(id,m)}catch(e){}} // e.g. a Quarterly Review linking its meeting
   const me=(CURRENT_USER&&CURRENT_USER.name)||'';const moved=prev&&(prev.start!==rec.start||prev.durMin!==rec.durMin);const relinked=prev&&prev.link!==rec.link;
   const done=()=>{const where=(a?displayName(a)+' · ':'')+meetWhen(rec);
     att.filter(n=>n!==me).forEach(n=>{const isNew=!prev||(prev.attendees||[]).indexOf(n)<0;if(isNew||moved||relinked)notifyAssignee(n,(isNew?'Meeting: ':moved?'Meeting moved: ':'Meeting link updated: ')+title,where,'s-calendar:meet:'+id,'task')});
