@@ -1102,6 +1102,8 @@ details.meet-log{border-top:1px solid var(--line);padding:8px 0}details.meet-log
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--shadow:0 1px 2px rgba(0,0,0,.25)}}
 body{font-size:15px}
 .screen>.eyebrow,.screen .eyebrow{display:none}
+.guide-backbar{position:sticky;z-index:30;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;margin:-6px 0 8px;border-bottom:1px solid var(--line)}
+.guide-backbar a{color:var(--wave);font-weight:600;font-size:14px;cursor:pointer;text-decoration:none}
 h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
 .sub{font-size:14px;line-height:1.45;margin-bottom:16px}
 .sec-head h2{font-size:18px;font-weight:650;letter-spacing:-.01em}
@@ -1695,10 +1697,11 @@ h1{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
     <h1 style="font-size:20px;margin:6px 0 12px">Add an action item</h1>
     <input class="field" id="ax-title" placeholder="What needs doing? (e.g. Send Amazon the W-9)" onkeydown="if(event.key==='Enter')saveAction()">
     <div class="row" style="gap:10px">
-      <div style="flex:1"><p class="d" style="font-weight:600;color:var(--text);margin:0 0 6px">Owner</p><select class="field" id="ax-owner" style="margin:0"></select></div>
       <div style="flex:1"><p class="d" style="font-weight:600;color:var(--text);margin:0 0 6px">Due</p><input class="field" id="ax-due" type="date" style="margin:0"></div>
     </div>
-    <p class="d" style="margin:10px 0 0">It shows on the owner's Today list and in their 7 am email until it's done.</p>
+    <div class="row" style="justify-content:space-between;align-items:center;margin:12px 0 6px"><p class="d" style="font-weight:600;color:var(--text);margin:0">Owners</p><a class="guide-link" style="font-size:13px" onclick="axAll()">Everyone</a></div>
+    <div class="rolepick" id="ax-owners" data-multi style="flex-wrap:wrap"></div>
+    <p class="d" style="margin:10px 0 0">Each owner gets their own copy on their Today list and in their 7 am email until they mark it done.</p>
     <button class="btn" style="margin-top:14px" onclick="saveAction()">Add item</button>
   </div>
 </div>
@@ -3490,9 +3493,9 @@ function qcProd(p){return p==='app'?'app_consumer':(p||'firmware')}
 const QC_LAUNCHSTATUS={planning:{label:'Planning',pill:'dim'},ready:{label:'Ready ✓',pill:'good'},launched:{label:'Launched 🚀',pill:'good'},aborted:{label:'Aborted',pill:'amber'}};
 /* Enterprise QA checklists (ISO 29119-shaped: plan → cases → logs → report).
    Super admin can override per-lane via settings/qc.checklists.<lane> = [labels]. */
-const QC_APP_CHECKLIST=['This build installs from TestFlight (right build number, right app)','Fresh install → onboarding → pair band','Upgrade-in-place from previous build (data survives)','Login & signup incl. Apple / Google sign-in','Alarm end-to-end with phone locked','Aware: listen → detect → confirm → band buzz','Aware: smoke alarm, fire alarm & sirens buzz continuously until the band button','Notifications end-to-end (band buzz on push)','OTA screen: current band happy path','OTA screen: legacy 0.x band path (acked writes)','Airplane-mode / offline behavior sane','Splash, icons & branding correct for this variant'];
+const QC_APP_CHECKLIST=['This build installs from TestFlight (right build number, right app)','Fresh install → onboarding → pair band','Upgrade-in-place from previous build (data survives)','Login & signup incl. Apple / Google sign-in','Alarm end-to-end with phone locked','Aware: listen → detect → confirm → band buzz','Aware: smoke alarm, fire alarm & sirens buzz continuously until the band button','Notifications end-to-end (band buzz on push)','OTA screen: current band happy path','OTA from a 0.0.37 ("217") band on an older iPhone (12 or earlier) AND a current iPhone — it finishes','OTA result: success shows only once the band reboots on the new version — no "failed" or "didn’t take" when it worked','Alerts: remove every app from the band, Save → the band stops buzzing for them','Aware with the phone locked / app in background: still hears, or the gap is known and logged','Support logs: a failed update, a dropped link and a missed Aware alert reach a Command Center ticket','Tested on at least two iPhone models (one older) and one Android phone','Airplane-mode / offline behavior sane','Splash, icons & branding correct for this variant'];
 const QC_DEFAULT_CHECKLISTS={
-  firmware:['OTA update from previous production version','OTA from oldest fleet version (0.0.x) — acked writes','OTA resumes after mid-write interruption','Alarm fires with phone locked & app killed','Reconnects after 10 min out of range','8-hour battery soak (simulator or bench)','LED heartbeat visible — no solid-on drain','Life-safety buzz: continuous max until button press'],
+  firmware:['OTA update from previous production version','OTA from oldest fleet version (0.0.x) — acked writes','OTA resumes after mid-write interruption','Link stays up 30 min idle next to an iPhone (no drops in Support logs)','Alarm fires with phone locked & app killed','Reconnects after 10 min out of range','8-hour battery soak (simulator or bench)','LED heartbeat visible — no solid-on drain','Life-safety buzz: continuous max until button press'],
   app_consumer:QC_APP_CHECKLIST,app_business:QC_APP_CHECKLIST,app_android:QC_APP_CHECKLIST};
 const QC_CHAN={dev:{label:'Dev',pill:'dim'},beta:{label:'Beta',pill:'wave'},prod:{label:'Production',pill:'wave'}};
 const QC_RELSTATUS={draft:{label:'Draft',pill:'dim'},testing:{label:'In QC',pill:'wave'},passed:{label:'Passed QC',pill:'good'},failed:{label:'Failed QC',pill:'amber'},released:{label:'Released ✓',pill:'good'}};
@@ -7039,7 +7042,16 @@ function guideSummary(body){const l=(body||'').split('\n').find(x=>x.trim()&&!/^
 /* ---------- list ---------- */
 function guideHeader(eyebrow,title,sub){
   const e=document.getElementById('guides-eyebrow'),h=document.getElementById('guides-h'),s=document.getElementById('guides-sub');
-  if(e)e.innerHTML=eyebrow;if(h)h.textContent=title;if(s)s.innerHTML=sub;}
+  if(e)e.innerHTML=eyebrow;if(h)h.textContent=title;if(s)s.innerHTML=sub;
+  // The eyebrow line is hidden app-wide, so back links there were invisible (Tre: no way out of a guide or its
+  // History). Show them in a bar that sticks under the app bar while you scroll.
+  let bar=document.getElementById('guides-back');
+  if(!bar&&h){bar=document.createElement('div');bar.id='guides-back';bar.className='guide-backbar';h.parentNode.insertBefore(bar,h)}
+  if(!bar)return;
+  const isLink=/<a\s/.test(eyebrow);bar.style.display=isLink?'':'none';if(!isLink){bar.innerHTML='';return}
+  const ab=document.querySelector('.appbar');bar.style.top=(ab?ab.offsetHeight:0)+'px';
+  const all=guideOpenId&&guideMode==='history'?'<a onclick="closeGuide()">All guides</a>':'';
+  bar.innerHTML='<span>'+eyebrow+'</span>'+all}
 function renderGuides(){
   const body=document.getElementById('guides-body');if(!body)return;
   subscribeGuides();
@@ -9022,18 +9034,23 @@ function projAttachSection(p){
   const at=p.attachments||[];
   let h='<div class="sec-head" style="margin-top:16px"><h2>Chats &amp; files</h2><span class="pill '+(at.length?'wave':'dim')+'">'+at.length+'</span></div><div class="card">';
   h+=at.length?at.map((a,i)=>{
-    const icon=a.kind==='file'?(/^image\//.test(a.type||'')?'🖼️':'📎'):(/claude\.(ai|com)|chat/i.test(a.url||'')?'💬':'🔗');
-    return '<div class="row"'+(i?' style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"':'')+'><div class="grow"><a href="'+esc(a.url)+'" target="_blank" rel="noopener" style="color:var(--wave);font-weight:600;text-decoration:none">'+icon+' '+esc(a.name||a.url)+'</a><div class="d" style="font-size:11.5px;margin-top:2px">'+esc([a.by,a.at].filter(Boolean).join(' · '))+'</div></div>'
+    const icon=a.kind==='note'?'📝':a.kind==='file'?(/^image\//.test(a.type||'')?'🖼️':'📎'):(/claude\.(ai|com)|chat/i.test(a.url||'')?'💬':'🔗');
+    const head=a.kind==='note'
+      ?'<div style="font-weight:600">'+icon+' '+esc(a.name||'Note')+'</div><div style="white-space:pre-wrap;margin-top:4px;font-size:13.5px">'+esc(a.text||'')+'</div>'
+      :'<a href="'+esc(a.url)+'" target="_blank" rel="noopener" style="color:var(--wave);font-weight:600;text-decoration:none">'+icon+' '+esc(a.name||a.url)+'</a>';
+    return '<div class="row"'+(i?' style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"':'')+'><div class="grow" style="min-width:0">'+head+'<div class="d" style="font-size:11.5px;margin-top:2px">'+esc([a.by,a.at].filter(Boolean).join(' · '))+'</div></div>'
       +'<button class="btn ghost" style="padding:3px 10px;font-size:12px;flex:0 0 auto;width:auto" title="Remove" onclick="pjRemoveAttachment(\''+p.id+'\','+i+')">✕</button></div>';
   }).join(''):'<div class="d" style="color:var(--faint)">Nothing attached yet — paste a link to an ongoing chat (claude.ai, docs…) or add a file.</div>';
   // Attaching is open to EVERYONE on the team (oversight included) — the
   // rules only protect the project's structure, not its chats & files.
   {
-    h+='<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap;align-items:stretch">'
-      +'<input class="field" id="pj-att-url" placeholder="Paste a chat or doc link (https://…)" style="flex:2 1 200px;margin:0" onkeydown="if(event.key===\'Enter\')pjAddLink(\''+p.id+'\')">'
-      +'<input class="field" id="pj-att-label" placeholder="Label (optional)" style="flex:1 1 120px;margin:0" onkeydown="if(event.key===\'Enter\')pjAddLink(\''+p.id+'\')">'
-      +'<button class="btn ghost" style="flex:0 0 auto;width:auto" onclick="pjAddLink(\''+p.id+'\')">＋ Link</button>'
-      +'<label class="btn ghost" style="flex:0 0 auto;width:auto;cursor:pointer">📎 File<input type="file" id="pj-att-file" style="display:none" onchange="pjAttachFile(\''+p.id+'\')"></label></div>';
+    // One roomy box for a note OR a link, and a clear Save (Tre: the small boxes hid what was typed and nothing saved).
+    h+='<div style="margin-top:12px">'
+      +'<input class="field" id="pj-att-label" placeholder="Title (optional)" style="margin:0 0 8px">'
+      +'<textarea class="field" id="pj-att-url" placeholder="Write a note, or paste a chat or doc link (https://…)" style="min-height:88px;resize:vertical;font-family:var(--font-b);margin:0"></textarea>'
+      +'<div class="row" style="gap:8px;margin-top:8px;justify-content:flex-end;flex-wrap:wrap">'
+      +'<label class="btn ghost" style="flex:0 0 auto;width:auto;cursor:pointer">📎 File<input type="file" id="pj-att-file" style="display:none" onchange="pjAttachFile(\''+p.id+'\')"></label>'
+      +'<button class="btn primary" style="flex:0 0 auto;width:auto" onclick="pjAddLink(\''+p.id+'\')">Save</button></div></div>';
   }
   return h+'</div>';
 }
@@ -9063,9 +9080,13 @@ function pjAddLink(pid){
   const p=BUILDP.find(x=>x.id===pid);if(!p)return;
   const url=(document.getElementById('pj-att-url').value||'').trim();
   const label=(document.getElementById('pj-att-label').value||'').trim();
-  if(!/^https?:\/\//i.test(url)){toast('Paste a full link starting with https://');return}
-  const att=Object.assign({kind:'link',url:url,name:label||url.replace(/^https?:\/\//,'').slice(0,60)},pjAttStamp());
-  p.attachments=(p.attachments||[]).concat([att]);buildAppend('build_projects',p.id,'attachments',att).catch(()=>{});renderBuild();toast('✓ Link attached');
+  if(!url){toast('Write a note or paste a link first');return}
+  // A lone link is saved as a link; anything else is a note (kept as typed).
+  const isLink=/^https?:\/\/\S+$/i.test(url);
+  const att=isLink
+    ?Object.assign({kind:'link',url:url,name:label||url.replace(/^https?:\/\//,'').slice(0,60)},pjAttStamp())
+    :Object.assign({kind:'note',text:url.slice(0,5000),name:label||url.split('\n')[0].slice(0,60)},pjAttStamp());
+  p.attachments=(p.attachments||[]).concat([att]);buildAppend('build_projects',p.id,'attachments',att).catch(()=>{});renderBuild();toast(isLink?'✓ Link saved':'✓ Note saved');
 }
 async function pjAttachFile(pid){
   const p=BUILDP.find(x=>x.id===pid);if(!p)return;
@@ -9218,14 +9239,22 @@ let ACTIONS=[], actionsUnsub=null;
 function subscribeActions(){if(!hasFirestore())return;try{if(actionsUnsub)actionsUnsub();
   actionsUnsub=firebase.firestore().collection('actions').where('status','==','open').onSnapshot(qs=>{ACTIONS=qs.docs.map(d=>Object.assign({id:d.id},d.data()));if(typeof refreshPulse==='function')refreshPulse()},()=>{})}catch(e){}}
 function openAddItem(){if(typeof isObserver==='function'&&isObserver()){openAddAction();return}openSheet('sh-additem')}
-function openAddAction(prefill){document.getElementById('ax-title').value=typeof prefill==='string'?prefill:'';document.getElementById('ax-owner').innerHTML=assigneeOptions((CURRENT_USER&&CURRENT_USER.name)||'');document.getElementById('ax-due').value=new Date().toISOString().slice(0,10);openSheet('sh-action');setTimeout(()=>{const t=document.getElementById('ax-title');if(t)t.focus()},60)}
+function openAddAction(prefill){document.getElementById('ax-title').value=typeof prefill==='string'?prefill:'';const me=(CURRENT_USER&&CURRENT_USER.name)||'';
+  document.getElementById('ax-owners').innerHTML=TEAM.map(t=>'<button type="button" data-v="'+esc(t.name)+'" class="'+(t.name===me?'on':'')+'" onclick="this.classList.toggle(\'on\')">'+esc(t.name)+'</button>').join('');document.getElementById('ax-due').value=new Date().toISOString().slice(0,10);openSheet('sh-action');setTimeout(()=>{const t=document.getElementById('ax-title');if(t)t.focus()},60)}
+function axAll(){const bs=[...document.querySelectorAll('#ax-owners button')];const all=bs.every(b=>b.classList.contains('on'));bs.forEach(b=>b.classList.toggle('on',!all))}
+// One action item per owner (Tre: "add a task for everyone"), so each person ticks off their own copy.
 function saveAction(){const title=document.getElementById('ax-title').value.trim();if(!title){toast('What needs doing?');return}
-  const ownerName=document.getElementById('ax-owner').value||((CURRENT_USER&&CURRENT_USER.name)||'');const uid=(typeof uidForName==='function'&&uidForName(ownerName))||'';
-  const rec={title:title,ownerName:ownerName,owner:uid||'',due:document.getElementById('ax-due').value||'',status:'open',createdBy:(CURRENT_USER&&CURRENT_USER.name)||'',createdAt:new Date().toISOString()};
-  const id='a'+Date.now().toString(36);ACTIONS.push(Object.assign({id:id},rec));
-  if(hasFirestore())firebase.firestore().collection('actions').doc(id).set(rec).catch(e=>toast('Save failed — '+((e&&e.code)||'')));
-  if(ownerName&&!isMine(ownerName))notifyAssignee(ownerName,'New action item for you',title,'s-pulse');
-  closeSheets();refreshPulse();toast('✓ Added to '+(isMine(ownerName)?'your':ownerName.split(' ')[0]+'’s')+' Today list')}
+  let owners=[...document.querySelectorAll('#ax-owners button.on')].map(b=>b.getAttribute('data-v')).filter(Boolean);
+  if(!owners.length)owners=[(CURRENT_USER&&CURRENT_USER.name)||''];
+  const due=document.getElementById('ax-due').value||'',group=owners.length>1?'g'+Date.now().toString(36):'',stamp=new Date().toISOString();
+  owners.forEach((ownerName,i)=>{const uid=(typeof uidForName==='function'&&uidForName(ownerName))||'';
+    const rec={title:title,ownerName:ownerName,owner:uid||'',due:due,status:'open',createdBy:(CURRENT_USER&&CURRENT_USER.name)||'',createdAt:stamp};
+    if(group){rec.group=group;rec.groupSize=owners.length}
+    const id='a'+Date.now().toString(36)+(i?i.toString(36):'');ACTIONS.push(Object.assign({id:id},rec));
+    if(hasFirestore())firebase.firestore().collection('actions').doc(id).set(rec).catch(e=>toast('Save failed — '+((e&&e.code)||'')));
+    if(ownerName&&!isMine(ownerName))notifyAssignee(ownerName,'New action item for you',title,'s-pulse')});
+  closeSheets();refreshPulse();
+  toast(owners.length>1?'✓ Added to '+owners.length+' people’s Today lists':'✓ Added to '+(isMine(owners[0])?'your':owners[0].split(' ')[0]+'’s')+' Today list')}
 function doneAction(id,ev){if(ev)ev.stopPropagation();ACTIONS=ACTIONS.filter(a=>a.id!==id);
   if(hasFirestore())firebase.firestore().collection('actions').doc(id).set({status:'done',doneAt:new Date().toISOString(),doneBy:(CURRENT_USER&&CURRENT_USER.name)||''},{merge:true}).catch(()=>{});
   refreshPulse();toast('✓ Done')}
