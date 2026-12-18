@@ -1292,7 +1292,7 @@ async function pullShopifyStock() {
 // Each size is compare-and-swap guarded and idempotent.
 exports.pushStockToShopify = onCall({ region: REGION, timeoutSeconds: 60 }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
-  if (request.auth.token.email === "jared@safewavetech.com") throw new HttpsError("permission-denied", "View-only.");
+  // Jared (otherwise view-only) may update inventory counts.
   const me = await db.collection("users").doc(request.auth.uid).get();
   if (!me.exists) throw new HttpsError("permission-denied", "Not on the team roster.");
   const by = (me.data().name) || request.auth.token.email || "Teammate";
@@ -1381,7 +1381,7 @@ async function deductShopifyShipment(orderId, n, name) {
 // order shipped. The client passes a key per move, so a retry can't double it.
 exports.adjustShopifyStock = onCall({ region: REGION, timeoutSeconds: 60 }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
-  if (request.auth.token.email === "jared@safewavetech.com") throw new HttpsError("permission-denied", "View-only.");
+  // Jared (otherwise view-only) may update inventory counts.
   const me = await db.collection("users").doc(request.auth.uid).get();
   if (!me.exists) throw new HttpsError("permission-denied", "Not on the team roster.");
   const by = (me.data().name) || request.auth.token.email || "Teammate";

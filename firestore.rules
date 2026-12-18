@@ -190,7 +190,8 @@ service cloud.firestore {
     // Inventory (locations) + order fulfillment records — shared ops.
     match /inventory/{doc} {
       allow read: if signedIn();
-      allow write: if canOperate();
+      // Jared is view-only everywhere else, but can update inventory counts.
+      allow write: if canOperate() || isJared();
     }
     match /fulfillments/{id} {
       allow read: if signedIn();

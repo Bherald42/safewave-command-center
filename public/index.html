@@ -2620,7 +2620,7 @@ function invMove(ch){const upd={};Object.keys(ch).forEach(k=>{INV[k]=INV[k]||{};
 // Apply the same Covington change to Shopify's count (returns put back,
 // Pace transfers received, hand edits). Quiet unless something goes wrong.
 function shopAdjust(deltas,kind,ref){
-  if(!(SHOPCONN&&SHOPCONN.connected)||!hasFirestore()||isObserver())return;
+  if(!(SHOPCONN&&SHOPCONN.connected)||!hasFirestore())return;
   if(!SIZES.some(z=>Number(deltas[z])))return;
   const key='cc-'+kind+'-'+String(ref||'').replace(/[^\w-]/g,'').slice(0,40)+'-'+Date.now().toString(36);
   firebase.functions().httpsCallable('adjustShopifyStock')({deltas:deltas,kind:kind,ref:ref||'',key:key}).then(r=>{
@@ -2666,7 +2666,8 @@ async function loadFulfillments(){if(!hasFirestore())return;try{const qs=await f
    The scheduled backend job keeps this fresh automatically; these buttons let
    the team reconcile on demand. Orders land via the live orders/ subscription. */
 let syncing=false;
-function canPushStock(){return !!(SHOPCONN&&SHOPCONN.connected)&&!isObserver()&&hasFirestore()}
+// Inventory counts are the one business record observers (Jared) can edit — Brad, Dec 2026.
+function canPushStock(){return !!(SHOPCONN&&SHOPCONN.connected)&&hasFirestore()}
 let pushingStock=false;
 async function pushStockToShopify(){
   if(pushingStock||!canPushStock())return;
@@ -3059,7 +3060,7 @@ function renderInventoryTab(body){
     const lp=LASTPUSH;
     html+='<div class="note" style="margin-top:12px">'+(off.length?(ahead.length?'<b style="color:var(--amber)">Shopify shows more '+ahead.map(z=>SIZELABEL[z]).join(', ')+' on the shelf than Covington has.</b> ':'<b style="color:var(--amber)">Shopify’s shelf count is off for '+off.map(z=>SIZELABEL[z]).join(', ')+'.</b> '):'<b>Shopify’s shelf count matches Covington.</b> ')+'“Can sell” is the shelf count minus bands held for orders that haven’t shipped. Shopify refreshes every 15 minutes'+(lp&&lp.at?'; last sent from here '+esc(ageStr(lp.at))+(lp.by?' by '+esc(lp.by):''):'')+'.</div>';
     if(canPushStock()&&shopMissingScope('write_inventory'))html+='<div class="note" style="margin-top:10px;border-color:var(--amber)"><b style="color:var(--amber)">Shopify hasn’t given the Command Center permission to change stock yet.</b> Add the <b>write_inventory</b> permission to the Shopify app so Send Covington counts and automatic stock updates can reach Shopify.</div>';
-    if(canPushStock())html+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn'+(off.length?' primary':'')+'" id="push-stock-btn" onclick="pushStockToShopify()"'+(pushingStock?' disabled':'')+'>'+(pushingStock?'Sending…':'Send Covington counts to Shopify')+'</button></div>';
+    if(canPushStock())html+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ro-ok'+(off.length?' primary':'')+'" id="push-stock-btn" onclick="pushStockToShopify()"'+(pushingStock?' disabled':'')+'>'+(pushingStock?'Sending…':'Send Covington counts to Shopify')+'</button></div>';
   }
   html+='<div class="note" style="margin-top:12px">Covington ships to customers and clears QC. Pace NY is upstream (2-wk transfer). China is production ('+CHINA_LEAD_MONTHS+'-mo lead). Stock moves update every place it’s counted: shipping here or in Shopify takes the band off Covington and Shopify; a restocked return or a Pace transfer received adds it to both; editing Covington’s count changes Shopify’s by the same amount.</div>';
   body.innerHTML=html;
