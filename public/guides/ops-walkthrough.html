@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How Safewave Ops Works — Walkthrough</title>
+<meta name="description" content="A guided tour of the Safewave ops loop: orders in, connect & flash the band, print the label, ship & track, returns, back to inventory.">
+<style>
+  :root{
+    --navy:#0a1a2b; --navy2:#0e2740; --teal:#1aa6be; --amber:#d98a00;
+    --paper:#eef2f5; --ink:#0a1a2b; --muted:#5a6a78; --card:#ffffff; --line:#dbe3ea;
+  }
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+    --paper:#0a141e; --ink:#eaf1f6; --muted:#9fb1bf; --card:#10202e; --line:#24384a; color-scheme:dark;
+  }}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--paper);color:var(--ink);line-height:1.5}
+  .top{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;padding:22px max(16px,env(safe-area-inset-left)) 24px max(16px,env(safe-area-inset-right))}
+  .top .in{max-width:860px;margin:0 auto}
+  .brandrow{display:flex;align-items:center;gap:10px}
+  .brandrow img{height:30px;width:auto}
+  .cc{font-size:12px;letter-spacing:6px;color:var(--teal);font-weight:700}
+  h1{font-size:clamp(24px,5vw,34px);margin:14px 0 6px;font-weight:800;text-wrap:balance}
+  .sub{color:#cdd8e2;font-size:16px;margin:0}
+  .wrap{max-width:860px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left)) 40px max(16px,env(safe-area-inset-right))}
+  .videocard{background:#000;border-radius:16px;overflow:hidden;box-shadow:0 16px 48px rgba(10,26,43,.22);border:1px solid var(--line)}
+  video{display:block;width:100%;height:auto;background:#000}
+  .note{font-size:13.5px;color:var(--muted);margin:12px 2px 24px}
+  .steps{display:grid;gap:10px}
+  .step{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .n{flex:none;width:30px;height:30px;border-radius:9px;background:var(--teal);color:#042;font-weight:800;display:grid;place-items:center;font-size:15px}
+  .st{font-weight:700;font-size:15px;margin:2px 0 1px}
+  .sd{color:var(--muted);font-size:13.5px}
+  .h2{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700;margin:26px 2px 12px}
+</style>
+</head>
+<body>
+  <div class="top"><div class="in">
+    <div class="brandrow"><img src="/brand/safewave-logo-light.png" alt="Safewave"><span class="cc">COMMAND CENTER</span></div>
+    <h1>How Safewave Ops Works</h1>
+    <p class="sub">A 75-second walkthrough of the whole loop — order in → connect &amp; flash the band → print the label → ship &amp; track → return → back to inventory.</p>
+  </div></div>
+  <div class="wrap">
+    <div class="videocard">
+      <video controls playsinline preload="metadata" poster="/guides/ops-walkthrough-poster.jpg">
+        <source src="/guides/safewave-ops-walkthrough.mp4" type="video/mp4">
+        Your browser can’t play this video — <a href="/guides/safewave-ops-walkthrough.mp4">download it here</a>.
+      </video>
+    </div>
+    <p class="note">Tip: tap the speaker icon to unmute. Best viewed full-screen on your phone.</p>
+
+    <div class="h2">The steps, in order</div>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><div><div class="st">Orders come in</div><div class="sd">Paid orders sync from Shopify automatically into Operations → Orders → To ship.</div></div></div>
+      <div class="step"><div class="n">2</div><div><div class="st">Open the order</div><div class="sd">Tap “Fulfill this order,” pick the band size, start the pre-ship checklist.</div></div></div>
+      <div class="step"><div class="n">3</div><div><div class="st">Connect the band</div><div class="sd">Turn it on, hold it close, tap 🔗 Connect band — pick the one with the most signal bars.</div></div></div>
+      <div class="step"><div class="n">4</div><div><div class="st">Read the band</div><div class="sd">It reads the Band ID, battery and firmware over Bluetooth. Buzz test checks the motor.</div></div></div>
+      <div class="step"><div class="n">5</div><div><div class="st">Update the firmware</div><div class="sd">Tap ⤓ Update to the latest and keep the band close while it writes.</div></div></div>
+      <div class="step"><div class="n">6</div><div><div class="st">Print the label</div><div class="sd">Completing prints the band label (QR, serial, size, firmware, QC) on your Dymo. Reprint any time.</div></div></div>
+      <div class="step"><div class="n">7</div><div><div class="st">Ship &amp; track</div><div class="sd">Marks the order shipped in Shopify and emails tracking. On the way / Delivered update every sync.</div></div></div>
+      <div class="step"><div class="n">8</div><div><div class="st">Reprint &amp; returns</div><div class="sd">Reprint label, Packing slip, or Start return sit inside each order.</div></div></div>
+      <div class="step"><div class="n">9</div><div><div class="st">A return comes back</div><div class="sd">Requested → Label issued → Inspect. Tap “Received · inspect” when it arrives.</div></div></div>
+      <div class="step"><div class="n">10</div><div><div class="st">Inspect the return</div><div class="sd">Run the checklist, then Back to inventory (keeps the serial) or Scrap.</div></div></div>
+      <div class="step"><div class="n">11</div><div><div class="st">Back to inventory</div><div class="sd">A restocked band is sellable again — counts sync back to Shopify. The loop closes.</div></div></div>
+    </div>
+  </div>
+</body>
+</html>
