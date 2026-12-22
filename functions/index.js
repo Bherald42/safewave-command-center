@@ -993,7 +993,7 @@ async function pollInbox() {
  * (orders/ keeps city/state only). No prices or internal QA on the slip. */
 exports.packingSlip = onCall({ region: REGION, timeoutSeconds: 60, memory: "512MiB" }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
-  if (request.auth.token.email === "jared@safewavetech.com") throw new HttpsError("permission-denied", "View-only.");
+  // Jared can fulfil orders, which includes printing the packing slip for the box.
   const n = String((request.data || {}).n || "").trim();
   if (!/^#?\d{3,10}$/.test(n)) throw new HttpsError("invalid-argument", "Which order?");
   const num = n.startsWith("#") ? n : "#" + n;
