@@ -1,0 +1,55 @@
+name: tmp-seedpot
+on:
+  push:
+    branches: [claude/safewave-command-center-hjdjlc]
+    paths: ['.github/workflows/tmp-seedpot.yml']
+permissions:
+  contents: read
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - name: seed potential investors
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -e
+          printf '%s' "$SA" > sa.json
+          python3 -m pip install --quiet google-auth requests
+          python3 - <<'PY'
+          import json, datetime, requests
+          from google.oauth2 import service_account
+          import google.auth.transport.requests as tr
+          creds = service_account.Credentials.from_service_account_file('sa.json', scopes=['https://www.googleapis.com/auth/datastore'])
+          creds.refresh(tr.Request())
+          proj = json.load(open('sa.json'))['project_id']
+          base = f'https://firestore.googleapis.com/v1/projects/{proj}/databases/(default)/documents'
+          H = {'Authorization': 'Bearer ' + creds.token}
+          now = datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00','Z')
+
+          INV = [
+            ("pot_csd","CSD Social Venture Fund","csdsvf.com","svf@csdsvf.com - apply via csdsvf.com (Gust); contact Rosa Lee Timm","Deaf/HoH communities are their entire mandate - the most on-thesis US fund for Safewave (backed by Communication Service for the Deaf).","Lead with the Deaf-safety gap - alarms, PA and strobes Deaf users can't perceive, solved by authenticated tactile alerts. Bring Deaf-community validation.","Tier 1 - Accessibility"),
+            ("pot_enable","Enable Ventures","enableventures.vc","Apply via enableventures.vc (founder Regina Kline) - no public email; use site or warm intro","$50M disability-inclusive fund - assistive tech + digital health (portfolio incl. Be My Eyes, Cionic).","Position Safewave as disability-inclusive safety infrastructure with dual-use markets (schools, workplaces, eldercare) - matches their dual-use thesis.","Tier 1 - Accessibility"),
+            ("pot_adaptation","Adaptation Ventures","","Via their site; press line 203-539-0885 (New Haven, CT; founders Rich & Brittany Palmer) - confirm intake on site","First US angel group dedicated to disability/accessible tech; ~$250K checks, deal-by-deal.","Accessible hardware with traction - bring pilot/field-test data; they value lived-experience founders and real deployments.","Tier 1 - Accessibility"),
+            ("pot_hax","SOSV / HAX","hax.co","Apply via the SOSV application portal (sosv.com); FAQ at hax.co/faq","Hardware-only accelerator; ~$250K (up to ~$550K), 6-month Newark, NJ residency, rolling.","Emphasize firmware/hardware maturity and the need to scale manufacturing - HAX is about building real devices.","Tier 2 - Hardware"),
+            ("pot_primetime","Primetime Partners","primetime.partners","Via primetime.partners (NYC; Alan Patricof & Abby Miller Levy)","Aging / older-adult (longevity) seed, ~$250K-$1M.","Lead with the aging-in-place wedge: alerts, wander and cut-band detection, caregiver loop - not just the Deaf market.","Tier 2 - AgeTech"),
+            ("pot_agetech","AgeTech Collaborative from AARP","agetechcollaborative.org","Apply/join via agetechcollaborative.org (AARP Innovation Labs)","AARP platform/ecosystem (not a pure VC) - pilots, testing and distribution plus some investment.","Pitch the pilot + distribution value (test with older adults) alongside any capital - strong for validation and channel.","Tier 2 - AgeTech"),
+            ("pot_2gether","2Gether-International","2gether-international.org","Current programs via 2gether-international.org","Accelerator by/for founders with disabilities (DC) - eligibility-dependent (a founder must identify as disabled).","Pursue only if an eligible founder; lead with lived experience.","Tier 3 - Program"),
+            ("pot_remarkable","Remarkable (Cerebral Palsy Alliance)","remarkable.org.au","Via remarkable.org.au (Australia)","Accessibility-tech accelerator; Scaler co-invests A$200K+ (seed-Series A). AU-based.","Global accessibility accelerator for network and credibility; weigh the Australia logistics.","Tier 3 - Program"),
+          ]
+          def S(v): return {'stringValue': v}
+          for (did,name,web,contact,fit,angle,tier) in INV:
+            fields = {
+              'name':S(name),'potential':{'booleanValue':True},'website':S(web),
+              'potentialContact':S(contact),'description':S(fit),'potentialAngle':S(angle),
+              'potentialTier':S(tier),'raiseStage':S('Prospecting'),'owner':S('Unassigned'),
+              'status':S(''),'createdAt':{'timestampValue':now},'createdBy':S('Research'),
+              'commit':{'integerValue':'0'},'commitStatus':S(''),
+              'tags':{'arrayValue':{'values':[]}},'notes':{'arrayValue':{'values':[]}},
+              'contacts':{'arrayValue':{'values':[]}},'outreach':{'arrayValue':{'values':[]}},
+              'stageLog':{'arrayValue':{'values':[]}},'extra':{'mapValue':{'fields':{}}},
+            }
+            r = requests.patch(f'{base}/investors/{did}', headers=H, json={'fields':fields})
+            print('seed', did, r.status_code)
+          print('DONE')
+          PY
