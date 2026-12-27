@@ -1,0 +1,52 @@
+name: tmp-seedpot2
+on:
+  push:
+    branches: [claude/safewave-command-center-hjdjlc]
+    paths: ['.github/workflows/tmp-seedpot2.yml']
+permissions:
+  contents: read
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - name: seed more potential investors
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -e
+          printf '%s' "$SA" > sa.json
+          python3 -m pip install --quiet google-auth requests
+          python3 - <<'PY'
+          import json, datetime, requests
+          from google.oauth2 import service_account
+          import google.auth.transport.requests as tr
+          creds = service_account.Credentials.from_service_account_file('sa.json', scopes=['https://www.googleapis.com/auth/datastore'])
+          creds.refresh(tr.Request())
+          proj = json.load(open('sa.json'))['project_id']
+          base = f'https://firestore.googleapis.com/v1/projects/{proj}/databases/(default)/documents'
+          H = {'Authorization': 'Bearer ' + creds.token}
+          now = datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00','Z')
+          INV = [
+            ("pot_root","Root Ventures","rootvc.com","Via rootvc.com (technical founders) - no public pitch portal; site or warm intro","Deep-tech / hardware seed & pre-seed (Fund III ~$150M), ~$0.5-3M checks, fast ~4-6 week decisions.","Lead with the technical hardware story - firmware, BLE/haptics, manufacturing path; they back technical founders.","Tier 2 - Hardware"),
+            ("pot_techstars","Techstars","techstars.com","Apply via apply.techstars.com (pick a relevant program)","Top global accelerator (~$220K standard deal); has funded safety wearables (e.g. Revolar) and runs health/accessibility-leaning programs.","Apply to a hardware/health program; strong for network, mentorship and follow-on capital.","Tier 3 - Accelerator"),
+            ("pot_visiblehands","Visible Hands","visiblehands.vc","Apply via visiblehands.vc","Pre-seed for underrepresented founders - up to ~$150K plus an accelerator.","Eligibility-dependent (underrepresented founder); strong early support and capital if a founder qualifies.","Tier 3 - Program"),
+            ("pot_khosla","Khosla Ventures","khoslaventures.com","Submit via khoslaventures.com - warm intro preferred","Generalist deep-tech VC; backed Ava (live captioning), so accessibility-aware. Competitive.","Warm intro only; lead with the deep-tech accessibility angle and the large, underserved market.","Tier 3 - Warm intro"),
+            ("pot_canaan","Canaan","canaan.com","Via canaan.com - warm intro preferred","Generalist VC; led Nagish / Rylo (hearing-AI) rounds, so thesis-aware. Competitive.","Warm intro; reference their hearing-tech conviction and differentiate on tactile/hardware delivery.","Tier 3 - Warm intro"),
+            ("pot_vertex","Vertex Ventures US","vertexventures.com","Via vertexventures.com - warm intro preferred","Generalist seed/early VC; backed Rylo (hearing AI). Competitive.","Warm intro; hearing-market adjacency - position Safewave as the hardware/safety layer.","Tier 3 - Warm intro"),
+          ]
+          def S(v): return {'stringValue': v}
+          for (did,name,web,contact,fit,angle,tier) in INV:
+            fields = {
+              'name':S(name),'potential':{'booleanValue':True},'website':S(web),
+              'potentialContact':S(contact),'description':S(fit),'potentialAngle':S(angle),
+              'potentialTier':S(tier),'raiseStage':S('Prospecting'),'owner':S('Unassigned'),
+              'status':S(''),'createdAt':{'timestampValue':now},'createdBy':S('Research'),
+              'commit':{'integerValue':'0'},'commitStatus':S(''),
+              'tags':{'arrayValue':{'values':[]}},'notes':{'arrayValue':{'values':[]}},
+              'contacts':{'arrayValue':{'values':[]}},'outreach':{'arrayValue':{'values':[]}},
+              'stageLog':{'arrayValue':{'values':[]}},'extra':{'mapValue':{'fields':{}}},
+            }
+            r = requests.patch(f'{base}/investors/{did}', headers=H, json={'fields':fields})
+            print('seed', did, r.status_code)
+          print('DONE')
+          PY
