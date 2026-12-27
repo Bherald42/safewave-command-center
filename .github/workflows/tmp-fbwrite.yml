@@ -1,0 +1,82 @@
+name: tmp-fbwrite
+on:
+  push:
+    branches: [claude/safewave-command-center-hjdjlc]
+    paths: ['.github/workflows/tmp-fbwrite.yml']
+permissions:
+  contents: read
+jobs:
+  fbwrite:
+    runs-on: ubuntu-latest
+    steps:
+      - name: reply + resolve feedback
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -e
+          printf '%s' "$SA" > sa.json
+          python3 -m pip install --quiet google-auth requests
+          python3 - <<'PY'
+          import json, datetime, requests
+          from google.oauth2 import service_account
+          import google.auth.transport.requests as tr
+          creds = service_account.Credentials.from_service_account_file(
+              'sa.json', scopes=['https://www.googleapis.com/auth/datastore'])
+          creds.refresh(tr.Request())
+          proj = json.load(open('sa.json'))['project_id']
+          base = f'https://firestore.googleapis.com/v1/projects/{proj}/databases/(default)/documents'
+          H = {'Authorization': 'Bearer ' + creds.token}
+          now = datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00','Z')
+          now_ms = int(datetime.datetime.now(datetime.timezone.utc).timestamp()*1000)
+
+          BRAD_UID = '0OIYWB9Q84fHqXe12kmMOMvNOyh1'
+          # Brad's display name (so the reply matches the app)
+          brad = 'Brad'
+          r = requests.get(f'{base}/users/{BRAD_UID}', headers=H)
+          if r.ok:
+              nm = r.json().get('fields',{}).get('name',{}).get('stringValue')
+              if nm: brad = nm
+
+          REPLY_ID = 'CLbEVwjd7IAv4vmBnmNm'
+          RESOLVE = ['FBAfdLBbaxnJNMYyCYie','X24KtnN7fxyDniF2x6h6','CLbEVwjd7IAv4vmBnmNm']
+          reply_text = ("Hey Jared - good news, this wasn't a permissions block. The band flasher "
+                        "isn't restricted to me and Tre; the browser updater just failed and the "
+                        "message was misleading. I fixed that message today so a failed update now "
+                        "shows the real reason. For a reliable update, the Safewave app's Firmware "
+                        "Update is the proven path, or grab me or Tre and we'll flash it. Thanks for "
+                        "catching this!")
+
+          # 1) read reply doc -> append thread -> patch
+          d = requests.get(f'{base}/feedback/{REPLY_ID}', headers=H).json()
+          f = d.get('fields',{})
+          thread = f.get('thread',{}).get('arrayValue',{}).get('values',[])
+          from_uid = f.get('fromUid',{}).get('stringValue')
+          msg = {'mapValue':{'fields':{
+              'by':{'stringValue':brad},'uid':{'stringValue':BRAD_UID},
+              'text':{'stringValue':reply_text},'at':{'integerValue':str(now_ms)}}}}
+          thread = list(thread) + [msg]
+          pr = requests.patch(
+              f'{base}/feedback/{REPLY_ID}?updateMask.fieldPaths=thread&updateMask.fieldPaths=lastReplyAt',
+              headers=H, json={'fields':{'thread':{'arrayValue':{'values':thread}},
+                                         'lastReplyAt':{'timestampValue':now}}})
+          print('reply patch:', pr.status_code)
+
+          # 2) notify Jared (submitter)
+          if from_uid:
+              note = {'fields':{
+                  'to':{'stringValue':from_uid},'title':{'stringValue':'Reply to your feedback'},
+                  'body':{'stringValue':reply_text[:140]},'link':{'stringValue':'s-feedback:'+REPLY_ID},
+                  'by':{'stringValue':brad},'byUid':{'stringValue':BRAD_UID},
+                  'at':{'timestampValue':now}}}
+              nr = requests.post(f'{base}/notifications', headers=H, json=note)
+              print('notify:', nr.status_code)
+          else:
+              print('notify: no fromUid')
+
+          # 3) resolve all 3
+          for fid in RESOLVE:
+              rr = requests.patch(f'{base}/feedback/{fid}?updateMask.fieldPaths=status',
+                                  headers=H, json={'fields':{'status':{'stringValue':'resolved'}}})
+              print('resolve', fid, rr.status_code)
+          print('DONE')
+          PY
