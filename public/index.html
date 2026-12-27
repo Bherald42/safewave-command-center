@@ -13751,7 +13751,7 @@ function closeSheets(){document.querySelectorAll('.sheet').forEach(s=>s.classLis
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheets();closeNavDrawer()}});
 document.addEventListener('click',e=>{const b=e.target.closest('.reason button');if(!b)return;const g=b.closest('.reason');g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
 document.addEventListener('click',e=>{const b=e.target.closest('.rolepick button');if(!b)return;const g=b.closest('.rolepick');if(g.hasAttribute('data-multi'))return;g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
-let toastT;function toast(m){if(typeof isObserver==='function'&&isObserver()&&/permission|failed/i.test(String(m)))m='View-only — changes are made by Brad and Trey';const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+let toastT;function toast(m){if(typeof isObserver==='function'&&isObserver()&&/permission denied|not allowed|view-only|read-only/i.test(String(m)))m='View-only — changes are made by Brad and Trey';const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 document.getElementById('email').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('pass').focus()});
 document.getElementById('pass').addEventListener('keydown',e=>{if(e.key==='Enter')doEmailAuth()});
 </script>
