@@ -1237,6 +1237,85 @@ exports.shopifyFulfillOrder = onCall({ region: REGION, timeoutSeconds: 60 }, asy
   }
 });
 
+// Default band package (editable per order via data.pkg). A small padded box.
+const LABEL_PKG_DEFAULT = { weightOz: 6, pkgWeightOz: 2, l: 9, w: 6, h: 2, type: "BOX" };
+
+// Buy a Shopify Shipping label for an order, poll until ready, return the
+// printable label URL + tracking. The purchase itself fulfils the order and
+// (notifyCustomer) emails the customer their tracking, so Command Center does
+// the whole shipping step — no detour into the Shopify admin.
+exports.buyShippingLabel = onCall({ region: REGION, timeoutSeconds: 120 }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in to buy a label.");
+  await loadShopifyKeys();
+  if (!shopifyCreds().ok) throw new HttpsError("failed-precondition", "Shopify isn't connected yet — a super admin connects it from Stock → Connect Shopify.");
+  const data = request.data || {};
+  const orderName = String(data.orderName || "").slice(0, 40);
+  const by = (request.auth.token && request.auth.token.email) || request.auth.uid;
+  if (!orderName || /^DEMO-/i.test(orderName)) throw new HttpsError("invalid-argument", "Not a Shopify order.");
+  const pkg = Object.assign({}, LABEL_PKG_DEFAULT, data.pkg || {});
+  const fdoc = db.collection("fulfillments").doc(orderName.replace(/\//g, "-"));
+  try {
+    const order = await findShopifyOrder(orderName, data.orderId);
+    if (!order) throw new HttpsError("not-found", "Couldn't find " + orderName + " in Shopify.");
+    const fo = ((order.fulfillmentOrders && order.fulfillmentOrders.nodes) || [])
+      .find((f) => ["OPEN", "SCHEDULED", "IN_PROGRESS"].indexOf(f.status) >= 0);
+    if (!fo) throw new HttpsError("failed-precondition", orderName + " has no open fulfillment in Shopify — buy the label before completing fulfillment (or unfulfill it in Shopify first).");
+    const input = {
+      fulfillmentOrderId: fo.id,
+      shippingDatetime: new Date(Date.now() + 120000).toISOString(),
+      totalWeight: { value: pkg.weightOz, unit: "OUNCES" },
+      packageInfo: { customPackage: {
+        weight: { value: pkg.pkgWeightOz, unit: "OUNCES" },
+        dimensions: { length: pkg.l, width: pkg.w, height: pkg.h, unit: "INCHES" },
+        type: pkg.type } },
+      notifyCustomer: true,
+    };
+    const m = await shopifyGql(
+      "mutation($s: ShippingLabelPurchaseInput!){ shippingLabelPurchase(shippingLabelPurchase: $s){ shippingLabelPurchaseResult { id status } userErrors { field code message } } }",
+      { s: input });
+    const err = userErr(m.shippingLabelPurchase);
+    if (err) throw new Error(err);
+    const resId = m.shippingLabelPurchase.shippingLabelPurchaseResult && m.shippingLabelPurchase.shippingLabelPurchaseResult.id;
+    if (!resId) throw new Error("Shopify returned no purchase id.");
+    const deadline = Date.now() + 75000;
+    let status = "PENDING_PURCHASE", labels = null, perr = null;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 2500));
+      const q = await shopifyGql(
+        "query($id: ID!){ node(id: $id){ ... on ShippingLabelPurchaseResult { status errors { code message } shippingLabels { trackingInfo { number company url } shippingDocuments { documentType format url } } } } }",
+        { id: resId });
+      const nd = q.node || {};
+      status = nd.status || status;
+      if (status === "PURCHASED") { labels = nd.shippingLabels || []; break; }
+      if (status === "PURCHASE_FAILED") { perr = (nd.errors && nd.errors[0] && nd.errors[0].message) || "The label purchase failed."; break; }
+    }
+    if (status !== "PURCHASED") throw new Error(perr || ("Label not ready yet (status " + status + ") — try again in a moment."));
+    const lab = (labels && labels[0]) || {};
+    const ti = lab.trackingInfo || {};
+    const doc = (lab.shippingDocuments || []).find((d) => /label/i.test(d.documentType || "")) || (lab.shippingDocuments || [])[0] || {};
+    const labelUrl = doc.url || "";
+    const tracking = ti.number || "";
+    const carrier = ti.company || "";
+    const at = new Date().toISOString();
+    const numericId = String(order.id).split("/").pop();
+    const ord = { ful: "FULFILLED" };
+    if (tracking) { ord.tracking = tracking; ord.carrier = carrier || ""; }
+    if (ti.url) ord.trackingUrl = ti.url;
+    await db.collection("orders").doc(numericId).set(ord, { merge: true });
+    await fdoc.set({ shopify: { status: "label", at: at, by: by, carrier: carrier, tracking: tracking,
+      label: { url: labelUrl, format: doc.format || "", tracking: tracking, carrier: carrier } } }, { merge: true });
+    return { labelUrl: labelUrl, format: doc.format || "", tracking: tracking, carrier: carrier, trackingUrl: ti.url || "" };
+  } catch (e) {
+    if (e instanceof HttpsError) throw e;
+    const msg = String((e && e.message) || "");
+    logger.error("buyShippingLabel failed", orderName, msg);
+    await fdoc.set({ shopify: { status: "label_failed", at: new Date().toISOString(), by: by, error: msg.slice(0, 200) } }, { merge: true }).catch(() => {});
+    const scope = (e && (e.status === 401 || e.status === 403)) || /scope|permission|terms of service|buy_shipping|not authorized/i.test(msg);
+    if (scope) throw new HttpsError("permission-denied", "Shopify won't sell the label yet — confirm Shopify Shipping Terms of Service are accepted, the app has write_orders + write_merchant_managed_fulfillment_orders, and you have the buy_shipping_labels permission.");
+    throw new HttpsError("internal", "Shopify said: " + (msg || "unknown error"));
+  }
+});
+
 // Shopify stock per band size at the shipping location: available (what the
 // store can still sell), on_hand (what's on the shelf) and committed (held for
 // unshipped orders), plus each size's inventory item so counts can be pushed back.
