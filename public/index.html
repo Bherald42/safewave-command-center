@@ -10578,7 +10578,7 @@ const STAGES=['New','Contacted','Engaged','Meeting','Proposal','Won','Lost'];
    Investor money is kept mutually exclusive: soft interest, signed (outstanding) and received never
    double count — a partial receipt reduces what's outstanding on the signed amount. */
 const RAISE_SECS=[['overview','Overview'],['investors','Investors'],['financials','Financials'],['strategy','Strategy'],['dataroom','Data Room']];
-const RAISE_SUBS={investors:[['pipeline','Pipeline'],['outreach','Outreach'],['updates','Updates']],
+const RAISE_SUBS={investors:[['pipeline','Pipeline'],['potential','Potential'],['outreach','Outreach'],['updates','Updates']],
   financials:[['summary','Summary'],['revenue','Revenue'],['expenses','Expenses'],['forecast','Forecast']],
   strategy:[['round','Round'],['allocation','Allocation'],['milestones','Milestones'],['equity','Equity']],
   dataroom:[['documents','Documents'],['readiness','Readiness'],['access','Access'],['activity','Activity']]};
@@ -10637,10 +10637,10 @@ function invMoney(a){let soft=a.invSoft,signed=a.invSigned,rec=a.invReceived;
   soft=Number(soft)||0;signed=Number(signed)||0;rec=Number(rec)||0;
   return {soft:(signed>0||rec>0)?0:soft,signed:signed,received:rec,outstanding:Math.max(0,signed-rec),potential:Number(a.invPotential)||0}}
 function raiseStats(){let soft=0,out=0,rec=0,inv=0,pot=0;const byPhase={};raisePhases().forEach(p=>byPhase[p.id]={received:0,outstanding:0,soft:0,investors:0});
-  raiseAccounts().forEach(a=>{inv++;const m=invMoney(a);soft+=m.soft;out+=m.outstanding;rec+=m.received;pot+=m.potential;const ph=byPhase[a.invPhase];if(ph){ph.received+=m.received;ph.outstanding+=m.outstanding;ph.soft+=m.soft;ph.investors++}});
+  raisePipeline().forEach(a=>{inv++;const m=invMoney(a);soft+=m.soft;out+=m.outstanding;rec+=m.received;pot+=m.potential;const ph=byPhase[a.invPhase];if(ph){ph.received+=m.received;ph.outstanding+=m.outstanding;ph.soft+=m.soft;ph.investors++}});
   // Older callers read wired/hard/committed: wired = received, hard = signed but not yet received.
   return {soft:soft,hard:out,wired:rec,received:rec,outstanding:out,committed:out+rec,target:raiseTarget()||Number(RAISE.target)||0,investors:inv,potential:pot,byPhase:byPhase}}
-function raiseStageCounts(){const c={};RAISE_STAGES.forEach(s=>c[s]=0);raiseAccounts().forEach(a=>{c[raiseStageOf(a)]++});return c}
+function raiseStageCounts(){const c={};RAISE_STAGES.forEach(s=>c[s]=0);raisePipeline().forEach(a=>{c[raiseStageOf(a)]++});return c}
 function setRaiseStage(id,s,btn){const a=findAcct(id);if(!a)return;const from=raiseStageOf(a);if(from===s)return;
   const ev={at:new Date().toISOString(),by:(CURRENT_USER&&CURRENT_USER.name)||'',from:from,to:s};
   const patch={raiseStage:s,stageLog:(a.stageLog||[]).concat([ev]).slice(-40)};
@@ -10891,7 +10891,7 @@ function renderFundraise(v){raiseMigrate();
   if(!RAISE_SECS.some(x=>x[0]===raiseSec)){const al=RAISE_ALIAS[raiseSec];raiseSec=al?al[0]:'overview';if(al&&al[1])raiseSub[raiseSec]=al[1]}
   let html=raiseSecChips();const sub=raiseSub[raiseSec];
   if(raiseSec==='overview')html+=raiseOverviewHTML(s);
-  else if(raiseSec==='investors')html+=sub==='outreach'?raiseOutreachHTML():sub==='updates'?raiseUpdatesHTML():raisePipelineHTML(s);
+  else if(raiseSec==='investors')html+=sub==='potential'?raisePotentialHTML():sub==='outreach'?raiseOutreachHTML():sub==='updates'?raiseUpdatesHTML():raisePipelineHTML(s);
   else if(raiseSec==='financials')html+=sub==='revenue'?finRevenueHTML():sub==='expenses'?finExpensesHTML():sub==='forecast'?finForecastHTML():finSummaryHTML();
   else if(raiseSec==='strategy')html+=sub==='allocation'?stratAllocHTML():sub==='milestones'?stratMilestonesHTML():sub==='equity'?stratEquityHTML():stratRoundHTML(s);
   else if(raiseSec==='dataroom')html+=sub==='readiness'?drReadinessHTML():sub==='access'?drAccessHTML():sub==='activity'?drActivityHTML():dataRoomCard();
@@ -10939,7 +10939,7 @@ function raiseOverviewHTML(s){if(!RAISE_ORDERS)loadRaiseOrders();if(!financeData
 let invStageFilter='',invsQ='',invOwner='all',invPhaseF='all',invFuOpen='',invStagesOpen=null,invCapOpen=null;
 function invWide(){return (window.innerWidth||0)>=760}
 function invFollowBuckets(){const t=todayMs();const b={overdue:[],today:[],upcoming:[]};
-  raiseAccounts().filter(invHasFollowUp).forEach(a=>{const d=dayMs(a.dueAt);(d<t?b.overdue:d===t?b.today:b.upcoming).push(a)});
+  raisePipeline().filter(invHasFollowUp).forEach(a=>{const d=dayMs(a.dueAt);(d<t?b.overdue:d===t?b.today:b.upcoming).push(a)});
   Object.keys(b).forEach(k=>b[k].sort((x,y)=>dayMs(x.dueAt)-dayMs(y.dueAt)));return b}
 function invFuRow(a){const ro=!canEditRaise();const d=dayMs(a.dueAt);const late=d<=todayMs();const who=a.nextOwner||(a.owner&&a.owner!=='Unassigned'?a.owner:'');
   return '<div class="row fu-row" style="gap:10px"><div class="grow tap" style="min-width:0;cursor:pointer" onclick="openInvestor(\''+a.id+'\')"><div class="t" style="font-size:14px">'+esc(displayName(a))+'</div>'
@@ -10960,7 +10960,7 @@ function invWeeklyHTML(){const w=invWeekly();const goal=invWeeklyGoal();const ro
     +'<div class="inv-wk-b">'+(names.length?names.map(a=>'<div class="kv tap" onclick="openInvestor(\''+a.id+'\')"><span>'+esc(displayName(a))+'</span><b>'+[w.directIds.has(a.id)?'Direct':'',w.introIds.has(a.id)?'Intro request':''].filter(Boolean).join(' + ')+'</b></div>').join(''):'<div class="d" style="color:var(--faint)">No direct touches or intro requests logged this week.</div>')
     +'<div class="d" style="margin-top:8px">A firm counts once a week, whatever the number of channels. Saving a prospect, replies and auto-receipts add nothing.'+(ro?'':' <a onclick="editWeeklyGoal()" style="cursor:pointer;font-weight:600">Change goal</a>')+'</div></div></details>'}
 let invWkOpen=false;
-function raisePipelineHTML(s){const all=raiseAccounts();const ro=!canEditRaise();const c=raiseStageCounts();
+function raisePipelineHTML(s){const all=raisePipeline();const ro=!canEditRaise();const c=raiseStageCounts();
   const active=c['Meeting scheduled']+c['In conversation']+c['Due diligence'];
   let h=(ro?'':'<button class="btn inv-add" onclick="openAddInvestor()">＋ Add Investor</button>');
   h+='<div class="card">'+invWeeklyHTML()+'</div>';
@@ -10989,12 +10989,52 @@ function investorFilter(list){let all=list;if(invStageFilter)all=all.filter(a=>r
   if(invOwner!=='all')all=all.filter(a=>(a.owner||'Unassigned')===invOwner);if(invPhaseF!=='all')all=all.filter(a=>a.invPhase===invPhaseF);
   if(invsQ){const q=invsQ.toLowerCase();all=all.filter(a=>[a.name,a.company,a.contact,a.email,a.invSource].some(v=>(v||'').toLowerCase().includes(q)))}
   return all}
-function invListHTML(){const all=investorFilter(raiseAccounts());
-  if(!raiseAccounts().length)return '<div class="empty"><div class="ico">💰</div><div class="t">No investors yet</div><div class="d">Use ＋ Add Investor above: only the firm or investor name is required. Owner, phase, first touch and next action live on their profile.</div></div>';
+function invListHTML(){const all=investorFilter(raisePipeline());
+  if(!raisePipeline().length)return '<div class="empty"><div class="ico">💰</div><div class="t">No investors yet</div><div class="d">Use ＋ Add Investor above: only the firm or investor name is required. Owner, phase, first touch and next action live on their profile.</div></div>';
   if(!all.length)return '<div class="d" style="color:var(--faint);padding:8px 2px">No investors match.</div>';
   const rank=a=>{const i=RAISE_FLOW.indexOf(raiseStageOf(a));return i<0?-1:i};
   return all.slice().sort((a,b)=>rank(b)-rank(a)||(invMoney(b).signed-invMoney(a).signed)).map(fundraiseCard).join('')}
 function invListRefresh(){const el=document.getElementById('inv-list');if(el)el.innerHTML=invListHTML()}
+
+/* ---- Investors / Potential (researched targets not yet in the pipeline) ---- */
+function raisePotentialHTML(){const ro=!canEditRaise();
+  const list=raisePotentialList().slice().sort((a,b)=>(a.potentialTier||'~').localeCompare(b.potentialTier||'~')||displayName(a).localeCompare(displayName(b)));
+  let h=(ro?'':'<button class="btn inv-add" onclick="openAddPotential()">＋ Add potential investor</button>');
+  h+='<div class="note" style="margin:0 0 10px">Researched targets not yet in the pipeline — funds and angels that invest in our space. When you reach out, tap <b>Move to Pipeline</b> to start tracking them (it marks them Contacted). Internal list — don\u2019t share it with outside investors.</div>';
+  h+='<div class="d" style="margin:0 2px 10px;color:var(--faint)">'+list.length+' potential investor'+(list.length===1?'':'s')+'</div>';
+  if(!list.length)h+='<div class="empty"><div class="ico">\uD83D\uDD2D</div><div class="t">No potential investors yet</div><div class="d">Add targets you plan to reach out to.</div></div>';
+  else h+=list.map(potentialCard).join('');
+  return h}
+function potentialCard(a){const ro=!canEditRaise();const site=(a.website||'').replace(/^https?:\/\//,'').replace(/\/$/,'');
+  return '<div class="card" id="ivc-'+esc(a.id)+'"><div class="row" style="align-items:flex-start;gap:10px"><div class="grow" style="min-width:0">'
+    +'<div class="t tap" style="cursor:pointer" onclick="openInvestor(\''+a.id+'\')">'+esc(displayName(a))+'</div>'
+    +'<div class="ivc-meta">'+(a.potentialTier?'<span class="pill dim">'+esc(a.potentialTier)+'</span>':'')+(site?'<a href="https://'+esc(site)+'" target="_blank" rel="noopener" class="d" style="color:var(--wave)">'+esc(site)+'</a>':'')+'</div>'
+    +(a.potentialLead?'<div class="d" style="margin-top:5px"><b>Lead:</b> '+esc(a.potentialLead)+'</div>':'')
+    +(a.potentialLinkedin?'<div class="d" style="margin-top:3px"><a href="'+esc(a.potentialLinkedin)+'" target="_blank" rel="noopener" style="color:var(--wave)">LinkedIn \u2197</a></div>':'')
+    +(a.potentialEmail?'<div class="d" style="margin-top:3px"><b>Email:</b> <a href="mailto:'+esc(a.potentialEmail)+'" style="color:var(--wave)">'+esc(a.potentialEmail)+'</a></div>':'')
+    +(a.potentialContact?'<div class="d" style="margin-top:3px"><b>Apply / contact:</b> '+esc(a.potentialContact)+'</div>':'')
+    +(a.description?'<div class="d" style="margin-top:3px"><b>Fit:</b> '+esc(a.description)+'</div>':'')
+    +(a.potentialAngle?'<div class="d" style="margin-top:3px"><b>Angle:</b> '+esc(a.potentialAngle)+'</div>':'')
+    +'</div></div>'
+    +(ro?'':'<div class="row" style="gap:8px;margin-top:11px;flex-wrap:wrap"><button class="btn" style="flex:1 1 150px" onclick="invMoveToPipeline(\''+a.id+'\')">Move to Pipeline \u2192</button><button class="btn ghost" style="flex:0 0 auto" onclick="openInvestor(\''+a.id+'\')">Open</button></div>')
+    +'</div>'}
+function invMoveToPipeline(id){if(!canEditRaise())return;const a=findAcct(id);if(!a)return;
+  if(!confirm('Move '+displayName(a)+' into the pipeline? This marks them Contacted \u2014 log the actual outreach on their profile.'))return;
+  const now=new Date().toISOString(),me=(CURRENT_USER&&CURRENT_USER.name)||'';
+  updateAccount(id,{potential:false,raiseStage:'Contacted',stageLog:(a.stageLog||[]).concat([{at:now,by:me,from:'Potential',to:'Contacted',note:'moved from potential'}]).slice(-40)});
+  refreshPulse();renderRaise();toast('\u2713 '+displayName(a)+' moved to the pipeline')}
+function openAddPotential(){if(!canEditRaise())return;
+  const name=(prompt('Firm or investor name:','')||'').trim();if(!name)return;
+  const website=(prompt('Website (optional):','')||'').trim();
+  const lead=(prompt('Contact lead \u2014 name & title (optional):','')||'').trim();
+  const email=(prompt('Email (optional):','')||'').trim();
+  const linkedin=(prompt('LinkedIn URL (optional):','')||'').trim();
+  const contact=(prompt('Application / contact page or note (optional):','')||'').trim();
+  const fit=(prompt('Why they fit Safewave (optional):','')||'').trim();
+  const angle=(prompt('Outreach angle (optional):','')||'').trim();
+  const now=new Date().toISOString(),me=(CURRENT_USER&&CURRENT_USER.name)||'';
+  const rec={id:'c'+Date.now().toString(36),createdAt:now,createdBy:me,board:'Fundraise',name:name,owner:'Unassigned',potential:true,potentialTier:'Added',website:website,potentialLead:lead,potentialEmail:email,potentialLinkedin:linkedin,potentialContact:contact,description:fit,potentialAngle:angle,raiseStage:'Prospecting',stageLog:[{at:now,by:me,from:'',to:'Prospecting',note:'added as potential'}],status:'',tags:[],notes:[],contacts:[],extra:{},outreach:[],commit:0,commitStatus:''};
+  addAccount(rec);renderRaise();toast('\u2713 Added '+name+' to Potential')}
 
 /* ---- Investors / Outreach ---- */
 function invEmailNotes(){const out=[];raiseAccounts().forEach(a=>(a.notes||[]).forEach(n=>{const t=n.text||'';if(/^✉️|^📨|^↩️|^Email to|replied/i.test(t))out.push({a:a,n:n,reply:/^↩️|replied/i.test(t)})}));
@@ -11629,6 +11669,8 @@ const COMMIT_META={soft:{label:'Soft',pill:'dim'},hard:{label:'Committed',pill:'
 async function loadRaise(){if(!hasFirestore())return;try{const d=await firebase.firestore().collection('settings').doc('raise').get();if(d.exists)RAISE=Object.assign({target:0,round:''},d.data())}catch(e){}}
 function saveRaise(){if(hasFirestore())firebase.firestore().collection('settings').doc('raise').set(RAISE,{merge:true}).catch(e=>toast('Save failed — '+((e&&e.code)||'')))}
 function raiseAccounts(){return (CRMA||[]).filter(a=>a.board==='Fundraise')}
+function raisePipeline(){return raiseAccounts().filter(a=>!a.potential)}
+function raisePotentialList(){return raiseAccounts().filter(a=>a.potential)}
 function editRaiseTarget(){const t=prompt('Round target ($):',RAISE.target||'');if(t===null)return;RAISE.target=Number((''+t).replace(/[^0-9.]/g,''))||0;const r=prompt('Round name (e.g. Pre-seed, Seed):',RAISE.round||'');if(r!==null)RAISE.round=r.trim();saveRaise();renderCRM();refreshPulse()}
 // Investors are added with their own Quick Add sheet (openAddInvestor, Fundraising) — never the sales form.
 /* ================= FUNDRAISE SCREEN (its own tab) =================
