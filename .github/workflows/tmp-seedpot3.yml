@@ -1,0 +1,61 @@
+name: tmp-seedpot3
+on:
+  push:
+    branches: [claude/safewave-command-center-hjdjlc]
+    paths: ['.github/workflows/tmp-seedpot3.yml']
+permissions:
+  contents: read
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: seed 50+ potential investors + backfill
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -e
+          printf '%s' "$SA" > sa.json
+          python3 -m pip install --quiet google-auth requests
+          python3 - <<'PY'
+          import json, datetime, requests, urllib.parse
+          from google.oauth2 import service_account
+          import google.auth.transport.requests as tr
+          creds = service_account.Credentials.from_service_account_file('sa.json', scopes=['https://www.googleapis.com/auth/datastore'])
+          creds.refresh(tr.Request())
+          proj = json.load(open('sa.json'))['project_id']
+          base = f'https://firestore.googleapis.com/v1/projects/{proj}/databases/(default)/documents'
+          H = {'Authorization': 'Bearer ' + creds.token}
+          now = datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00','Z')
+          data = json.load(open('.github/seed_records.json'))
+          def S(v): return {'stringValue': v or ''}
+          def patch(did, fields):
+            qs = '&'.join('updateMask.fieldPaths='+urllib.parse.quote(k) for k in fields)
+            return requests.patch(f'{base}/investors/{did}?{qs}', headers=H, json={'fields':fields})
+          ok=0; fail=0
+          for c in data['create']:
+            fields = {
+              'name':S(c['name']),'potential':{'booleanValue':True},'website':S(c['website']),
+              'potentialLead':S(c.get('lead','')),'potentialEmail':S(c.get('email','')),
+              'potentialLinkedin':S(c.get('linkedin','')),'potentialContact':S(c.get('contact','')),
+              'description':S(c.get('desc','')),'potentialAngle':S(''),'potentialTier':S(c['tier']),
+              'raiseStage':S('Prospecting'),'owner':S('Unassigned'),'status':S(''),
+              'createdAt':{'timestampValue':now},'createdBy':S('Research'),
+              'commit':{'integerValue':'0'},'commitStatus':S(''),
+              'tags':{'arrayValue':{'values':[]}},'notes':{'arrayValue':{'values':[]}},
+              'contacts':{'arrayValue':{'values':[]}},'outreach':{'arrayValue':{'values':[]}},
+              'stageLog':{'arrayValue':{'values':[]}},'extra':{'mapValue':{'fields':{}}},
+            }
+            r=patch(c['id'],fields)
+            print('create',c['id'],r.status_code)
+            ok+= r.status_code==200; fail+= r.status_code!=200
+          for u in data['update']:
+            f={}
+            if u.get('lead'): f['potentialLead']=S(u['lead'])
+            if u.get('email'): f['potentialEmail']=S(u['email'])
+            if u.get('linkedin'): f['potentialLinkedin']=S(u['linkedin'])
+            r=patch(u['id'],f)
+            print('update',u['id'],r.status_code)
+            ok+= r.status_code==200; fail+= r.status_code!=200
+          print('DONE ok=%d fail=%d'%(ok,fail))
+          PY
