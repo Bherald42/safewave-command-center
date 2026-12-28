@@ -11009,7 +11009,10 @@ function potentialCard(a){const ro=!canEditRaise();const site=(a.website||'').re
   return '<div class="card" id="ivc-'+esc(a.id)+'"><div class="row" style="align-items:flex-start;gap:10px"><div class="grow" style="min-width:0">'
     +'<div class="t tap" style="cursor:pointer" onclick="openInvestor(\''+a.id+'\')">'+esc(displayName(a))+'</div>'
     +'<div class="ivc-meta">'+(a.potentialTier?'<span class="pill dim">'+esc(a.potentialTier)+'</span>':'')+(site?'<a href="https://'+esc(site)+'" target="_blank" rel="noopener" class="d" style="color:var(--wave)">'+esc(site)+'</a>':'')+'</div>'
-    +(a.potentialContact?'<div class="d" style="margin-top:5px"><b>Contact:</b> '+esc(a.potentialContact)+'</div>':'')
+    +(a.potentialLead?'<div class="d" style="margin-top:5px"><b>Lead:</b> '+esc(a.potentialLead)+'</div>':'')
+    +(a.potentialLinkedin?'<div class="d" style="margin-top:3px"><a href="'+esc(a.potentialLinkedin)+'" target="_blank" rel="noopener" style="color:var(--wave)">LinkedIn \u2197</a></div>':'')
+    +(a.potentialEmail?'<div class="d" style="margin-top:3px"><b>Email:</b> <a href="mailto:'+esc(a.potentialEmail)+'" style="color:var(--wave)">'+esc(a.potentialEmail)+'</a></div>':'')
+    +(a.potentialContact?'<div class="d" style="margin-top:3px"><b>Apply / contact:</b> '+esc(a.potentialContact)+'</div>':'')
     +(a.description?'<div class="d" style="margin-top:3px"><b>Fit:</b> '+esc(a.description)+'</div>':'')
     +(a.potentialAngle?'<div class="d" style="margin-top:3px"><b>Angle:</b> '+esc(a.potentialAngle)+'</div>':'')
     +'</div></div>'
@@ -11023,11 +11026,14 @@ function invMoveToPipeline(id){if(!canEditRaise())return;const a=findAcct(id);if
 function openAddPotential(){if(!canEditRaise())return;
   const name=(prompt('Firm or investor name:','')||'').trim();if(!name)return;
   const website=(prompt('Website (optional):','')||'').trim();
-  const contact=(prompt('Public contact \u2014 email or application page (optional):','')||'').trim();
+  const lead=(prompt('Contact lead \u2014 name & title (optional):','')||'').trim();
+  const email=(prompt('Email (optional):','')||'').trim();
+  const linkedin=(prompt('LinkedIn URL (optional):','')||'').trim();
+  const contact=(prompt('Application / contact page or note (optional):','')||'').trim();
   const fit=(prompt('Why they fit Safewave (optional):','')||'').trim();
   const angle=(prompt('Outreach angle (optional):','')||'').trim();
   const now=new Date().toISOString(),me=(CURRENT_USER&&CURRENT_USER.name)||'';
-  const rec={id:'c'+Date.now().toString(36),createdAt:now,createdBy:me,board:'Fundraise',name:name,owner:'Unassigned',potential:true,potentialTier:'Added',website:website,potentialContact:contact,description:fit,potentialAngle:angle,raiseStage:'Prospecting',stageLog:[{at:now,by:me,from:'',to:'Prospecting',note:'added as potential'}],status:'',tags:[],notes:[],contacts:[],extra:{},outreach:[],commit:0,commitStatus:''};
+  const rec={id:'c'+Date.now().toString(36),createdAt:now,createdBy:me,board:'Fundraise',name:name,owner:'Unassigned',potential:true,potentialTier:'Added',website:website,potentialLead:lead,potentialEmail:email,potentialLinkedin:linkedin,potentialContact:contact,description:fit,potentialAngle:angle,raiseStage:'Prospecting',stageLog:[{at:now,by:me,from:'',to:'Prospecting',note:'added as potential'}],status:'',tags:[],notes:[],contacts:[],extra:{},outreach:[],commit:0,commitStatus:''};
   addAccount(rec);renderRaise();toast('\u2713 Added '+name+' to Potential')}
 
 /* ---- Investors / Outreach ---- */
