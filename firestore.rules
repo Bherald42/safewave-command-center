@@ -160,6 +160,14 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'doneAt', 'doneBy']));
     }
 
+    // Meeting notes pushed in from the Argus meeting-admin app via the
+    // argusIntake function (Admin SDK, bypasses rules). Team can read; clients
+    // never write.
+    match /meeting_notes/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
     // Outreach campaigns — shared so the whole team sees active sequences.
     match /campaigns/{id} {
       allow read: if signedIn();

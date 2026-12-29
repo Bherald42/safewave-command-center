@@ -4222,3 +4222,106 @@ exports.playbookFile = onRequest({ region: REGION, maxInstances: 20, memory: "51
     if (!res.headersSent) { res.removeHeader("Content-Disposition"); res.removeHeader("Content-Length"); pbGone(res, 410); }
   }
 });
+
+/* ---------------------------------------------------------------------------
+ * ARGUS INTAKE — receives meeting notes and actions pushed from the Argus
+ * meeting-admin app (Brad's other command center), every 15 minutes.
+ *
+ * Auth: Bearer key. Only the SHA-256 hash of the key is stored, in
+ *   server_keys/argus (firestore.rules denies all client access). The raw key
+ *   is shown to Brad once and lives only inside Argus. Rotate by overwriting
+ *   server_keys/argus.keyHash.
+ * Upsert by id so the same item can arrive again (e.g. an action re-sent as
+ *   "done"). Actions land in the existing `actions` collection (doc id = the
+ *   Argus id) tagged source:"argus" + argusId, matching the app's action
+ *   shape (title, ownerName, owner=uid, due, status). Meeting notes land in
+ *   `meeting_notes/{id}`, linked from actions by meetingId.
+ * GET ?argusIds=a,b returns { ok, statuses:{id:status} } so Argus can poll
+ *   whether an action it created was later closed in Safewave.
+ * ------------------------------------------------------------------------- */
+async function argusAuthOK(req) {
+  try {
+    const m = String(req.get("authorization") || "").match(/^Bearer\s+(.+)$/i);
+    if (!m) return false;
+    const presented = crypto.createHash("sha256").update(m[1].trim()).digest("hex");
+    const snap = await db.collection("server_keys").doc("argus").get();
+    const stored = snap.exists ? String(snap.data().keyHash || "") : "";
+    if (!stored || stored.length !== presented.length) return false;
+    return crypto.timingSafeEqual(Buffer.from(stored), Buffer.from(presented));
+  } catch (e) { return false; }
+}
+let ARGUS_TEAM = null, ARGUS_TEAM_AT = 0;
+async function argusUidForName(name) {
+  if (!name) return "";
+  try {
+    if (!ARGUS_TEAM || Date.now() - ARGUS_TEAM_AT > 300000) {
+      const s = await db.collection("users").get();
+      const m = {}; s.forEach((d) => { const nm = String((d.data() || {}).name || "").toLowerCase().trim(); if (nm) m[nm] = d.id; });
+      ARGUS_TEAM = m; ARGUS_TEAM_AT = Date.now();
+    }
+    return ARGUS_TEAM[String(name).toLowerCase().trim()] || "";
+  } catch (e) { return ""; }
+}
+const argusStr = (v, n) => String(v == null ? "" : v).slice(0, n);
+const argusArr = (v, n, each) => (Array.isArray(v) ? v.slice(0, n).map((x) => argusStr(x, each)) : []);
+
+exports.argusIntake = onRequest({ region: REGION, timeoutSeconds: 60 }, async (req, res) => {
+  // Status read-back for Argus's optional poll.
+  if (req.method === "GET") {
+    if (!(await argusAuthOK(req))) { res.status(401).json({ ok: false, error: "unauthorized" }); return; }
+    const ids = String(req.query.argusIds || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 200);
+    const statuses = {};
+    await Promise.all(ids.map(async (aid) => {
+      try { const d = await db.collection("actions").doc(aid).get(); if (d.exists) statuses[aid] = String(d.data().status || "open"); } catch (e) { /* skip */ }
+    }));
+    res.status(200).json({ ok: true, statuses });
+    return;
+  }
+  if (req.method !== "POST") { res.status(405).json({ ok: false, error: "POST only" }); return; }
+  if (!(await argusAuthOK(req))) { res.status(401).json({ ok: false, error: "unauthorized" }); return; }
+
+  const body = req.body || {};
+  const items = Array.isArray(body.items) ? body.items.slice(0, 500) : [];
+  try {
+    const now = admin.firestore.FieldValue.serverTimestamp();
+    let meetings = 0, actions = 0, skipped = 0;
+    for (const it of items) {
+      const id = argusStr(it && it.id, 120).trim();
+      if (!id || !/^[\w-]{1,120}$/.test(id)) { skipped++; continue; }
+      if (it.kind === "meeting") {
+        await db.collection("meeting_notes").doc(id).set({
+          source: "argus", argusId: id,
+          title: argusStr(it.title, 300),
+          date: argusStr(it.date, 20),
+          attendees: argusArr(it.attendees, 60, 120),
+          bottomLine: argusStr(it.bottomLine, 4000),
+          decisions: argusArr(it.decisions, 80, 600),
+          openQuestions: argusArr(it.openQuestions, 80, 600),
+          notesMarkdown: argusStr(it.notesMarkdown, 40000),
+          at: Number(it.at) || Date.now(),
+          updatedAt: now,
+        }, { merge: true });
+        meetings++;
+      } else if (it.kind === "action") {
+        const status = argusStr(it.status, 10).toLowerCase() === "done" ? "done" : "open";
+        const ownerName = argusStr(it.ownerName, 120);
+        await db.collection("actions").doc(id).set({
+          source: "argus", argusId: id,
+          title: argusStr(it.title, 300),
+          ownerName: ownerName,
+          owner: await argusUidForName(ownerName),
+          due: argusStr(it.due, 20),
+          status: status,
+          meetingId: argusStr(it.meetingId, 120),
+          at: Number(it.at) || Date.now(),
+          updatedAt: now,
+        }, { merge: true });
+        actions++;
+      } else { skipped++; }
+    }
+    res.status(200).json({ ok: true, meetings: meetings, actions: actions, skipped: skipped });
+  } catch (e) {
+    logger.error("argusIntake failed", e && e.message);
+    res.status(500).json({ ok: false, error: "server" });
+  }
+});
