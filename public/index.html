@@ -6545,13 +6545,14 @@ function currentScreenLabel(){return SCREEN_LABELS[currentScreenId()]||'App'}
 function isSuperAdmin(){return !!(CURRENT_USER&&CURRENT_USER.role==='superadmin')}
 // The Users tab (roster, sign-ins, tab activity) is Brad's alone.
 function isBrad(){return !!(CURRENT_USER&&(''+(CURRENT_USER.email||'')).toLowerCase()===SUPER_EMAIL)}
-// The Users tab (people, roles, sign-ins, tab activity): Brad and Trey.
-function canSeeUsers(){const e=(''+((CURRENT_USER&&CURRENT_USER.email)||'')).toLowerCase();return e===SUPER_EMAIL||e===TREY_EMAIL}
-/* Oversight accounts (Jared & Trevon): see every tab, but read-only on the
-   Build board and the Users board. Identified by their sign-in email so the
+// The Users tab (people, roles, sign-ins, tab activity): Brad, Trey and Jared.
+function canSeeUsers(){const e=(''+((CURRENT_USER&&CURRENT_USER.email)||'')).toLowerCase();return e===SUPER_EMAIL||e===TREY_EMAIL||e==='jared@safewavetech.com'}
+/* Oversight accounts (Trevon): see every tab, but read-only on the
+   Build board's structure. Identified by their sign-in email so the
    grant applies the moment they log in. Real enforcement is in firestore.rules
-   (build writes + user-role changes blocked); the UI mirrors it. */
-const OVERSIGHT_EMAILS=['jared@safewavetech.com','trevon@safewavetech.com'];
+   (build writes + user-role changes blocked); the UI mirrors it.
+   Jared was removed here — he's now a full operator (Brad, Dec 2026). */
+const OVERSIGHT_EMAILS=['trevon@safewavetech.com'];
 function isOversight(u){u=u||CURRENT_USER;return !!(u&&u.email&&OVERSIGHT_EMAILS.indexOf((''+u.email).toLowerCase())>=0)}
 function buildReadOnly(){return isOversight()}
 // Oversight can't restructure the board, but anyone who isn't an observer can
@@ -7391,17 +7392,18 @@ const FEEDBACK_NAV={id:'s-feedback',label:'Feedback',roles:[],svg:'<path d="M21 
 const USERS_NAV={id:'s-users',label:'Users',roles:[],svg:'<circle cx="9" cy="8" r="3"/><path d="M2.5 20a6.5 6.5 0 0 1 12 0"/><circle cx="17.5" cy="8.5" r="2.4"/><path d="M15.5 20a5 5 0 0 1 6.5-3.8"/>'};
 const FIELD_NAV={id:'s-field',label:'Field',roles:[],svg:'<path d="M4 20V10M10 20V4M16 20v-7M20 20H2"/><circle cx="10" cy="4" r="0"/>'};
 let FINANCE_EMAILS=[];
-/* Finance + raise group: the super admin, Trey, and the finance allow-list.
-   Jared has stepped out of operations and has no finance decision rights, so he
-   is excluded even if his email is on the list (the rules enforce the same). */
-const NO_FINANCE_EMAILS=['jared@safewavetech.com'], TREY_EMAIL='trevon@safewavetech.com';
-/* Observers (Jared): informed, not deciding. They can SEE everything —
-   Financials and the raise included — but have no operational decision
-   rights, so the app is read-only for them (the Firestore rules enforce it). */
-const OBSERVER_EMAILS=['jared@safewavetech.com'];
+/* Finance + raise group: the super admin, Trey, Jared, and the finance
+   allow-list. Jared is now a full operator with decision rights (Brad,
+   Dec 2026) — granted by his sign-in email so it doesn't depend on his
+   stored role, the same way Trey is. */
+const NO_FINANCE_EMAILS=[], TREY_EMAIL='trevon@safewavetech.com', JARED_EMAIL='jared@safewavetech.com';
+/* No observers any more: Jared was the only one and is now a full operator.
+   isObserver() is kept (returns false for everyone) so the read-only mirrors
+   that referenced it keep working without edits. */
+const OBSERVER_EMAILS=[];
 function isObserver(u){u=u||CURRENT_USER;return !!(u&&u.email&&OBSERVER_EMAILS.includes((''+u.email).toLowerCase()))}
 function financeView(u){return financeAllowed(u)||isObserver(u)}
-function financeAllowed(u){u=u||CURRENT_USER;if(!u)return false;const em=(u.email||'').toLowerCase();if(NO_FINANCE_EMAILS.includes(em))return false;if(u.role==='superadmin')return true;if(em===TREY_EMAIL)return true;return FINANCE_EMAILS.map(e=>(e||'').toLowerCase()).includes(em)}
+function financeAllowed(u){u=u||CURRENT_USER;if(!u)return false;const em=(u.email||'').toLowerCase();if(NO_FINANCE_EMAILS.includes(em))return false;if(u.role==='superadmin')return true;if(em===TREY_EMAIL)return true;if(em===JARED_EMAIL)return true;return FINANCE_EMAILS.map(e=>(e||'').toLowerCase()).includes(em)}
 /* Department layer: a sign-up role (Ops/Sales/Tech) that scopes which work
    tabs a member sees. It sits ON TOP of the role hierarchy — admins, managers
    and the super admin are unaffected and still see everything. Members with no
