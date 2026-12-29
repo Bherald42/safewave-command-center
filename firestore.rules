@@ -19,25 +19,24 @@ service cloud.firestore {
     function isSuperEmail() {
       return signedIn() && request.auth.token.email == 'brad.herald@safewavetech.com';
     }
-    // Oversight accounts (Jared & Trevon): full read/write everywhere they can
-    // reach, EXCEPT read-only on the build board and the user roster. They see
-    // all tabs; the read-only enforcement lives on build_tasks/build_projects
-    // (below) and on the users collection (they aren't super, so they can't
-    // change anyone's role/department).
+    // Oversight accounts (Jared & Trevon): this grants vault + compliance access
+    // and video_views read. Trevon is still read-only on the build board's
+    // STRUCTURE (enforced on build_tasks/build_projects below); Jared is now a
+    // full operator, so those rules exempt him with `|| isJared()`. Neither is
+    // super, so neither can change anyone's role/department.
     function isOversightEmail() {
       return signedIn() && (request.auth.token.email == 'jared@safewavetech.com'
         || request.auth.token.email == 'trevon@safewavetech.com');
     }
-    // Jared: informed, not deciding. He keeps read access across the company
-    // (including Financials and the raise) so he knows what's going on, but has
-    // no operational decision rights, so he can't create or change business
-    // records. Chat, feedback, guides, his own profile and his own action items
-    // stay open to him.
+    // Jared is now a full operator with decision rights (Brad, Dec 2026).
+    // isJared() is kept because several rules use it as a POSITIVE grant
+    // (finance/raise read, inventory/fulfillment/bands, build board), but it no
+    // longer gates anything OFF — canOperate() and financeOK() include him.
     function isJared() {
       return signedIn() && request.auth.token.email == 'jared@safewavetech.com';
     }
     function canOperate() {
-      return signedIn() && !isJared();
+      return signedIn();
     }
 
     // Who watched the training video (/training/), how long, which chapters.
@@ -52,7 +51,9 @@ service cloud.firestore {
     // per-tab totals; only Brad (the super-admin email) can read them.
     // Tab activity on the Users screen: readable by Brad and Trey only.
     function canSeeUsers() {
-      return isSuperEmail() || (signedIn() && request.auth.token.email == 'trevon@safewavetech.com');
+      return isSuperEmail()
+        || (signedIn() && request.auth.token.email == 'trevon@safewavetech.com')
+        || (signedIn() && request.auth.token.email == 'jared@safewavetech.com');
     }
     match /user_activity/{uid} {
       allow read: if canSeeUsers();
@@ -180,18 +181,18 @@ service cloud.firestore {
     // open to the whole team — commenting isn't editing the board.
     match /build_tasks/{id} {
       allow read: if signedIn();
-      allow create, delete: if signedIn() && !isOversightEmail();
-      // Oversight can post updates; Trevon (oversight but not an observer) can
-      // also move a task's status. Jared stays read-only.
-      allow update: if signedIn() && (!isOversightEmail()
+      allow create, delete: if signedIn() && (!isOversightEmail() || isJared());
+      // Oversight (Trevon) can post updates and move a task's status. Jared is a
+      // full operator, so he can create, delete and edit the board freely.
+      allow update: if signedIn() && (!isOversightEmail() || isJared()
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updates'])
         || (request.auth.token.email == 'trevon@safewavetech.com'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'statusAt', 'statusBy', 'doneAt', 'updates'])));
     }
     match /build_projects/{id} {
       allow read: if signedIn();
-      allow create, delete: if signedIn() && !isOversightEmail();
-      allow update: if signedIn() && (!isOversightEmail()
+      allow create, delete: if signedIn() && (!isOversightEmail() || isJared());
+      allow update: if signedIn() && (!isOversightEmail() || isJared()
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updates', 'attachments']));
     }
 
@@ -371,9 +372,9 @@ service cloud.firestore {
       return signedIn() && request.auth.token.email == 'trevon@safewavetech.com';
     }
     function financeOK() {
-      return !isJared() && (isSuper() || isTrey() || (signedIn()
+      return isJared() || isSuper() || isTrey() || (signedIn()
         && exists(/databases/$(database)/documents/settings/finance)
-        && request.auth.token.email in get(/databases/$(database)/documents/settings/finance).data.emails));
+        && request.auth.token.email in get(/databases/$(database)/documents/settings/finance).data.emails);
     }
     match /finance/{doc} {
       allow read: if financeOK() || isJared();
@@ -543,7 +544,7 @@ service cloud.firestore {
 
     match /vault/{id} {
       allow read: if canVault();
-      allow write: if canVault() && !isJared();
+      allow write: if canVault();
     }
 
     // Compliance / GRC — our own SOC 2 + HIPAA control tracker, PHI map, and the
@@ -555,7 +556,7 @@ service cloud.firestore {
     }
     match /compliance/{id} {
       allow read: if canComply();
-      allow write: if canComply() && !isJared();
+      allow write: if canComply();
     }
 
     // Release QC — firmware & app release records (with release notes) and the
