@@ -2422,7 +2422,13 @@ details.qa-opt{margin:4px 0 0}
     </div>
     <p class="d" style="font-weight:600;color:var(--text);margin:14px 0 6px">Tracking number <span style="color:var(--faint);font-weight:400">(from the Shopify shipping label)</span></p>
     <input class="field" id="ff-tracking" placeholder="e.g. 9400 1000 0000 0000 0000 00" style="margin:0">
-    <div class="note" style="margin:12px 0"><b>Recommended order:</b> ① Buy &amp; print the shipping label — buys a Shopify label, marks the order shipped, and emails the customer their tracking. ② Complete — assigns the band's serial to this customer, decrements Covington, and prints the band's box QR. If you buy the label here, Complete won't re‑fulfill Shopify.</div>
+    <div class="note" style="margin:12px 0"><b>How shipping works</b> — Command Center is connected to Shopify, so you do it all from here:
+      <ol style="margin:6px 0 0;padding-left:18px">
+        <li><b>Buy &amp; print shipping label</b> — buys the label on Shopify in the background, opens it here to print, fills in the tracking above, marks the order shipped on Shopify, and emails the customer their tracking.</li>
+        <li><b>Complete &amp; print band label</b> — assigns the band's serial to this customer, takes one off Covington stock, and prints the band's box QR. If you bought the label here, Complete won't re‑fulfill Shopify.</li>
+      </ol>
+      <span style="color:var(--faint);display:block;margin-top:6px">Buying a label charges real postage (USPS/UPS). First time only: your Shopify store needs Shopify Shipping enabled — if it isn't, the button says exactly what to turn on.</span>
+    </div>
     <button class="btn ro-ok" style="margin-bottom:8px" onclick="buyShippingLabel(ffOrder)">🏷 Buy &amp; print shipping label (Shopify)</button>
     <button class="btn" onclick="completeFulfillment()">✓ Complete &amp; print band label</button>
     <button class="btn ghost" style="margin-top:8px" onclick="closeSheets()">Cancel</button>
